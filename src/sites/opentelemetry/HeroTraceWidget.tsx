@@ -101,7 +101,7 @@ export function HeroTraceWidget() {
 
           {/* Left: User Request Box */}
           <rect x="40" y="92" width="170" height="80" rx="18" fill={card} stroke={slow ? rose : purple} strokeWidth="2.2" />
-          <text x="125" y="128" textAnchor="middle" fontSize="16" fontFamily="Plus Jakarta Sans, Inter, sans-serif" fontWeight="700" fill={ink}>
+          <text x="125" y="128" textAnchor="middle" fontSize="16" fontFamily="Inter, -apple-system, sans-serif" fontWeight="700" fill={ink}>
             User Click
           </text>
           <text x="125" y="150" textAnchor="middle" fontSize="12" fontFamily="JetBrains Mono, monospace" fill={slow ? rose : muted}>
@@ -116,7 +116,7 @@ export function HeroTraceWidget() {
             strokeWidth="2.6"
             strokeLinejoin="round"
           />
-          <text x="405" y="148" textAnchor="middle" fontSize="16" fontFamily="Plus Jakarta Sans, Inter, sans-serif" fontWeight="800" fill={purple}>
+          <text x="405" y="148" textAnchor="middle" fontSize="16" fontFamily="Inter, -apple-system, sans-serif" fontWeight="800" fill={purple}>
             OTel
           </text>
           <text x="405" y="170" textAnchor="middle" fontSize="11.5" fontFamily="Inter, sans-serif" fill={muted}>
@@ -127,7 +127,7 @@ export function HeroTraceWidget() {
           {signals.map((s) => (
             <g key={s.name} transform={`translate(605, ${s.y - 28})`}>
               <rect width="275" height="56" rx="16" fill={card} stroke={s.color} strokeWidth="2.2" />
-              <text x="20" y="25" fontSize="15" fontFamily="Plus Jakarta Sans, Inter, sans-serif" fontWeight="700" fill={ink}>
+              <text x="20" y="25" fontSize="15" fontFamily="Inter, -apple-system, sans-serif" fontWeight="700" fill={ink}>
                 {s.name}
               </text>
               <text x="20" y="43" fontSize="12" fontFamily="Inter, sans-serif" fill={muted}>

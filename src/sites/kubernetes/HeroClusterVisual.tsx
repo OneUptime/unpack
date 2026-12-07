@@ -157,7 +157,7 @@ export function HeroClusterVisual() {
               y="14"
               textAnchor="middle"
               fontSize="44"
-              fontFamily="Plus Jakarta Sans, Inter, sans-serif"
+              fontFamily="Inter, -apple-system, sans-serif"
               fontWeight="800"
               fill={isRepairing ? indigo : green}
             >
@@ -240,7 +240,7 @@ export function HeroClusterVisual() {
                   y="3"
                   textAnchor="middle"
                   fontSize="16"
-                  fontFamily="Plus Jakarta Sans, Inter, sans-serif"
+                  fontFamily="Inter, -apple-system, sans-serif"
                   fontWeight="700"
                   fill={ink}
                 >

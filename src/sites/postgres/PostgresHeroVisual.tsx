@@ -70,7 +70,7 @@ export function PostgresHeroVisual() {
               <text x="145" y="96" textAnchor="middle" fontSize="12" fontFamily="JetBrains Mono, monospace" fill={muted}>
                 STEP 1 · TOP INDEX
               </text>
-              <text x="145" y="124" textAnchor="middle" fontSize="18" fontFamily="Newsreader, Georgia, serif" fontWeight="600" fill={ink}>
+              <text x="145" y="124" textAnchor="middle" fontSize="18" fontFamily="Inter, -apple-system, sans-serif" fontWeight="600" fill={ink}>
                 500k – 1,000k
               </text>
               <text x="145" y="144" textAnchor="middle" fontSize="12" fontFamily="Inter, sans-serif" fill={blue}>
@@ -84,7 +84,7 @@ export function PostgresHeroVisual() {
               <text x="460" y="96" textAnchor="middle" fontSize="12" fontFamily="JetBrains Mono, monospace" fill={muted}>
                 STEP 2 · BRANCH
               </text>
-              <text x="460" y="124" textAnchor="middle" fontSize="18" fontFamily="Newsreader, Georgia, serif" fontWeight="600" fill={ink}>
+              <text x="460" y="124" textAnchor="middle" fontSize="18" fontFamily="Inter, -apple-system, sans-serif" fontWeight="600" fill={ink}>
                 740k – 750k
               </text>
               <text x="460" y="144" textAnchor="middle" fontSize="12" fontFamily="Inter, sans-serif" fill={blue}>
@@ -107,7 +107,7 @@ export function PostgresHeroVisual() {
               <text x="775" y="96" textAnchor="middle" fontSize="12" fontFamily="JetBrains Mono, monospace" fill={green}>
                 STEP 3 · FOUND
               </text>
-              <text x="775" y="124" textAnchor="middle" fontSize="18" fontFamily="Newsreader, Georgia, serif" fontWeight="600" fill={ink}>
+              <text x="775" y="124" textAnchor="middle" fontSize="18" fontFamily="Inter, -apple-system, sans-serif" fontWeight="600" fill={ink}>
                 User #742,190
               </text>
               <text x="775" y="144" textAnchor="middle" fontSize="12" fontFamily="JetBrains Mono, monospace" fill={green}>

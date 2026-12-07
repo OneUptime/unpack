@@ -102,7 +102,7 @@ export function HeroErrorBudgetWidget() {
                 y="124"
                 textAnchor="middle"
                 fontSize="36"
-                fontFamily="Newsreader, Georgia, serif"
+                fontFamily="Inter, -apple-system, sans-serif"
                 fontWeight="600"
                 fill={ink}
               >

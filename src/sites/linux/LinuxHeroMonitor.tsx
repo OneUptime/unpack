@@ -94,7 +94,7 @@ export function LinuxHeroMonitor() {
 
           {/* Top: Your App */}
           <rect x="310" y="18" width="300" height="56" rx="16" fill={card} stroke={stroke} strokeWidth="2" />
-          <text x="460" y="51" textAnchor="middle" fontSize="17" fontFamily="IBM Plex Sans, Inter, sans-serif" fontWeight="700" fill={ink}>
+          <text x="460" y="51" textAnchor="middle" fontSize="17" fontFamily="Inter, -apple-system, sans-serif" fontWeight="700" fill={ink}>
             Your App (User Space)
           </text>
 
@@ -109,7 +109,7 @@ export function LinuxHeroMonitor() {
             stroke={amber}
             strokeWidth="2.4"
           />
-          <text x="380" y="133" textAnchor="middle" fontSize="16" fontFamily="IBM Plex Sans, Inter, sans-serif" fontWeight="700" fill={isDark ? '#fde68a' : '#78350f'}>
+          <text x="380" y="133" textAnchor="middle" fontSize="16" fontFamily="Inter, -apple-system, sans-serif" fontWeight="700" fill={isDark ? '#fde68a' : '#78350f'}>
             Linux Kernel Gatekeeper
           </text>
           <text x="640" y="133" textAnchor="middle" fontSize="13" fontFamily="JetBrains Mono, monospace" fontWeight="700" fill={amber}>
@@ -142,7 +142,7 @@ export function LinuxHeroMonitor() {
                   y="212"
                   textAnchor="middle"
                   fontSize="15.5"
-                  fontFamily="IBM Plex Sans, Inter, sans-serif"
+                  fontFamily="Inter, -apple-system, sans-serif"
                   fontWeight={lit ? '700' : '500'}
                   fill={ink}
                 >

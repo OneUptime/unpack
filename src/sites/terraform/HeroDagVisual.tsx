@@ -69,7 +69,7 @@ export default function HeroDagVisual() {
 
           {/* Cloud Node 1: Network */}
           <rect x="430" y="92" width="140" height="60" rx="16" fill={card} stroke={green} strokeWidth="2.2" />
-          <text x="500" y="120" textAnchor="middle" fontSize="15" fontFamily="Space Grotesk, Inter, sans-serif" fontWeight="700" fill={ink}>
+          <text x="500" y="120" textAnchor="middle" fontSize="15" fontFamily="Inter, -apple-system, sans-serif" fontWeight="700" fill={ink}>
             Network
           </text>
           <text x="500" y="139" textAnchor="middle" fontSize="11.5" fontFamily="JetBrains Mono, monospace" fill={green}>
@@ -78,7 +78,7 @@ export default function HeroDagVisual() {
 
           {/* Cloud Node 2: Database */}
           <rect x="660" y="42" width="200" height="64" rx="16" fill={card} stroke={green} strokeWidth="2.2" />
-          <text x="760" y="72" textAnchor="middle" fontSize="15" fontFamily="Space Grotesk, Inter, sans-serif" fontWeight="700" fill={ink}>
+          <text x="760" y="72" textAnchor="middle" fontSize="15" fontFamily="Inter, -apple-system, sans-serif" fontWeight="700" fill={ink}>
             Database
           </text>
           <text x="760" y="92" textAnchor="middle" fontSize="11.5" fontFamily="JetBrains Mono, monospace" fill={green}>
@@ -98,7 +98,7 @@ export default function HeroDagVisual() {
               strokeWidth="2.4"
               strokeDasharray={drifted ? '6 5' : undefined}
             />
-            <text x="760" y="168" textAnchor="middle" fontSize="15" fontFamily="Space Grotesk, Inter, sans-serif" fontWeight="700" fill={ink}>
+            <text x="760" y="168" textAnchor="middle" fontSize="15" fontFamily="Inter, -apple-system, sans-serif" fontWeight="700" fill={ink}>
               App Server
             </text>
             <text x="760" y="188" textAnchor="middle" fontSize="11.5" fontFamily="JetBrains Mono, monospace" fontWeight="600" fill={drifted ? rose : green}>

@@ -66,7 +66,7 @@ export function HeroObservabilityLens() {
                 fill={isDark ? '#1e1b2e' : '#18181b'}
               />
               <circle cx="315" cy="116" r="24" fill={rose} />
-              <text x="366" y="106" fontSize="22" fontFamily="Fraunces, Georgia, serif" fontWeight="600" fill="#ffffff">
+              <text x="366" y="106" fontSize="22" fontFamily="Inter, -apple-system, sans-serif" fontWeight="600" fill="#ffffff">
                 Checkout is slow!
               </text>
               <text x="366" y="136" fontSize="14.5" fontFamily="Inter, sans-serif" fill="#a1a1aa">

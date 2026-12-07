@@ -107,7 +107,7 @@ export function McpHeroVisual() {
                 strokeWidth="2.5"
                 filter="url(#mcpShadow)"
               />
-              <text x="460" y="128" textAnchor="middle" fontSize="22" fontFamily="Plus Jakarta Sans, Inter, sans-serif" fontWeight="800" fill={teal}>
+              <text x="460" y="128" textAnchor="middle" fontSize="22" fontFamily="Inter, -apple-system, sans-serif" fontWeight="800" fill={teal}>
                 MCP
               </text>
               <text x="460" y="152" textAnchor="middle" fontSize="12" fontFamily="JetBrains Mono, monospace" fill={isDark ? '#99f6e4' : '#0f766e'}>
@@ -150,7 +150,7 @@ export function McpHeroVisual() {
           {AI_APPS.map((app) => (
             <g key={app.name} transform={`translate(45, ${app.y - 22})`}>
               <rect width="170" height="44" rx="13" fill={card} stroke={stroke} strokeWidth="1.8" />
-              <text x="85" y="27" textAnchor="middle" fontSize="15" fontFamily="Plus Jakarta Sans, Inter, sans-serif" fontWeight="600" fill={ink}>
+              <text x="85" y="27" textAnchor="middle" fontSize="15" fontFamily="Inter, -apple-system, sans-serif" fontWeight="600" fill={ink}>
                 {app.name}
               </text>
             </g>
@@ -160,7 +160,7 @@ export function McpHeroVisual() {
           {TOOLS.map((tool) => (
             <g key={tool.name} transform={`translate(705, ${tool.y - 20})`}>
               <rect width="170" height="40" rx="13" fill={card} stroke={stroke} strokeWidth="1.8" />
-              <text x="85" y="25" textAnchor="middle" fontSize="14.5" fontFamily="Plus Jakarta Sans, Inter, sans-serif" fontWeight="600" fill={ink}>
+              <text x="85" y="25" textAnchor="middle" fontSize="14.5" fontFamily="Inter, -apple-system, sans-serif" fontWeight="600" fill={ink}>
                 {tool.name}
               </text>
             </g>

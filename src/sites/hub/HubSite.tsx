@@ -131,9 +131,9 @@ export default function HubSite({
         <div className="relative mx-auto max-w-5xl px-4 sm:px-6 pt-10 pb-14 sm:pt-14 sm:pb-18">
           {/* Crisp, Tight Editorial Masthead */}
           <div className="mx-auto max-w-3xl text-center pb-8">
-            <h1 className="font-site-heading text-5xl sm:text-6xl lg:text-[4.75rem] font-medium tracking-tight text-zinc-950 dark:text-white leading-[1.01]">
+            <h1 className="font-site-heading text-5xl sm:text-6xl lg:text-[4.5rem] font-bold tracking-tight text-zinc-950 dark:text-white leading-[1.04]">
               Understand how modern software{' '}
-              <span className="italic text-emerald-700 dark:text-emerald-400">works.</span>
+              <span className="text-emerald-700 dark:text-emerald-400">works.</span>
             </h1>
             <p className="mt-4 text-lg sm:text-[22px] text-zinc-600 dark:text-zinc-400 leading-[1.45] max-w-2xl mx-auto">
               Eleven standalone visual websites — simple diagrams, crisp points, zero walls of text.
@@ -387,8 +387,7 @@ export default function HubSite({
                 <div className="flex-1 flex flex-col justify-between p-6">
                   <div>
                     <h3
-                      className="text-[26px] font-semibold text-zinc-950 dark:text-white tracking-tight leading-tight"
-                      style={{ fontFamily: itemId.headingFont }}
+                      className="text-[24px] font-bold text-zinc-950 dark:text-white tracking-tight leading-tight"
                       data-no-translate="true"
                     >
                       {item.name}

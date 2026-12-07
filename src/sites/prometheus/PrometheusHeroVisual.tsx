@@ -66,7 +66,7 @@ export function PrometheusHeroVisual() {
           ].map((item) => (
             <g key={item.label}>
               <rect x="40" y={item.y} width="150" height="46" rx="12" fill={card} stroke={lineBg} strokeWidth="1.8" />
-              <text x="115" y={item.y + 28} textAnchor="middle" fontSize="14.5" fontFamily="Space Grotesk, Inter, sans-serif" fontWeight="600" fill={ink}>
+              <text x="115" y={item.y + 28} textAnchor="middle" fontSize="14.5" fontFamily="Inter, -apple-system, sans-serif" fontWeight="600" fill={ink}>
                 {item.label}
               </text>
             </g>
@@ -74,7 +74,7 @@ export function PrometheusHeroVisual() {
 
           {/* Prometheus Collector */}
           <rect x="275" y="72" width="130" height="104" rx="22" fill={isDark ? 'rgba(251,146,60,0.14)' : '#fff7ed'} stroke={orange} strokeWidth="2.6" />
-          <text x="340" y="118" textAnchor="middle" fontSize="16" fontFamily="Space Grotesk, Inter, sans-serif" fontWeight="700" fill={orange}>
+          <text x="340" y="118" textAnchor="middle" fontSize="16" fontFamily="Inter, -apple-system, sans-serif" fontWeight="700" fill={orange}>
             Prometheus
           </text>
           <text x="340" y="140" textAnchor="middle" fontSize="12" fontFamily="JetBrains Mono, monospace" fill={muted}>

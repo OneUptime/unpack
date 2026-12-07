@@ -114,7 +114,7 @@ export function DockerHeroVisual() {
                 y="64"
                 textAnchor="middle"
                 fontSize="18"
-                fontFamily="Space Grotesk, Inter, sans-serif"
+                fontFamily="Inter, -apple-system, sans-serif"
                 fontWeight="700"
                 fill={ink}
               >
@@ -205,7 +205,7 @@ export function DockerHeroVisual() {
               y="197"
               textAnchor="middle"
               fontSize="19"
-              fontFamily="Space Grotesk, Inter, sans-serif"
+              fontFamily="Inter, -apple-system, sans-serif"
               fontWeight="700"
               fill={mode === 'containers' ? (isDark ? '#e0f2fe' : '#0c4a6e') : ink}
             >
