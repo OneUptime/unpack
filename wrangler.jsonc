@@ -1,0 +1,41 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "unpack-sites",
+  "main": "worker.ts",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "none"
+  },
+  "routes": [
+    { "pattern": "unpackdev.com", "custom_domain": true },
+    { "pattern": "www.unpackdev.com", "custom_domain": true },
+    { "pattern": "unpackdocker.com", "custom_domain": true },
+    { "pattern": "www.unpackdocker.com", "custom_domain": true },
+    { "pattern": "unpackkubernetes.com", "custom_domain": true },
+    { "pattern": "www.unpackkubernetes.com", "custom_domain": true },
+    { "pattern": "unpackk8s.com", "custom_domain": true },
+    { "pattern": "www.unpackk8s.com", "custom_domain": true },
+    { "pattern": "unpacknetworking.com", "custom_domain": true },
+    { "pattern": "www.unpacknetworking.com", "custom_domain": true },
+    { "pattern": "unpackopentelemetry.com", "custom_domain": true },
+    { "pattern": "www.unpackopentelemetry.com", "custom_domain": true },
+    { "pattern": "unpackotel.com", "custom_domain": true },
+    { "pattern": "www.unpackotel.com", "custom_domain": true },
+    { "pattern": "unpackobservability.com", "custom_domain": true },
+    { "pattern": "www.unpackobservability.com", "custom_domain": true },
+    { "pattern": "unpacksre.com", "custom_domain": true },
+    { "pattern": "www.unpacksre.com", "custom_domain": true },
+    { "pattern": "unpackprometheus.com", "custom_domain": true },
+    { "pattern": "www.unpackprometheus.com", "custom_domain": true },
+    { "pattern": "unpacklinux.com", "custom_domain": true },
+    { "pattern": "www.unpacklinux.com", "custom_domain": true },
+    { "pattern": "unpackterraform.com", "custom_domain": true },
+    { "pattern": "www.unpackterraform.com", "custom_domain": true },
+    { "pattern": "unpackpostgres.com", "custom_domain": true },
+    { "pattern": "www.unpackpostgres.com", "custom_domain": true },
+    { "pattern": "unpackmcp.com", "custom_domain": true },
+    { "pattern": "www.unpackmcp.com", "custom_domain": true }
+  ]
+}
