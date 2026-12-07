@@ -344,10 +344,10 @@ export function SiteLayout({
                   >
                     {identity.editionLabel}
                   </div>
-                  <h1 className="font-site-heading text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight text-zinc-950 dark:text-white leading-[1.04]">
+                  <h1 className="font-site-heading text-5xl sm:text-6xl lg:text-[4.25rem] font-bold tracking-tight text-zinc-950 dark:text-white leading-[1.02]">
                     {`Unpack ${site.topic}`}
                   </h1>
-                  <p className="mt-2.5 text-base sm:text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  <p className="mt-3 text-lg sm:text-[21px] text-zinc-600 dark:text-zinc-400 leading-[1.45]">
                     {identity.simpleHook}
                   </p>
                 </div>
@@ -369,10 +369,10 @@ export function SiteLayout({
                   </span>
                   <span className="h-px w-6 bg-zinc-300 dark:bg-zinc-700" />
                 </div>
-                <h1 className="font-site-heading text-4xl sm:text-5xl lg:text-[3.75rem] font-medium tracking-tight text-zinc-950 dark:text-white leading-[1.04]">
+                <h1 className="font-site-heading text-5xl sm:text-6xl lg:text-[4.5rem] font-medium tracking-tight text-zinc-950 dark:text-white leading-[1.02]">
                   Unpack <span className="italic" style={{ color: accentColor }}>{site.topic}</span>
                 </h1>
-                <p className="mt-3 text-base sm:text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-2xl mx-auto">
+                <p className="mt-3.5 text-lg sm:text-[21px] text-zinc-600 dark:text-zinc-400 leading-[1.45] max-w-2xl mx-auto">
                   {identity.simpleHook}
                 </p>
               </div>
@@ -384,10 +384,10 @@ export function SiteLayout({
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: accentColor }} />
                   <span>{identity.editionLabel}</span>
                 </div>
-                <h1 className="font-site-heading text-4xl sm:text-5xl lg:text-[3.6rem] font-bold tracking-tight text-zinc-950 dark:text-white leading-[1.05]">
+                <h1 className="font-site-heading text-5xl sm:text-6xl lg:text-[4.35rem] font-bold tracking-tight text-zinc-950 dark:text-white leading-[1.03]">
                   Unpack <span style={{ color: accentColor }}>{site.topic}</span>
                 </h1>
-                <p className="mt-3 text-base sm:text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-2xl mx-auto">
+                <p className="mt-3.5 text-lg sm:text-[21px] text-zinc-600 dark:text-zinc-400 leading-[1.45] max-w-2xl mx-auto">
                   {identity.simpleHook}
                 </p>
               </div>

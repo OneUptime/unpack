@@ -38,8 +38,8 @@ export function DifficultyBadge({ level }: { level: Difficulty }) {
   };
 
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-      <span className={`h-1.5 w-1.5 rounded-full ${dotStyles[level]}`} />
+    <span className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 dark:text-zinc-400">
+      <span className={`h-2 w-2 rounded-full ${dotStyles[level]}`} />
       {level}
     </span>
   );
@@ -81,20 +81,20 @@ export function ChapterSection({
       key={`${viewMode}-${id}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.22 }}
+      transition={{ duration: 0.2 }}
       className={`chapter-section scroll-mt-24 ${
         isGuided
           ? 'py-12 sm:py-16'
           : isLabs
             ? 'py-8 border-b border-zinc-200/70 dark:border-zinc-800/70 last:border-b-0'
-            : 'py-16 sm:py-20 border-b border-zinc-200/70 dark:border-zinc-800/70 last:border-b-0'
+            : 'py-16 sm:py-22 border-b border-zinc-200/70 dark:border-zinc-800/70 last:border-b-0'
       }`}
     >
-      {/* Calm, Editorial Chapter Header using each website's bespoke heading font */}
-      <div className={`mx-auto ${isLabs ? 'max-w-[64rem] mb-4' : 'max-w-[44rem] mb-10 sm:mb-12'}`}>
-        <div className="flex flex-wrap items-center gap-3 mb-3 text-xs text-zinc-400 dark:text-zinc-500">
+      {/* Clean, Big Editorial Chapter Header */}
+      <div className={`mx-auto ${isLabs ? 'max-w-[64rem] mb-5' : 'max-w-[46rem] mb-10 sm:mb-12'}`}>
+        <div className="flex flex-wrap items-center gap-3 mb-4 text-sm text-zinc-400 dark:text-zinc-500">
           <span
-            className="font-mono text-xs font-semibold uppercase tracking-[0.12em]"
+            className="font-mono text-xs font-semibold uppercase tracking-[0.14em]"
             style={{ color: 'var(--accent)' }}
           >
             {`CHAPTER ${number}`}
@@ -106,25 +106,62 @@ export function ChapterSection({
         </div>
 
         <h2
-          className={`font-site-heading text-zinc-950 dark:text-zinc-50 leading-[1.12] ${
-            isLabs ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-[2.6rem]'
+          className={`font-site-heading text-zinc-950 dark:text-zinc-50 leading-[1.08] tracking-tight ${
+            isLabs ? 'text-2xl sm:text-3xl' : 'text-4xl sm:text-[3.1rem]'
           }`}
         >
           {title}
         </h2>
 
         {!isLabs && (
-          <p className="chapter-header-subtitle mt-4 text-lg sm:text-[19px] text-zinc-500 dark:text-zinc-400 leading-[1.62] font-normal">
+          <p className="chapter-header-subtitle mt-5 text-xl sm:text-[23px] text-zinc-600 dark:text-zinc-300 leading-[1.48] font-normal">
             {subtitle}
           </p>
         )}
       </div>
 
-      {/* Serene 44rem reading prose + expansive 64rem interactive visualizations */}
-      <div className="chapter-prose space-y-6 text-[17px] leading-[1.82] text-zinc-700 dark:text-zinc-300">
+      {/* Big, Effortless Scannable Typography (19px) + Expansive 64rem Visual Labs */}
+      <div className="chapter-prose space-y-7 text-[18.5px] sm:text-[19.5px] leading-[1.68] text-zinc-700 dark:text-zinc-300">
         {children}
       </div>
     </motion.section>
+  );
+}
+
+export function KeyPoints({
+  title,
+  points,
+}: {
+  title?: string;
+  points: { lead: string; text: string }[];
+}) {
+  return (
+    <div className="my-8 rounded-3xl border border-zinc-900/8 dark:border-white/10 bg-white/85 dark:bg-[#151821]/85 p-6 sm:p-8">
+      {title && (
+        <div
+          className="font-mono text-xs font-semibold uppercase tracking-[0.14em] mb-5"
+          style={{ color: 'var(--accent)' }}
+        >
+          {title}
+        </div>
+      )}
+      <ul className="space-y-4">
+        {points.map((pt) => (
+          <li key={pt.lead} className="flex items-start gap-4">
+            <span
+              className="mt-2.5 h-2.5 w-2.5 rounded-full shrink-0"
+              style={{ backgroundColor: 'var(--accent)' }}
+            />
+            <span className="text-[18.5px] sm:text-[20px] leading-[1.52] text-zinc-600 dark:text-zinc-300">
+              <strong className="font-semibold text-zinc-950 dark:text-white mr-1.5">
+                {pt.lead}
+              </strong>
+              {pt.text}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -147,14 +184,14 @@ export function InteractiveLab({
       data-interactive-lab="true"
       className="my-10 sm:my-14 w-full overflow-hidden rounded-3xl award-stage"
     >
-      {/* Minimalist Gallery Frame Header */}
-      <div className="flex flex-wrap items-start sm:items-center justify-between gap-4 border-b border-zinc-200/70 dark:border-zinc-800/80 px-6 sm:px-9 py-5">
+      {/* Clean Big Gallery Frame Header */}
+      <div className="flex flex-wrap items-start sm:items-center justify-between gap-4 border-b border-zinc-200/70 dark:border-zinc-800/80 px-6 sm:px-9 py-5 sm:py-6">
         <div className="min-w-0 flex-1">
-          <h3 className="font-site-heading text-xl sm:text-[22px] text-zinc-950 dark:text-zinc-50 leading-snug">
+          <h3 className="font-site-heading text-2xl sm:text-[26px] text-zinc-950 dark:text-zinc-50 leading-snug">
             {title}
           </h3>
           {subtitle && (
-            <p className="mt-1 text-sm sm:text-[15px] text-zinc-500 dark:text-zinc-400 leading-relaxed max-w-3xl">
+            <p className="mt-1.5 text-base sm:text-[17px] text-zinc-500 dark:text-zinc-400 leading-relaxed max-w-3xl">
               {subtitle}
             </p>
           )}
@@ -166,7 +203,7 @@ export function InteractiveLab({
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/90 dark:border-zinc-700/80 bg-transparent px-3.5 py-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100/80 dark:hover:bg-zinc-800 hover:text-zinc-950 dark:hover:text-white transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/90 dark:border-zinc-700/80 bg-transparent px-4 py-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100/80 dark:hover:bg-zinc-800 hover:text-zinc-950 dark:hover:text-white transition cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reset
@@ -218,15 +255,15 @@ export function Callout({
   const Icon = config.icon;
 
   return (
-    <div className="relative my-8 overflow-hidden rounded-2xl border border-zinc-200/75 dark:border-zinc-800/80 bg-white/85 dark:bg-[#151821]/85 p-5 sm:p-6">
-      <div className={`absolute inset-y-0 start-0 w-[3px] ${config.bar}`} />
-      <div className="flex items-start gap-3.5 ps-2">
-        <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${config.iconColor}`} />
+    <div className="relative my-8 overflow-hidden rounded-2xl border border-zinc-200/75 dark:border-zinc-800/80 bg-white/85 dark:bg-[#151821]/85 p-6 sm:p-7">
+      <div className={`absolute inset-y-0 start-0 w-[3.5px] ${config.bar}`} />
+      <div className="flex items-start gap-4 ps-2">
+        <Icon className={`mt-1 h-5 w-5 shrink-0 ${config.iconColor}`} />
         <div className="min-w-0">
-          <div className="text-[15.5px] font-semibold text-zinc-950 dark:text-zinc-50 mb-1.5">
+          <div className="text-[18px] font-semibold text-zinc-950 dark:text-zinc-50 mb-1.5">
             {title}
           </div>
-          <div className="text-[15.5px] leading-[1.72] text-zinc-600 dark:text-zinc-300">
+          <div className="text-[17.5px] leading-[1.62] text-zinc-600 dark:text-zinc-300">
             {children}
           </div>
         </div>
@@ -264,7 +301,7 @@ export function CodeBlock({
 
   return (
     <div className="my-8 overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-[#14161c] text-zinc-100">
-      <div className="flex items-center justify-between gap-2 border-b border-zinc-800/90 bg-[#1a1d25] px-4 sm:px-5 py-2.5">
+      <div className="flex items-center justify-between gap-2 border-b border-zinc-800/90 bg-[#1a1d25] px-4 sm:px-5 py-3">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {tabs ? (
             tabs.map((tab, i) => (
@@ -272,7 +309,7 @@ export function CodeBlock({
                 key={tab.label}
                 type="button"
                 onClick={() => setActiveTab(i)}
-                className={`rounded-lg px-2.5 py-1 font-mono text-xs font-medium transition cursor-pointer ${
+                className={`rounded-lg px-3 py-1 font-mono text-xs font-medium transition cursor-pointer ${
                   i === activeTab ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -292,7 +329,7 @@ export function CodeBlock({
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre className="overflow-x-auto p-5 font-mono text-[13.5px] leading-6 text-zinc-200">
+      <pre className="overflow-x-auto p-5 sm:p-6 font-mono text-[14.5px] leading-7 text-zinc-200">
         <code>{displayedCode}</code>
       </pre>
     </div>
@@ -313,13 +350,13 @@ export function DeepDive({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-4 px-5 sm:px-6 py-4 text-left hover:bg-white dark:hover:bg-[#181b25] transition cursor-pointer"
+        className="flex w-full items-center justify-between gap-4 px-6 py-4.5 text-left hover:bg-white dark:hover:bg-[#181b25] transition cursor-pointer"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <span className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-zinc-400 shrink-0">
+          <span className="font-mono text-xs font-medium uppercase tracking-[0.12em] text-zinc-400 shrink-0">
             Deep Dive
           </span>
-          <span className="text-[15px] font-medium text-zinc-900 dark:text-zinc-100">{title}</span>
+          <span className="text-[17px] font-medium text-zinc-900 dark:text-zinc-100">{title}</span>
         </div>
         <ChevronDown
           className={`h-4 w-4 text-zinc-400 shrink-0 transition-transform duration-200 ${
@@ -336,7 +373,7 @@ export function DeepDive({
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="border-t border-zinc-200/75 dark:border-zinc-800 px-5 sm:px-6 py-5 text-[15px] leading-[1.75] text-zinc-600 dark:text-zinc-300 space-y-3">
+            <div className="border-t border-zinc-200/75 dark:border-zinc-800 px-6 py-5 text-[16.5px] leading-[1.68] text-zinc-600 dark:text-zinc-300 space-y-3">
               {children}
             </div>
           </motion.div>
@@ -363,14 +400,14 @@ export function QuickCheck({
   const letters = ['A', 'B', 'C', 'D', 'E'];
 
   return (
-    <div className="my-10 rounded-3xl award-surface p-6 sm:p-8">
-      <div className="text-xs font-mono uppercase tracking-[0.12em] text-zinc-400 mb-3">
+    <div className="my-10 rounded-3xl award-surface p-6 sm:p-9">
+      <div className="text-xs font-mono uppercase tracking-[0.14em] text-zinc-400 mb-3">
         Quick Check
       </div>
-      <p className="font-site-heading text-xl sm:text-[22px] text-zinc-950 dark:text-zinc-50 leading-snug mb-5">
+      <p className="font-site-heading text-2xl sm:text-[26px] text-zinc-950 dark:text-zinc-50 leading-snug mb-6">
         {question}
       </p>
-      <div className="grid gap-2.5">
+      <div className="grid gap-3">
         {options.map((opt, idx) => {
           let stateClasses =
             'border-zinc-200/80 dark:border-zinc-800 bg-[var(--bg-canvas)] text-zinc-800 dark:text-zinc-200 hover:border-zinc-400 dark:hover:border-zinc-600';
@@ -390,10 +427,10 @@ export function QuickCheck({
               key={opt}
               type="button"
               onClick={() => setSelected(idx)}
-              className={`flex items-center justify-between gap-3.5 rounded-2xl border px-4 py-3.5 text-left text-[15px] font-medium transition cursor-pointer ${stateClasses}`}
+              className={`flex items-center justify-between gap-3.5 rounded-2xl border px-5 py-4 text-left text-[16.5px] font-medium transition cursor-pointer ${stateClasses}`}
             >
-              <span className="flex items-center gap-3 min-w-0">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-zinc-300/80 dark:border-zinc-700 font-mono text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+              <span className="flex items-center gap-3.5 min-w-0">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-zinc-300/80 dark:border-zinc-700 font-mono text-xs font-semibold text-zinc-500 dark:text-zinc-400">
                   {letters[idx] ?? idx + 1}
                 </span>
                 <span>{opt}</span>
@@ -413,7 +450,7 @@ export function QuickCheck({
           <motion.div
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`mt-5 rounded-2xl p-4 sm:p-5 text-[14.5px] leading-relaxed ${
+            className={`mt-5 rounded-2xl p-5 text-[16px] leading-relaxed ${
               isCorrect
                 ? 'bg-emerald-50/85 text-emerald-950 dark:bg-emerald-500/10 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-500/25'
                 : 'bg-amber-50/85 text-amber-950 dark:bg-amber-500/10 dark:text-amber-200 border border-amber-200/80 dark:border-amber-500/25'
@@ -437,26 +474,26 @@ export function ConceptGrid({
 }) {
   return (
     <div
-      className={`my-8 grid gap-4 ${
+      className={`my-9 grid gap-5 ${
         cols === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
       }`}
     >
       {items.map((item) => (
         <div
           key={item.title}
-          className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/80 dark:bg-[#151821]/80 p-5 sm:p-6"
+          className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/85 dark:bg-[#151821]/85 p-6 sm:p-7"
         >
-          <div className="flex items-start justify-between gap-2 mb-2">
-            <h4 className="font-semibold text-[15px] text-zinc-950 dark:text-zinc-50 leading-snug">
+          <div className="flex items-start justify-between gap-2 mb-2.5">
+            <h4 className="font-semibold text-[18px] text-zinc-950 dark:text-zinc-50 leading-snug">
               {item.title}
             </h4>
             {item.badge && (
-              <span className="font-mono text-[11px] font-medium text-zinc-400 shrink-0">
+              <span className="font-mono text-xs font-medium text-zinc-400 shrink-0">
                 {item.badge}
               </span>
             )}
           </div>
-          <p className="text-[14.5px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+          <p className="text-[16px] leading-[1.58] text-zinc-600 dark:text-zinc-400">
             {item.description}
           </p>
         </div>

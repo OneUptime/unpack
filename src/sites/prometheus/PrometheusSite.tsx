@@ -4,6 +4,7 @@ import {
   CodeBlock,
   ConceptGrid,
   DeepDive,
+  KeyPoints,
   QuickCheck,
 } from '../../components/LearningBlocks';
 import { SiteLayout } from '../../components/SiteLayout';
@@ -81,34 +82,33 @@ export default function PrometheusSite({
         id="pull-architecture"
         number="01"
         title="Pull-Based Architecture & Service Discovery"
-        subtitle="Why Prometheus actively fetches metrics over HTTP instead of waiting for servers to push them — and how it tracks thousands of ephemeral containers automatically."
+        subtitle="Why Prometheus scrapes HTTP /metrics endpoints and discovers ephemeral pods automatically."
         difficulty="Beginner"
         readTime="6 min"
       >
-        <p>
-          Most traditional monitoring agents work on a <strong>push model</strong>: every server
-          periodically blasts its metrics to a central collector. Prometheus flips that design
-          upside down. Your services simply expose a lightweight plain-text HTTP endpoint—usually{' '}
-          <code className="font-mono text-sm px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-slate-800">
-            /metrics
-          </code>
-          —and Prometheus actively <strong>scrapes (pulls)</strong> them on a fixed timer called{' '}
-          <code className="font-mono text-sm px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-slate-800">
-            scrape_interval
-          </code>{' '}
-          (commonly 15 seconds).
-        </p>
+        <KeyPoints
+          title="Why Pull Beats Push"
+          points={[
+            {
+              lead: 'HTTP scrape loop.',
+              text: 'Services expose plain-text /metrics endpoints that Prometheus pulls on every scrape_interval.',
+            },
+            {
+              lead: 'Automatic down detection.',
+              text: 'Failed or timed-out scrapes immediately record a synthetic up == 0 metric.',
+            },
+            {
+              lead: 'Zero push storms.',
+              text: 'Prometheus controls scrape pacing so panicking apps cannot flood your monitoring server.',
+            },
+            {
+              lead: 'Dynamic service discovery.',
+              text: 'Prometheus watches Kubernetes, EC2, or DNS APIs to scrape new pods automatically.',
+            },
+          ]}
+        />
 
-        <Callout type="analogy" title="Everyday Analogy: The Health Inspector vs. Megaphones">
-          Imagine a busy factory floor with 200 workstations. In a <strong>push system</strong>,
-          every worker yells their status into a megaphone toward one manager—if a traffic jam hits
-          or 50 machines panic at once, the manager gets drowned out, and when a worker faints
-          silently, nobody notices right away. In <strong>Prometheus&apos;s pull model</strong>, a
-          calm health inspector walks the floor every 15 seconds reading a clipboard posted at each
-          station. The inspector sets the pace, never gets overwhelmed, and if a station&apos;s
-          door is locked or nobody answers, the inspector immediately writes{' '}
-          <code className="font-mono font-bold">up = 0</code> on the sheet!
-        </Callout>
+        <Lab1ScrapeLoop />
 
         <ConceptGrid
           cols={3}
@@ -117,33 +117,28 @@ export default function PrometheusSite({
               title: 'Instant Down Detection',
               badge: 'up == 0',
               description:
-                'Every scrape automatically synthesizes a metric called up. If HTTP GET /metrics succeeds, Prometheus records up=1; if it times out or refuses connection, Prometheus writes up=0.',
+                'Writes up=1 on healthy scrapes and up=0 immediately on timeouts or refused connections.',
             },
             {
-              title: 'Zero Push-Storm Backpressure',
+              title: 'Controlled Backpressure',
               badge: 'Resilient',
               description:
-                'Because Prometheus controls the scrape schedule, misbehaving apps cannot DDoS your monitoring server by spamming metric packets during an incident.',
+                'Pull pacing prevents misbehaving workloads from DDoSing your monitoring server during outages.',
             },
             {
-              title: 'Dynamic Service Discovery',
+              title: 'Dynamic Discovery',
               badge: 'K8s / Cloud',
               description:
-                'You never hardcode pod IPs in production. Prometheus watches Kubernetes, EC2, Consul, or DNS APIs to discover new targets seconds after they boot.',
+                'Discovers ephemeral container IPs from Kubernetes, EC2, Consul, or DNS within seconds.',
             },
           ]}
         />
 
-        <p>
-          Try it live below. Adjust the scrape interval, watch Kubernetes Service Discovery register
-          brand-new dynamic pods, or crash any target to inspect the exact HTTP{' '}
-          <code className="font-mono text-sm px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-slate-800">
-            /metrics
-          </code>{' '}
-          exposition payload and synthetic <code className="font-mono text-sm">up</code> series.
-        </p>
-
-        <Lab1ScrapeLoop />
+        <Callout type="analogy" title="Health Inspector vs Megaphones">
+          Push systems act like 200 workers shouting into megaphones until one manager gets drowned
+          out. Prometheus acts like a calm inspector checking clipboards every 15 seconds and
+          marking <code className="font-mono font-bold">up = 0</code> when nobody answers.
+        </Callout>
 
         <CodeBlock
           tabs={[
@@ -151,85 +146,58 @@ export default function PrometheusSite({
               label: 'prometheus.yml (Kubernetes SD)',
               language: 'yaml',
               code: `global:
-  scrape_interval: 15s     # Pull every target every 15 seconds
-  scrape_timeout: 10s      # Fail scrape & set up=0 if target hangs >10s
-  evaluation_interval: 15s # Evaluate alerting & recording rules
-
+  scrape_interval: 15s
+  scrape_timeout: 10s
 scrape_configs:
   - job_name: 'kubernetes-pods'
-    kubernetes_sd_configs:
-      - role: pod
+    kubernetes_sd_configs: [{ role: pod }]
     relabel_configs:
-      # Only scrape pods annotated with prometheus.io/scrape: "true"
       - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
-        action: keep
-        regex: true
-      # Attach clean namespace & pod labels to every scraped sample
-      - source_labels: [__meta_kubernetes_namespace]
-        target_label: namespace
-      - source_labels: [__meta_kubernetes_pod_name]
-        target_label: instance`,
+        action: keep`,
             },
             {
               label: 'prometheus.yml (Static Targets)',
               language: 'yaml',
               code: `global:
   scrape_interval: 15s
-
 scrape_configs:
   - job_name: 'frontend-api'
-    metrics_path: /metrics
     static_configs:
       - targets: ['10.244.1.12:8080', '10.244.1.18:8080']
-        labels:
-          env: 'production'
-          region: 'us-east'
-
-  - job_name: 'postgres-exporter'
-    static_configs:
-      - targets: ['10.244.3.04:9187']`,
+        labels: { env: 'production', region: 'us-east' }`,
             },
           ]}
         />
 
-        <DeepDive title="Staleness Handling & Scrape Timeouts (What happens when a pod vanishes?)">
-          <p>
-            A subtle superpower of Prometheus is distinguishing between a{' '}
-            <strong>crashed pod</strong> and a <strong>gracefully terminated pod</strong>:
-          </p>
-          <ul className="list-disc pl-5 space-y-1.5">
+        <DeepDive title="Staleness Markers (StaleNaN) & Scrape Timeouts">
+          <ul className="list-disc pl-5 space-y-2">
             <li>
-              <strong>Target crashes but stays in Service Discovery:</strong> The scrape fails,
-              Prometheus writes <code className="font-mono">up == 0</code>, and any custom series
-              that were previously scraped from that target receive a special IEEE-754{' '}
-              <strong>StaleNaN</strong> marker so graphs stop drawing flat zombie lines immediately.
+              <strong>Crashed pod still discovered:</strong> Failed scrapes write{' '}
+              <code className="font-mono">up == 0</code> and mark prior series with{' '}
+              <strong>StaleNaN</strong> so graphs stop drawing zombie flat lines.
             </li>
             <li>
-              <strong>Target disappears from Service Discovery (e.g., K8s scale-down):</strong>{' '}
-              Prometheus detects the target removal and writes a <strong>StaleNaN</strong> marker
-              for every series that target exposed—including <code className="font-mono">up</code>.
-              Queries immediately stop returning the terminated pod instead of waiting out the
-              default 5-minute <em>lookback delta</em>!
+              <strong>Graceful scale-down:</strong> Removed targets immediately receive{' '}
+              <strong>StaleNaN</strong> across all series instead of lingering for 5 minutes.
             </li>
             <li>
-              <strong>Scrape Timeout Rule:</strong> Always keep{' '}
-              <code className="font-mono">scrape_timeout</code> strictly less than{' '}
-              <code className="font-mono">scrape_interval</code> (e.g., 10s timeout on a 15s
-              interval), otherwise slow exporters cause overlapping backlogged scrapes.
+              <strong>Timeout rule:</strong> Keep <code className="font-mono">scrape_timeout</code>{' '}
+              strictly below <code className="font-mono">scrape_interval</code> (e.g., 10s vs 15s)
+              to avoid overlapping scrapes.
             </li>
           </ul>
         </DeepDive>
 
         <QuickCheck
-          question="In a pull-based Prometheus setup, a production API container suddenly freezes and stops responding to HTTP connections. How does Prometheus detect the outage?"
+          question="A production API container freezes and stops answering HTTP connections. How does Prometheus detect the outage?"
           options={[
-            'The frozen container sends an emergency UDP distress packet to Alertmanager.',
-            'Prometheus attempts GET /metrics on the next scrape_interval, hits a connection/timeout error, and automatically writes up{instance="..."} 0.',
-            'Kubernetes deletes the container’s historical metrics from Prometheus TSDB.',
-            'Prometheus waits 15 minutes until a human runs a health check command.',
+            'The frozen container sends a UDP distress packet to Alertmanager.',
+            'Prometheus runs GET /metrics on the next scrape_interval, hits a timeout/error, and writes up{instance="..."} 0.',
+            'Kubernetes deletes the container’s historical metrics from TSDB.',
+            'Prometheus waits 15 minutes for a manual health check.',
           ]}
           correctIndex={1}
-          explanation="Because Prometheus initiates every scrape itself, it never relies on a broken process to report its own death. Any failed HTTP scrape immediately writes a synthetic up=0 sample into TSDB, which can trigger an InstanceDown alert."
+          explanation="Because Prometheus initiates every scrape itself, any failed HTTP scrape immediately writes a synthetic up=0 sample into TSDB to trigger InstanceDown alerts."
         />
       </ChapterSection>
 
@@ -240,96 +208,85 @@ scrape_configs:
         id="metric-types"
         number="02"
         title="The 4 Metric Types: Counter, Gauge, Histogram & Summary"
-        subtitle="Every number in Prometheus is stored as a 64-bit float—but choosing the right metric type determines whether your latency and throughput math is accurate or silently broken."
+        subtitle="Choose the right float64 metric type so your throughput and latency math stays accurate."
         difficulty="Beginner"
         readTime="7 min"
       >
-        <p>
-          Inside the TSDB storage engine, Prometheus treats all metrics as timestamped{' '}
-          <code className="font-mono text-sm">float64</code> samples. The four metric types exist in
-          client libraries and the <code className="font-mono text-sm"># TYPE</code> header to
-          communicate <em>how a number behaves over time</em>—and which PromQL functions are valid
-          to run on it.
-        </p>
+        <KeyPoints
+          title="Picking the Right Type"
+          points={[
+            {
+              lead: 'Counters only rise.',
+              text: 'Track cumulative totals like requests or errors and always query with rate().',
+            },
+            {
+              lead: 'Gauges move freely.',
+              text: 'Capture point-in-time snapshots like memory usage, queue depth, or active connections.',
+            },
+            {
+              lead: 'Histograms aggregate cleanly.',
+              text: 'Cumulative buckets sum across replicas so you can compute true fleet-wide p95 latency.',
+            },
+            {
+              lead: 'Summaries stay local.',
+              text: 'Client-side quantiles save series per pod but can never be averaged across pods.',
+            },
+          ]}
+        />
+
+        <Lab2MetricTypes />
 
         <ConceptGrid
           cols={2}
           items={[
             {
-              title: '1. Counter (Car Odometer)',
+              title: '1. Counter (Odometer)',
               badge: '_total',
               description:
-                'A cumulative number that ONLY goes up—or resets to 0 when the process restarts. Perfect for total HTTP requests, completed jobs, errors, or bytes sent. Always query with rate() or increase().',
+                'Cumulative total that only increments or resets on restart; query with rate().',
             },
             {
-              title: '2. Gauge (Speedometer / Fuel Gauge)',
+              title: '2. Gauge (Speedometer)',
               badge: 'Up & Down',
               description:
-                'A snapshot value that can arbitrarily rise or fall. Use gauges for current memory usage, active connections, CPU temperature, or queue depth. Query directly or with avg_over_time().',
+                'Current snapshot value that rises or falls freely, like RAM or queue depth.',
             },
             {
-              title: '3. Histogram (Bucketed Distribution)',
-              badge: '_bucket + _sum + _count',
+              title: '3. Histogram (Buckets)',
+              badge: '_bucket + _sum',
               description:
-                'Counts observations into configurable cumulative buckets (le="0.1", le="0.5", le="+Inf"). Because buckets are just counters, you can sum them across 100 pods and compute true fleet-wide p95/p99 latency!',
+                'Counts values in cumulative le buckets that aggregate accurately across entire fleets.',
             },
             {
-              title: '4. Summary (Client-Side Quantiles)',
+              title: '4. Summary (Local Quantiles)',
               badge: 'quantile="0.95"',
               description:
-                'Calculates exact streaming percentiles inside the application process itself. Low series count per pod, but mathematically IMPOSSIBLE to aggregate across multiple replicas.',
+                'Computes exact percentiles inside one process, making multi-pod aggregation mathematically invalid.',
             },
           ]}
         />
 
-        <p>
-          Experiment with all four types side by side below. Fire fast, slow, and failing HTTP
-          requests, drag the <strong>Active Connections</strong> slider, and click{' '}
-          <strong>Restart Pod</strong> to see how counters reset while raw exposition text stays in
-          lockstep.
-        </p>
-
-        <Lab2MetricTypes />
-
-        <Callout type="warning" title="Production Pitfall: You Can NEVER Average Percentiles">
-          Suppose <strong>Pod A</strong> handled 10 requests with a p95 latency of{' '}
-          <strong>50ms</strong>, while <strong>Pod B</strong> handled 10,000 requests with a p95
-          latency of <strong>900ms</strong>. If you export a Summary and run{' '}
-          <code className="font-mono">avg(latency&#123;quantile=&quot;0.95&quot;&#125;)</code>,
-          you&apos;ll get <strong>475ms</strong>—completely hiding a catastrophic outage affecting
-          99.9% of your users! Always use <strong>Histograms</strong> for distributed services so
-          Prometheus can sum raw buckets first and compute the true cluster-wide p95 via{' '}
+        <Callout type="warning" title="Never Average Percentiles Across Pods">
+          Averaging a 50ms p95 on a quiet pod with a 900ms p95 on a busy pod yields a misleading
+          475ms. Always export <strong>Histograms</strong> so Prometheus sums raw buckets first via{' '}
           <code className="font-mono">histogram_quantile()</code>.
         </Callout>
 
-        <DeepDive title="Native Histograms: The Future Beyond Fixed Buckets">
-          <p>
-            Classic Prometheus histograms have two annoying trade-offs: you must guess bucket
-            boundaries up front (if latency jumps from 1s to 12s and your top bucket is{' '}
-            <code className="font-mono">le=&quot;1.0&quot;</code>, you lose all resolution!), and
-            every bucket creates a separate time series (12 buckets × 50 routes = 600 series per
-            pod).
-          </p>
-          <p>
-            <strong>Native Histograms</strong> (introduced in Prometheus 2.40+ and matured in
-            Prometheus 3.0) solve both problems at once:
-          </p>
-          <ul className="list-disc pl-5 space-y-1.5">
+        <DeepDive title="Native Histograms: Dynamic Buckets in One Series">
+          <ul className="list-disc pl-5 space-y-2">
             <li>
-              <strong>Dynamic sparse exponential buckets:</strong> Buckets grow automatically at
-              configurable resolution (e.g., 5% relative error across microseconds to minutes)—zero
-              manual boundary tuning!
+              <strong>Zero manual bucket tuning:</strong> Sparse exponential buckets auto-scale from
+              microseconds to minutes at ~5% relative error.
             </li>
             <li>
-              <strong>Single time series per histogram:</strong> Instead of 12+ separate{' '}
-              <code className="font-mono">_bucket</code> series, the entire sparse bucket layout is
-              stored inside <em>one</em> native histogram sample—dramatically cutting TSDB
-              cardinality and RAM.
+              <strong>Single time series:</strong> Replaces 12+ classic{' '}
+              <code className="font-mono">_bucket</code> series with one native sample, slashing
+              TSDB RAM.
             </li>
             <li>
-              <strong>Fully aggregatable:</strong> Because native histograms share a consistent
-              exponential schema, <code className="font-mono">sum(rate(metric[5m]))</code> merges
-              them across pods seamlessly!
+              <strong>Fleet-aggregatable:</strong>{' '}
+              <code className="font-mono">sum(rate(metric[5m]))</code> merges native histograms
+              seamlessly across pods.
             </li>
           </ul>
         </DeepDive>
@@ -342,31 +299,33 @@ scrape_configs:
         id="promql"
         number="03"
         title="Mastering PromQL: Instant Vectors, Range Vectors & Functions"
-        subtitle="PromQL is Prometheus’s expressive functional query language. Learn how selectors, range windows, rate(), sum by(), and histogram_quantile() fit together."
+        subtitle="Master selectors, range windows, rate(), sum by(), and histogram_quantile() with confidence."
         difficulty="Intermediate"
         readTime="7 min"
       >
-        <p>
-          Beginners often stumble on PromQL for one simple reason: confusing{' '}
-          <strong>Instant Vectors</strong> with <strong>Range Vectors</strong>. Think of an{' '}
-          <strong>Instant Vector</strong> (like{' '}
-          <code className="font-mono text-sm">http_requests_total&#123;job=&quot;api&quot;&#125;</code>
-          ) as a single snapshot value per time series at the current timestamp. Adding a square
-          bracket duration like{' '}
-          <code className="font-mono text-sm">[5m]</code> turns it into a{' '}
-          <strong>Range Vector</strong>—a list of every sample scraped over the last 5 minutes for
-          each series.
-        </p>
+        <KeyPoints
+          title="PromQL Mental Model"
+          points={[
+            {
+              lead: 'Instant vs Range.',
+              text: 'Instant vectors hold one current value per series; [5m] turns them into sample lists.',
+            },
+            {
+              lead: 'rate() needs ranges.',
+              text: 'rate() computes per-second counter speed across a window and automatically handles process restarts.',
+            },
+            {
+              lead: 'Filter with matchers.',
+              text: 'Use =, !=, =~, and !~ inside curly braces to narrow series precisely.',
+            },
+            {
+              lead: 'Preserve le buckets.',
+              text: 'Always sum by (le, ...) before calling histogram_quantile() for accurate cluster percentiles.',
+            },
+          ]}
+        />
 
-        <Callout type="analogy" title="Everyday Analogy: Photo vs. 5-Minute Video Clip">
-          An <strong>Instant Vector</strong> is a single photograph of your car&apos;s odometer
-          reading <em>48,210 miles</em>—you cannot tell how fast the car is moving from one photo! A{' '}
-          <strong>Range Vector</strong> <code className="font-mono">[5m]</code> is a 5-minute video
-          clip of the odometer. Functions like <code className="font-mono">rate()</code> watch that
-          clip, measure the distance covered divided by elapsed seconds (even if the odometer reset
-          to 0 mid-trip!), and hand you back a clean Instant Vector of <strong>speed</strong> that
-          you can graph or alert on.
-        </Callout>
+        <Lab3PromQLPlayground />
 
         <ConceptGrid
           cols={3}
@@ -375,98 +334,84 @@ scrape_configs:
               title: 'Label Selectors',
               badge: '=  !=  =~  !~',
               description:
-                'Filter series precisely: {job="api", status=~"5.."} matches 500–599 errors via RE2 regex, while != and !~ exclude noisy environments or health checks.',
+                'Matches exact labels or RE2 patterns like {status=~"5.."} while excluding noise.',
             },
             {
-              title: 'rate() vs. irate()',
+              title: 'rate() vs irate()',
               badge: 'Counters',
               description:
-                'rate()[5m] calculates smooth per-second average across the whole window (best for alerts & SLOs). irate()[5m] uses only the last 2 samples—great for spotting spiky micro-bursts on dashboards.',
+                'rate() averages smoothly for alerts; irate() uses only two samples for sharp bursts.',
             },
             {
-              title: 'sum by (...) / without (...)',
+              title: 'sum by (...)',
               badge: 'Aggregation',
               description:
-                'Roll up individual pod series into clean service or regional views. Always keep the "le" label inside sum by (le, ...) before calling histogram_quantile()!',
+                'Rolls up pod metrics by service or region; always keep le for histograms.',
             },
           ]}
         />
 
-        <Lab3PromQLPlayground />
+        <Callout type="analogy" title="Photo vs 5-Minute Video Clip">
+          An <strong>Instant Vector</strong> is one odometer photo — you cannot tell your speed from
+          a single reading. A <strong>Range Vector</strong> <code className="font-mono">[5m]</code>{' '}
+          is a 5-minute clip that <code className="font-mono">rate()</code> turns into speed even
+          across restarts.
+        </Callout>
 
         <CodeBlock
           tabs={[
             {
               label: 'RED Method Queries',
               language: 'promql',
-              code: `# 1. RATE: Total requests per second grouped by service
-sum by (service) (
-  rate(http_requests_total[5m])
-)
+              code: `# Rate: requests/sec by service
+sum by (service) (rate(http_requests_total[5m]))
 
-# 2. ERRORS: Percentage of 5xx errors per region
+# Errors: 5xx percentage by region
 sum by (region) (rate(http_requests_total{status=~"5.."}[5m]))
   / sum by (region) (rate(http_requests_total[5m])) * 100
 
-# 3. DURATION: Cluster-wide 95th percentile latency (seconds)
-histogram_quantile(
-  0.95,
-  sum by (le, service) (
-    rate(http_request_duration_seconds_bucket[5m])
-  )
-)`,
+# Duration: cluster-wide p95 latency
+histogram_quantile(0.95, sum by (le, service) (rate(http_request_duration_seconds_bucket[5m])))`,
             },
             {
               label: 'Alerting & Forecasting',
               language: 'promql',
-              code: `# Alert if a target has been unreachable for > 2m
+              code: `# Target unreachable or critical metric vanished
 up{job="checkout-api"} == 0
-
-# Alert if an entire critical metric vanishes completely
 absent(up{job="payments-worker"}) == 1
 
-# Predict if disk will hit 0 bytes free within the next 4 hours
+# Predict disk exhaustion within 4 hours
 predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[1h], 4 * 3600) < 0
 
-# Detect pod crash-looping via counter resets in last 15m
+# Detect pod crash-looping via counter resets
 resets(http_requests_total[15m]) > 2`,
             },
           ]}
         />
 
-        <DeepDive title="rate() Extrapolation, Counter Resets & the 4× Scrape Interval Rule">
-          <p>
-            Ever wondered why <code className="font-mono">increase(errors_total[5m])</code> returns{' '}
-            <code className="font-mono">1.07</code> instead of an exact integer <code className="font-mono">1</code>?
-          </p>
-          <ul className="list-disc pl-5 space-y-1.5">
+        <DeepDive title="rate() Extrapolation, Counter Resets & the 4× Rule">
+          <ul className="list-disc pl-5 space-y-2">
             <li>
-              <strong>Boundary Extrapolation:</strong> Because scrapes occur every 15s, the first
-              and last samples inside a <code className="font-mono">[5m]</code> window almost
-              never land on the exact start and end millisecond of the window. Prometheus
-              extrapolates the measured slope slightly out to the window edges so{' '}
-              <code className="font-mono">rate()</code> stays consistent across misaligned scrape
-              times.
+              <strong>Boundary extrapolation:</strong> <code className="font-mono">rate()</code> and{' '}
+              <code className="font-mono">increase()</code> extrapolate slightly to window edges,
+              which is why counts can look like <code className="font-mono">1.07</code>.
             </li>
             <li>
-              <strong>Counter Reset Compensation:</strong> As <code className="font-mono">rate()</code>{' '}
-              walks through samples in the range vector, whenever{' '}
-              <code className="font-mono">sample[i] &lt; sample[i-1]</code>, it assumes a counter
-              reset occurred and adds <code className="font-mono">sample[i-1]</code> into a running
-              offset so the calculated rate never dips negative!
+              <strong>Reset compensation:</strong> Whenever{' '}
+              <code className="font-mono">sample[i] &lt; sample[i-1]</code>, Prometheus assumes a
+              restart and keeps rates non-negative.
             </li>
             <li>
-              <strong>The 4× Scrape Interval Rule:</strong> Always make your range vector at least{' '}
-              <strong>4× your scrape_interval</strong> (e.g., <code className="font-mono">[1m]</code>{' '}
-              minimum for a 15s scrape interval, ideally <code className="font-mono">[5m]</code>).
-              With fewer than 2 samples in the window—say after one dropped scrape—
-              <code className="font-mono">rate()</code> returns nothing!
+              <strong>The 4× rule:</strong> Keep range windows at least 4×{' '}
+              <code className="font-mono">scrape_interval</code> (e.g.,{' '}
+              <code className="font-mono">[1m]</code> or <code className="font-mono">[5m]</code>)
+              so one dropped scrape never blanks charts.
             </li>
           </ul>
         </DeepDive>
 
         <QuickCheck
-          question="You want to graph the 95th percentile HTTP latency across 12 replicas of your checkout service. Which PromQL query is mathematically correct?"
+          question="You want the 95th percentile HTTP latency across 12 checkout replicas. Which PromQL query is mathematically correct?"
           options={[
             'avg(histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])))',
             'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))',
@@ -474,7 +419,7 @@ resets(http_requests_total[15m]) > 2`,
             'rate(http_request_duration_seconds_bucket{le="0.95"}[5m])',
           ]}
           correctIndex={1}
-          explanation="You must apply rate() to the cumulative buckets first, sum them across replicas while preserving the 'le' bucket label with sum by (le), and ONLY THEN call histogram_quantile(0.95, ...). Dropping 'le' breaks quantile calculation, and averaging per-pod quantiles is statistically invalid."
+          explanation="Apply rate() to cumulative buckets first, sum across replicas while preserving the 'le' label via sum by (le), and then call histogram_quantile(0.95, ...)."
         />
       </ChapterSection>
 
@@ -485,115 +430,104 @@ resets(http_requests_total[15m]) > 2`,
         id="tsdb-internals"
         number="04"
         title="TSDB Internals: Head Block, WAL, Chunks & Compaction"
-        subtitle="How a single Prometheus server ingests millions of samples per second using ~1.37 bytes per sample while staying crash-safe and queryable in milliseconds."
+        subtitle="How Prometheus stores millions of samples per second at ~1.37 bytes each safely."
         difficulty="Intermediate"
         readTime="6 min"
       >
-        <p>
-          General-purpose row databases struggle with time-series telemetry because writing millions
-          of tiny timestamped numbers per second causes random disk I/O storms. Prometheus ships
-          with a purpose-built, LSM-inspired <strong>Time Series Database (TSDB)</strong> designed
-          around sequential writes, immutable time-partitioned blocks, and bit-level compression.
-        </p>
+        <KeyPoints
+          title="Inside the Storage Engine"
+          points={[
+            {
+              lead: 'Bit-level compression.',
+              text: 'Delta-of-delta timestamps and Gorilla XOR floats shrink 16-byte samples down to ~1.37 bytes.',
+            },
+            {
+              lead: 'WAL protects memory.',
+              text: 'Recent samples live in the RAM Head Block while sequential WAL segments guarantee recovery.',
+            },
+            {
+              lead: 'Immutable 2h blocks.',
+              text: 'Every two hours Prometheus flushes lock-free disk blocks and later compacts them together.',
+            },
+            {
+              lead: 'Inverted label index.',
+              text: 'Label pairs map to sorted series ID lists so multi-label queries intersect in microseconds.',
+            },
+          ]}
+        />
 
-        <Callout type="analogy" title="Everyday Analogy: Cash Register, Receipt Tape & Bank Vault">
-          Think of Prometheus TSDB like a high-volume retail store. As customers pay (scraped
-          samples), every transaction is immediately printed onto a continuous paper{' '}
-          <strong>Receipt Tape (WAL)</strong> so nothing is lost if the power cuts out, while the
-          cash sits in the active <strong>Cash Drawer (In-Memory Head Block)</strong> for instant
-          change (fast recent queries). Every 2 hours, a manager seals the drawer into a tamper-proof{' '}
-          <strong>Bank Bag (Immutable 2h Disk Block)</strong> and shreds the old receipt tape.
-          Overnight, an armored truck merges multiple small bags into neat{' '}
-          <strong>Weekly Vault Bundles (Compaction)</strong> so audits run in seconds.
-        </Callout>
+        <Lab4TsdbEngine />
 
         <ConceptGrid
           cols={2}
           items={[
             {
-              title: 'Gorilla XOR & Delta-of-Delta',
+              title: 'Gorilla XOR Compression',
               badge: '~1.37 B/sample',
               description:
-                'Instead of 16 raw bytes (8B timestamp + 8B float), regular 15s timestamps have Δ(Δt) = 0 and compress into a SINGLE BIT! Float values are XORed with the previous sample, shrinking data ~11.7×.',
+                'Compresses steady 15s timestamps to one bit and XORs floats for ~11.7× savings.',
             },
             {
               title: 'Write-Ahead Log (WAL)',
               badge: 'Crash Safety',
               description:
-                'Active Head Block chunks live in RAM. Every ingested sample is first appended sequentially to WAL segments on disk. After an OOM or kernel crash, Prometheus replays the WAL with zero data loss.',
+                'Appends every incoming sample sequentially to disk for zero-loss replay after crashes.',
             },
             {
-              title: 'Immutable 2-Hour Blocks',
+              title: 'Immutable 2h Blocks',
               badge: 'ULID Dirs',
               description:
-                'Every 2 hours the Head flushes to a self-contained directory on disk (chunks/, index, meta.json, tombstones). Immutability eliminates write locks and makes queries & backups rock solid.',
+                'Flushes self-contained chunks, indexes, and metadata every two hours without write locks.',
             },
             {
               title: 'Inverted Label Index',
               badge: 'Fast Lookups',
               description:
-                'Just like a book’s back index, TSDB maps each label pair (status="500") to a sorted list of Series IDs (postings). Multi-label queries intersect postings lists in microseconds!',
+                'Maps each label pair to sorted postings lists for microsecond multi-label intersections.',
             },
           ]}
         />
 
-        <p>
-          Operate the TSDB storage engine yourself below: ingest sample batches, flush the Head
-          Block to 2-hour disk blocks, run background compaction, and simulate a sudden{' '}
-          <code className="font-mono text-sm">SIGKILL</code> crash to watch WAL recovery restore
-          memory live.
-        </p>
-
-        <Lab4TsdbEngine />
+        <Callout type="analogy" title="Cash Drawer, Receipt Tape & Bank Vault">
+          Incoming samples print onto <strong>Receipt Tape (WAL)</strong> while staying fast inside
+          the <strong>Cash Drawer (Head Block)</strong>. Every two hours the drawer seals into a{' '}
+          <strong>Bank Bag (2h block)</strong> and merges into Vault Bundles during compaction.
+        </Callout>
 
         <CodeBlock
           tabs={[
             {
               label: 'TSDB On-Disk Layout',
               language: 'bash',
-              code: `$ tree /var/lib/prometheus
-/var/lib/prometheus/
-├── wal/                       # Sequential Write-Ahead Log segments
-│   ├── checkpoint.000042/     # Compacted checkpoint of older WAL segments
-│   ├── 00000043
-│   └── 00000044
-├── chunks_head/               # Memory-mapped completed Head chunks (caps RAM!)
-│   └── 000001
-├── 01J9PROM01.../             # Immutable 2h block (ULID-named)
-│   ├── chunks/000001          # Gorilla XOR-compressed sample chunks
-│   ├── index                  # Inverted postings index for this 2h window
-│   ├── meta.json              # Min/max time, sample count, compaction level
-│   └── tombstones             # Soft-delete markers
-└── 01J9COMP00.../             # Compacted 6h/18h long-term block`,
+              code: `/var/lib/prometheus/
+├── wal/                 # Sequential Write-Ahead Log + checkpoints
+├── chunks_head/         # Memory-mapped completed Head chunks
+├── 01J9PROM01.../       # Immutable 2-hour ULID block
+│   ├── chunks/000001    # Gorilla XOR-compressed sample chunks
+│   ├── index            # Inverted postings index
+│   └── meta.json        # Time range, sample count & level
+└── 01J9COMP00.../       # Compacted multi-hour block`,
             },
             {
               label: 'promtool tsdb analyze',
               language: 'bash',
-              code: `# Inspect active series, highest cardinality metrics & memory hogs!
-$ promtool tsdb analyze /var/lib/prometheus
-
-Block ID: 01J9PROM01K8A2B3C4D5E6F7G8
-Duration: 2h0m0s
-Total Series: 184,210
-Label names: 42
+              code: `$ promtool tsdb analyze /var/lib/prometheus
+Total Series: 184,210  |  Label names: 42
 
 Highest cardinality metric names:
   124,800  http_request_duration_seconds_bucket
    31,200  http_requests_total
-   14,900  container_cpu_usage_seconds_total
-
 Highest cardinality labels:
-   18,450  pod
-    4,120  le`,
+   18,450  pod   |   4,120  le`,
             },
           ]}
         />
 
-        <Callout type="takeaway" title="Why promtool tsdb analyze Is Your Secret Debugging Weapon">
-          Whenever a Prometheus instance starts using unexpected RAM or slow query times, run{' '}
-          <code className="font-mono">promtool tsdb analyze</code> (or inspect the built-in{' '}
-          <code className="font-mono">/tsdb-status</code> web UI page). In seconds, it reveals the
-          exact metric names and label keys dominating your inverted postings index.
+        <Callout type="takeaway" title="Debug RAM Spikes with promtool">
+          Whenever Prometheus RAM climbs unexpectedly, run{' '}
+          <code className="font-mono">promtool tsdb analyze</code> or open{' '}
+          <code className="font-mono">/tsdb-status</code>. It immediately reveals the exact metrics
+          and label keys bloating your inverted index.
         </Callout>
       </ChapterSection>
 
@@ -604,36 +538,31 @@ Highest cardinality labels:
         id="alertmanager-cardinality"
         number="05"
         title="Alertmanager Routing & Label Cardinality Discipline"
-        subtitle="Two production skills that separate peaceful 3 AM on-call shifts from pager storms and OOMKilled Prometheus pods."
+        subtitle="Tame cascading pager storms with Alertmanager and prevent OOMKills with strict label hygiene."
         difficulty="Advanced"
         readTime="6 min"
       >
-        <p>
-          Once Prometheus runs in production, two operational realities appear quickly:{' '}
-          <strong>alert storms</strong> (when one dead rack triggers dozens of cascading alerts) and{' '}
-          <strong>cardinality explosions</strong> (when one careless developer attaches an unbounded
-          ID to a metric label).
-        </p>
-
-        <p>
-          Prometheus deliberately separates <strong>alert evaluation</strong> from{' '}
-          <strong>notification delivery</strong>. Prometheus evaluates PromQL rules in{' '}
-          <code className="font-mono text-sm">alert_rules.yml</code>, moves matching alerts from{' '}
-          <em>Inactive</em> → <em>Pending</em> (waiting out the{' '}
-          <code className="font-mono text-sm">for:</code> debounce window) → <em>Firing</em>, and
-          forwards firing alerts to <strong>Alertmanager</strong>. Alertmanager then runs every
-          firing alert through three noise-crushing filters: <strong>Grouping</strong>,{' '}
-          <strong>Inhibition</strong>, and <strong>Silencing</strong>.
-        </p>
-
-        <p>
-          Meanwhile, inside TSDB, every <em>unique combination</em> of metric name + label key/value
-          pairs creates a brand-new time series in RAM and the inverted index. Cardinality is{' '}
-          <strong>multiplicative</strong>: adding just one unbounded label like{' '}
-          <code className="font-mono text-sm">user_id</code> or{' '}
-          <code className="font-mono text-sm">trace_id</code> multiplies your active series count by
-          50,000×–1,000,000× and crashes Prometheus instantly.
-        </p>
+        <KeyPoints
+          title="Two Production Survival Rules"
+          points={[
+            {
+              lead: 'Debounce before paging.',
+              text: 'Prometheus holds rules in Pending for the for: duration before firing to Alertmanager.',
+            },
+            {
+              lead: 'Crush alert storms.',
+              text: 'Alertmanager groups related alerts, inhibits downstream noise, and silences planned maintenance windows.',
+            },
+            {
+              lead: 'Cardinality multiplies RAM.',
+              text: 'Every unique label combination spawns a new series in the Head Block and index.',
+            },
+            {
+              lead: 'Ban unbounded labels.',
+              text: 'Never attach user_id, email, or trace_id to metrics; put them in traces or logs.',
+            },
+          ]}
+        />
 
         <Lab5AlertmanagerCardinality />
 
@@ -647,59 +576,37 @@ Highest cardinality labels:
     rules:
       - alert: NodeDown
         expr: up{job="node-exporter"} == 0
-        for: 2m               # Avoid flapping on 1 transient scrape failure
-        labels:
-          severity: critical
+        for: 2m # Avoid flapping on one dropped scrape
+        labels: { severity: critical }
         annotations:
-          summary: "Node {{ $labels.instance }} is unreachable"
-
-      - alert: HighErrorRate
-        expr: |
-          sum by (service, rack) (rate(http_requests_total{status=~"5.."}[5m]))
-            / sum by (service, rack) (rate(http_requests_total[5m])) > 0.05
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: "{{ $labels.service }} 5xx error rate > 5%"`,
+          summary: "Node {{ $labels.instance }} is unreachable"`,
             },
             {
               label: 'alertmanager.yml',
               language: 'yaml',
               code: `route:
   receiver: 'oneuptime-oncall'
-  group_by: ['cluster', 'rack']   # Collapse rack-wide storms into 1 bundle
-  group_wait: 30s                 # Wait 30s to batch related alerts
-  group_interval: 5m
-  repeat_interval: 4h
-
+  group_by: ['cluster', 'rack']
+  group_wait: 30s
 inhibit_rules:
-  # If NodeDown is firing on a rack, suppress downstream PodDown & HighErrorRate
-  - source_matchers:
-      - alertname="NodeDown"
-    target_matchers:
-      - alertname=~"PodDown|HighErrorRate"
+  - source_matchers: ['alertname="NodeDown"']
+    target_matchers: ['alertname=~"PodDown|HighErrorRate"']
     equal: ['cluster', 'rack']
-
-receivers:
-  - name: 'oneuptime-oncall'
-    webhook_configs:
-      - url: 'https://oneuptime.com/api/alertmanager/webhook'
-        send_resolved: true`,
+receivers: [{ name: 'oneuptime-oncall', webhook_configs: [{ url: 'https://oneuptime.com/api/alertmanager/webhook' }] }]`,
             },
           ]}
         />
 
         <QuickCheck
-          question="An engineer adds user_id as a Prometheus label on http_requests_total to debug slow checkouts for VIP customers. Your app has 100,000 daily active users. What happens—and what is the right fix?"
+          question="An engineer adds user_id as a label on http_requests_total for 100,000 daily active users. What happens — and what is the right fix?"
           options={[
-            'Prometheus automatically hashes user_id into 10 buckets so RAM stays flat.',
-            'Active time series multiply by ~100,000×, bloating the Head Block & inverted index until Prometheus OOMKills; move user_id to OpenTelemetry Traces/Logs or attach trace_id as an Exemplar.',
-            'Only Summary metrics are affected; Counters ignore label cardinality.',
-            'Reducing scrape_interval from 15s to 5s resolves the memory spike.',
+            'Prometheus hashes user_id into 10 buckets so RAM stays flat.',
+            'Active series multiply by ~100,000× until Prometheus OOMKills; move user_id to Traces/Logs or attach trace_id as an Exemplar.',
+            'Only Summary metrics are affected; Counters ignore cardinality.',
+            'Lowering scrape_interval from 15s to 5s fixes the memory spike.',
           ]}
           correctIndex={1}
-          explanation="Every unique label tuple spawns a dedicated time series in memory and in the inverted postings index. High-cardinality fields like user_id, email, IP, or trace_id belong in logs, distributed traces, or Prometheus Exemplars—never metric labels!"
+          explanation="Every unique label tuple spawns a dedicated series in memory and the inverted index. High-cardinality fields like user_id or trace_id belong in logs, traces, or Exemplars."
         />
       </ChapterSection>
 
@@ -710,16 +617,31 @@ receivers:
         id="scaling-otel"
         number="06"
         title="Scaling Prometheus: Recording Rules, Remote Write & OpenTelemetry"
-        subtitle="Taking Prometheus from one local binary to multi-cluster, multi-year global observability without sacrificing reliability."
+        subtitle="Scale from one resilient binary to multi-cluster, multi-year observability without distributed headaches."
         difficulty="Advanced"
         readTime="5 min"
       >
-        <p>
-          A single Prometheus server is remarkably simple and resilient—deliberately avoiding
-          distributed consensus like Raft so monitoring keeps working even when your network
-          partitions. When you grow to dozens of clusters, heavy executive dashboards, or 1-year
-          compliance retention, Prometheus scales cleanly through four complementary patterns:
-        </p>
+        <KeyPoints
+          title="Four Scaling Patterns"
+          points={[
+            {
+              lead: 'Pre-compute hot queries.',
+              text: 'Recording rules cache expensive fleet aggregations every 15s so dashboards load in milliseconds.',
+            },
+            {
+              lead: 'Simple HA pairs.',
+              text: 'Run two identical Prometheus servers independently; Alertmanager deduplicates alerts with zero consensus complexity.',
+            },
+            {
+              lead: 'Stream long-term storage.',
+              text: 'Remote Write ships samples to Thanos, Mimir, or OneUptime for multi-year global queries.',
+            },
+            {
+              lead: 'Bridge with OpenTelemetry.',
+              text: 'Ingest OTLP directly and attach trace_id Exemplars so latency spikes link to traces.',
+            },
+          ]}
+        />
 
         <ConceptGrid
           cols={2}
@@ -728,25 +650,25 @@ receivers:
               title: 'Recording Rules',
               badge: 'Fast Dashboards',
               description:
-                'Pre-compute expensive PromQL aggregations (like cluster-wide p95 latency across 500 pods) every 15s and store the result as a brand-new lightweight metric. Dashboards drop from 12s load times to 8ms.',
+                'Pre-computes heavy fleet PromQL every 15s to drop dashboard loads to milliseconds.',
             },
             {
-              title: 'High Availability (HA) Pairs',
+              title: 'HA Server Pairs',
               badge: 'Zero Clustering',
               description:
-                'Run two identical Prometheus servers scraping the exact same targets independently. Alertmanager deduplicates their duplicate alerts automatically—zero split-brain bugs!',
+                'Runs two independent scrapers while Alertmanager deduplicates alerts without split-brain bugs.',
             },
             {
-              title: 'Remote Write 2.0 & Long-Term Storage',
+              title: 'Remote Write 2.0',
               badge: 'Multi-Year Scale',
               description:
-                'Stream scraped samples out of Prometheus via HTTP remote_write into scalable backends (Thanos, Grafana Mimir, VictoriaMetrics, or OneUptime) for global queries and multi-year retention.',
+                'Streams samples into Thanos, Mimir, or OneUptime for global queries and retention.',
             },
             {
-              title: 'OpenTelemetry & Exemplars',
-              badge: 'OTLP + Traces',
+              title: 'OTLP & Exemplars',
+              badge: 'Unified Signals',
               description:
-                'Enable --web.enable-otlp-receiver to ingest OpenTelemetry metrics natively—and attach trace_id Exemplars onto Histogram buckets so clicking a latency spike jumps straight into the exact slow distributed trace!',
+                'Accepts OpenTelemetry metrics natively and attaches trace_id pointers onto histogram buckets.',
             },
           ]}
         />
@@ -756,100 +678,74 @@ receivers:
             {
               label: 'recording_rules.yml',
               language: 'yaml',
-              code: `# Naming convention: level:metric:operations
-groups:
+              code: `groups:
   - name: api_slo_recordings
     interval: 15s
     rules:
       - record: job:http_requests:rate5m
         expr: sum by (job) (rate(http_requests_total[5m]))
-
-      - record: job:http_errors:ratio_rate5m
-        expr: |
-          sum by (job) (rate(http_requests_total{status=~"5.."}[5m]))
-            / job:http_requests:rate5m
-
       - record: job:http_request_duration_seconds:p95_5m
-        expr: |
-          histogram_quantile(
-            0.95,
-            sum by (le, job) (rate(http_request_duration_seconds_bucket[5m]))
-          )`,
+        expr: histogram_quantile(0.95, sum by (le, job) (rate(http_request_duration_seconds_bucket[5m])))`,
             },
             {
               label: 'prometheus-remote-write.yml',
               language: 'yaml',
               code: `global:
   scrape_interval: 15s
-  external_labels:
-    cluster: 'prod-us-east-1'
-    replica: 'prom-a'     # Deduplicated with prom-b downstream
-
-# Stream samples reliably using WAL-backed Remote Write queues
+  external_labels: { cluster: 'prod-us-east-1', replica: 'prom-a' }
 remote_write:
   - url: 'https://oneuptime.com/otlp/v1/metrics'
-    queue_config:
-      max_samples_per_send: 2000
-      capacity: 10000
-      max_shards: 20
+    queue_config: { max_samples_per_send: 2000, max_shards: 20 }
     write_relabel_configs:
-      # Drop noisy debug metrics before paying network egress
-      - source_labels: [__name__]
-        regex: 'go_gc_.*'
-        action: drop`,
+      - { source_labels: [__name__], regex: 'go_gc_.*', action: drop }`,
             },
             {
               label: 'otel-collector-prom.yaml',
               language: 'yaml',
-              code: `# Modern hybrid pattern: OTel Collector scrapes Prometheus /metrics
-# and exports unified OTLP metrics + traces + logs to OneUptime
-receivers:
+              code: `receivers:
   prometheus:
     config:
       scrape_configs:
-        - job_name: 'checkout-api'
-          scrape_interval: 15s
-          static_configs:
-            - targets: ['checkout-api:8080']
-
-processors:
-  batch:
-    timeout: 10s
-
+        - { job_name: 'checkout-api', static_configs: [{ targets: ['checkout-api:8080'] }] }
 exporters:
   otlphttp:
     endpoint: 'https://oneuptime.com/otlp'
-    headers:
-      x-oneuptime-token: '\${ONEUPTIME_TELEMETRY_TOKEN}'
-
-service:
-  pipelines:
-    metrics:
-      receivers: [prometheus]
-      processors: [batch]
-      exporters: [otlphttp]`,
+    headers: { x-oneuptime-token: '\${ONEUPTIME_TELEMETRY_TOKEN}' }`,
             },
           ]}
         />
 
-        <Callout type="takeaway" title="The Production Prometheus Checklist">
-          <ul className="list-disc pl-5 space-y-1.5 mt-1">
+        <DeepDive title="The Production Prometheus Checklist">
+          <ul className="list-disc pl-5 space-y-2">
             <li>
-              <strong>Prefer Pull + Service Discovery</strong> with <code className="font-mono">scrape_interval: 15s</code> and alert on <code className="font-mono">up == 0</code> for <code className="font-mono">for: 2m</code>.
+              <strong>Pull + Service Discovery:</strong> Scrape every 15s and alert on{' '}
+              <code className="font-mono">up == 0</code> with{' '}
+              <code className="font-mono">for: 2m</code>.
             </li>
             <li>
-              <strong>Use Counters + Histograms</strong> for RED metrics—never average Summary quantiles across multiple pods.
+              <strong>Counters + Histograms:</strong> Use both for RED metrics; never average
+              Summary quantiles across pods.
             </li>
             <li>
-              <strong>Keep rate() windows ≥ 4× scrape_interval</strong> (<code className="font-mono">[1m]</code> or <code className="font-mono">[5m]</code>) and always preserve <code className="font-mono">le</code> in <code className="font-mono">sum by (le)</code>.
+              <strong>Safe PromQL windows:</strong> Keep <code className="font-mono">rate()</code>{' '}
+              windows ≥ 4× <code className="font-mono">scrape_interval</code> and preserve{' '}
+              <code className="font-mono">le</code> in <code className="font-mono">sum by (le)</code>.
             </li>
             <li>
-              <strong>Guard Cardinality ruthlessly:</strong> keep metric labels strictly bounded and put <code className="font-mono">user_id</code> / <code className="font-mono">trace_id</code> into OpenTelemetry Logs, Traces, or Histogram Exemplars.
+              <strong>Guard cardinality:</strong> Keep metric labels bounded; move{' '}
+              <code className="font-mono">user_id</code> and{' '}
+              <code className="font-mono">trace_id</code> into logs, traces, or Exemplars.
             </li>
             <li>
-              <strong>Pair Alertmanager Grouping + Inhibition</strong> with Recording Rules and Remote Write / OTLP for calm on-call shifts and multi-year retention.
+              <strong>Calm scale:</strong> Combine Alertmanager grouping/inhibition with recording
+              rules and Remote Write or OTLP.
             </li>
           </ul>
+        </DeepDive>
+
+        <Callout type="takeaway" title="You've Unpacked Prometheus!">
+          Pair pull-based scraping, bounded Histograms, and solid PromQL with Alertmanager grouping
+          and Remote Write. You now have everything needed to run calm, multi-year metrics at scale.
         </Callout>
       </ChapterSection>
     </SiteLayout>

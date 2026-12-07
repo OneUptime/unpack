@@ -4,6 +4,7 @@ import {
   CodeBlock,
   ConceptGrid,
   DeepDive,
+  KeyPoints,
   QuickCheck,
 } from '../../components/LearningBlocks';
 import { SiteLayout } from '../../components/SiteLayout';
@@ -77,158 +78,49 @@ const SLO_YAML_TABS = [
 kind: SLO
 metadata:
   name: checkout-availability
-  displayName: Checkout API Availability (99.95%)
 spec:
   service: checkout-api
-  description: "99.95% of valid checkout requests succeed with non-5xx over 30d"
-  indicator:
-    metadata:
-      name: checkout-good-requests
-    spec:
-      ratioMetric:
-        good:
-          metricSource:
-            type: Prometheus
-            spec:
-              query: sum(rate(http_requests_total{service="checkout",status!~"5.."}[5m]))
-        total:
-          metricSource:
-            type: Prometheus
-            spec:
-              query: sum(rate(http_requests_total{service="checkout"}[5m]))
-  timeWindow:
-    - duration: 30d
-      isRolling: true
-  budgetingMethod: Occurrences
+  timeWindow: [{ duration: 30d, isRolling: true }]
   objectives:
-    - displayName: Monthly Reliability Target
-      target: 0.9995 # Allows 0.05% errors (~21.6m / 30d)`,
+    - target: 0.9995 # 0.05% error budget (~21.6m / 30d)`,
   },
   {
     label: 'burn-rate-alerts.yaml (PromQL)',
     language: 'yaml',
-    code: `groups:
-  - name: checkout_slo_burn_rates
-    rules:
-      # Tier 1: Fast Burn (14.4x) -> Consumes 2% of 30d budget in 1 hour
-      # Checks BOTH 1h (sustained impact) AND 5m (still happening right now)
-      - alert: CheckoutSLOFastBurn
-        expr: |
-          (
-            checkout:sli_error_ratio:rate1h > (14.4 * 0.0005)
-            and
-            checkout:sli_error_ratio:rate5m > (14.4 * 0.0005)
-          )
-        labels:
-          severity: page-p1
-          service: checkout-api
-        annotations:
-          summary: "Checkout API burning 99.95% SLO at >=14.4x (budget gone in <50h)"
-
-      # Tier 2: Medium Burn (6x) -> Consumes 5% of 30d budget in 6 hours
-      - alert: CheckoutSLOMediumBurn
-        expr: |
-          (
-            checkout:sli_error_ratio:rate6h > (6 * 0.0005)
-            and
-            checkout:sli_error_ratio:rate30m > (6 * 0.0005)
-          )
-        labels:
-          severity: page-p2
-          service: checkout-api
-
-      # Tier 3: Slow Burn (1x) -> Open a ticket, do NOT wake anyone at 3 AM
-      - alert: CheckoutSLOSlowBurn
-        expr: |
-          (
-            checkout:sli_error_ratio:rate3d > (1 * 0.0005)
-            and
-            checkout:sli_error_ratio:rate6h > (1 * 0.0005)
-          )
-        labels:
-          severity: ticket`,
+    code: `# Tier 1 Fast Burn (14.4x): 2% of 30d budget gone in 1h
+- alert: CheckoutSLOFastBurn
+  expr: |
+    checkout:sli_error_ratio:rate1h > (14.4 * 0.0005)
+    and checkout:sli_error_ratio:rate5m > (14.4 * 0.0005)
+  labels: { severity: page-p1 }
+# Tier 2 Medium (6x): 6h AND 30m -> page-p2
+# Tier 3 Slow (1x):   3d AND 6h  -> daytime ticket`,
   },
 ];
 
-const ONCALL_POLICY_YAML = `# Declarative Follow-the-Sun Escalation Policy
-policy: checkout-critical-p1
-schedule:
-  mode: follow-the-sun
-  rotations:
-    - name: apac-tokyo
-      utc_window: "00:00-08:00"   # 09:00-17:00 JST (Daytime)
-      members: [kenji, mei, haruto]
-    - name: eu-london
-      utc_window: "08:00-16:00"   # 08:00-16:00 GMT (Daytime)
-      members: [priya, lukas, sofia]
-    - name: us-west
-      utc_window: "16:00-24:00"   # 09:00-17:00 PDT (Daytime)
-      members: [elena, marcus, devon]
-
+const ONCALL_POLICY_YAML = `policy: checkout-critical-p1
+schedule: follow-the-sun   # APAC -> EU -> US daytime handoffs
 escalation_layers:
-  - layer: 1
-    target: active_rotation.primary
-    channels: [push_critical, sms, voice_call]
-    timeout: 5m
-  - layer: 2
-    target: active_rotation.secondary
-    channels: [push_critical, sms, voice_call]
-    timeout: 10m
-  - layer: 3
-    target: engineering_manager_oncall
-    channels: [voice_call, sms, slack_incidents]
-    repeat_every: 15m`;
+  - { layer: 1, target: rotation.primary,   timeout: 5m }
+  - { layer: 2, target: rotation.secondary, timeout: 10m }
+  - { layer: 3, target: eng_manager_oncall, repeat: 15m }`;
 
 const CANARY_ROLLOUT_YAML = `apiVersion: argoproj.io/v1alpha1
 kind: Rollout
-metadata:
-  name: checkout-api
+metadata: { name: checkout-api }
 spec:
-  replicas: 20
   strategy:
     canary:
-      analysis:
-        templates:
-          - templateName: checkout-error-rate-gate # Auto-abort if 5xx > 1.0%
-        startingStep: 1
+      analysis: { templates: [{ templateName: error-rate-gate }] }
       steps:
-        - setWeight: 5      # Step 1: Expose only 5% of users to v2
-        - pause: { duration: 10m }
-        - setWeight: 25     # Step 2: Promote only if 5% canary stayed green
-        - pause: { duration: 15m }
-        - setWeight: 100    # Step 3: Full rollout!`;
+        - { setWeight: 5 }  # Pause 10m -> 25% -> 100% (auto-abort >1% 5xx)`;
 
-const POSTMORTEM_TEMPLATE_MD = `# Postmortem: INC-4821 — Checkout API Elevated HTTP 500s
-**Date:** 2026-05-14  |  **Severity:** SEV-1  |  **Duration:** 18 minutes  |  **Status:** Reviewed
-
-## 1. Customer Impact
-Between 14:00 and 14:18 UTC, 12.4% of checkout requests returned HTTP 500 due to PostgreSQL
-connection pool exhaustion. Approximately 1,420 shoppers experienced a failed payment attempt.
-Error budget consumed: 18.0 min of 21.9 min monthly 99.95% SLO budget (82%).
-
-## 2. Contributing Factors (Blameless)
-- Release \`v2.14.3\` introduced a query on \`orders(customer_email)\` without an index.
-- Staging contained only 100 rows, where sequential scans completed in <1ms and passed CI.
-- \`checkout-api\` deployed 100% at once instead of using a 5% automated Canary gate.
-
-## 3. Timeline (UTC)
-- **14:00** — Multi-window 14.4x burn-rate alert fired; incident #INC-4821 opened.
-- **14:02** — Primary on-call acknowledged page and took Incident Commander (IC) role.
-- **14:04** — SEV-1 declared; Comms Lead published "Investigating" banner on Status Page.
-- **14:08** — OpenTelemetry trace waterfall isolated 30s DB pool waits introduced in \`v2.14.3\`.
-- **14:13** — IC authorized immediate rollback to \`v2.14.2\` (mitigate first, debug later).
-- **14:18** — 5m error rate returned to 0.01%; Status Page marked Resolved.
-
-## 4. What Went Well / Where We Got Lucky
-- Burn-rate alert detected the outage in <2 minutes with zero false alarms.
-- Early Status Page update reduced inbound support volume by ~70%.
-
-## 5. Action Items (Trackable & Owner-Assigned)
-| Priority | Action | Owner | Due Date | Ticket |
-|----------|--------|-------|----------|--------|
-| **P0**   | Roll out 5%->25%->100% Canary gate (auto-rollback >1% 5xx) | Platform SRE | 2026-05-19 | SRE-412 |
-| **P1**   | Add CI SQL migration & EXPLAIN linter blocking unindexed scans | Data Eng | 2026-05-28 | DATA-209 |
-| **P1**   | Seed 1M anonymized rows into nightly staging load-test DB | Checkout | 2026-06-04 | CHK-887 |`;
+const POSTMORTEM_TEMPLATE_MD = `# Postmortem: INC-4821 — Checkout HTTP 500s (SEV-1 · 18m)
+- Impact: 12.4% failed checkouts; 82% of monthly 99.95% budget spent.
+- Cause: v2.14.3 ran an unindexed query; staging only held 100 rows.
+- Timeline: 14:00 Burn alert -> 14:04 SEV-1 -> 14:13 Rollback -> 14:18 Clear.
+- P0 Action: Add 5%->25%->100% Canary gate with >1% auto-rollback (SRE-412).
+- P1 Action: Block unindexed SQL scans in CI migration linter (DATA-209).`;
 
 export default function SreSite({
   onNavigateSite,
@@ -249,83 +141,73 @@ export default function SreSite({
         id="what-is-sre"
         number="01"
         title="What Is SRE? Reliability as a Feature, Not 100% Perfection"
-        subtitle="Why aiming for 100% uptime actually hurts your users — and how Site Reliability Engineering turns reliability into a measurable engineering budget."
+        subtitle="SRE replaces speed-versus-stability arguments with a measurable reliability budget built for real users."
         difficulty="Beginner"
         readTime="6 min"
       >
-        <p>
-          If you&apos;ve ever watched a team argue over whether to ship a shiny new product feature
-          or stop and fix flaky infrastructure, you&apos;ve already seen the exact problem{' '}
-          <strong className="text-slate-900 dark:text-white">
-            Site Reliability Engineering (SRE)
-          </strong>{' '}
-          was invented to solve. Coined at Google by Ben Treynor Sloss, SRE starts with a radical
-          sentence: <em>&ldquo;SRE is what happens when you ask a software engineer to design an
-          operations team.&rdquo;</em>
-        </p>
+        <KeyPoints
+          title="Core Idea"
+          points={[
+            {
+              lead: 'Software runs operations.',
+              text: 'SRE applies engineering to operations and caps manual toil at half your week.',
+            },
+            {
+              lead: '100% hurts velocity.',
+              text: 'Every extra nine multiplies cost tenfold while freezing the product releases users want.',
+            },
+            {
+              lead: 'Error budgets align teams.',
+              text: 'Subtract your SLO from 100% to budget safe room for deploys and experiments.',
+            },
+            {
+              lead: 'SLI, SLO, and SLA.',
+              text: 'Measure health with SLIs, target internal SLOs, and sign looser external SLAs.',
+            },
+          ]}
+        />
 
-        <p>
-          Traditional operations teams were incentivized to resist change (because changes cause
-          outages), while product developers were incentivized to ship as fast as possible. SRE
-          eliminates that tug-of-war with two foundational rules:
-        </p>
+        <SloErrorBudgetLab />
 
         <ConceptGrid
           cols={2}
           items={[
             {
-              title: '100% Is the Wrong Target',
+              title: '100% Is Too Expensive',
               badge: 'Economics',
               description:
-                'Every extra "nine" of uptime (99.9% → 99.99% → 99.999%) multiplies infrastructure complexity and cost roughly 10× while freezing shipping velocity. Worse, your user’s phone or Wi-Fi is only ~99% reliable anyway!',
+                'Each extra nine multiplies infrastructure complexity tenfold, while user Wi-Fi stays ~99% reliable.',
             },
             {
-              title: 'Error Budgets Align Everyone',
+              title: 'Error Budgets Guide Speed',
               badge: 'Shared Math',
               description:
-                'An Error Budget is simply (100% − your SLO). If your target is 99.95% availability, you explicitly budget 0.05% (~21.6 min/month) for deploys, experiments, and inevitable hiccups.',
+                'A 99.95% SLO grants 21.6 monthly minutes for deploys, upgrades, and small hiccups.',
             },
             {
-              title: 'Cap Toil at 50% of Time',
+              title: 'Cap Toil at 50%',
               badge: 'Automation',
               description:
-                'SREs spend at most 50% of their week on manual operational work (tickets, restarts, pages). The other 50%+ MUST go into writing software that eliminates future manual work permanently.',
+                'Spend at least half your week writing automation that permanently eliminates repetitive operational work.',
             },
             {
-              title: 'Reliability Is a Product Feature',
+              title: 'Reliability Is a Feature',
               badge: 'User-Centric',
               description:
-                'If a site is down, none of its features matter. If a site never ships because it fears downtime, users leave for faster competitors. SRE balances speed and stability objectively.',
+                'SRE balances uptime and shipping pace objectively so users get fast, dependable products.',
             },
           ]}
         />
 
-        <Callout type="analogy" title="Everyday Analogy: Your Monthly Fun Money Budget">
-          Think of an <strong>Error Budget</strong> like a household budget. You don&apos;t try to
-          spend $0.00 every month — that would mean sitting in the dark eating plain rice. Instead,
-          you agree on a sensible limit: <em>&ldquo;We can spend up to $400 this month on dinners
-          and trips.&rdquo;</em> As long as money remains in the envelope, you enjoy life freely
-          (ship product features!). If an unexpected car repair wipes out the envelope early, you
-          pause restaurants until next month (pause risky releases and harden the system!).
+        <Callout type="analogy" title="Analogy: Your Monthly Fun-Money Envelope">
+          You don&apos;t spend $0 every month—you agree on a sensible limit for dinners and trips.
+          Ship freely while the envelope has budget, and pause risky releases to harden systems if
+          an outage drains it.
         </Callout>
 
-        <p>
-          Before touching a single alert rule, every SRE masters three closely related acronyms:{' '}
-          <strong className="text-slate-900 dark:text-white">SLI</strong> (the exact metric you
-          measure), <strong className="text-slate-900 dark:text-white">SLO</strong> (the internal
-          reliability goal your team commits to), and{' '}
-          <strong className="text-slate-900 dark:text-white">SLA</strong> (the looser external
-          legal contract with financial refunds). Explore how the math changes across the
-          &ldquo;nines&rdquo; below:
-        </p>
-
-        <SloErrorBudgetLab />
-
-        <Callout type="takeaway" title="Key Takeaway: Don't Waste Your Error Budget by Leaving It at 100%">
-          A service running at 100.000% reliability for six straight months isn&apos;t necessarily
-          healthy — it often means you overbuilt expensive redundancy or shipped too slowly! Spend
-          leftover error budget wisely on faster release velocity, infrastructure upgrades, and
-          controlled Chaos Engineering tests.
+        <Callout type="takeaway" title="Don't Hoard 100% Uptime">
+          Six months at 100% often signals overbuilt infrastructure or sluggish shipping. Spend
+          leftover error budget on faster releases, upgrades, and controlled Chaos GameDays.
         </Callout>
       </ChapterSection>
 
@@ -336,43 +218,33 @@ export default function SreSite({
         id="slis-and-burn-rates"
         number="02"
         title="Measuring Reliability with SLIs & Burn-Rate Alerting"
-        subtitle="Why static CPU and error-threshold alerts cause 3 AM pager burnout — and how multi-window burn-rate alerts wake you up only when user happiness is truly threatened."
+        subtitle="Alert on how fast you burn user error budget, not noisy CPU spikes."
         difficulty="Beginner"
         readTime="7 min"
       >
-        <p>
-          A great <strong className="text-slate-900 dark:text-white">Service Level Indicator (SLI)</strong>{' '}
-          measures reliability from the <em>user&apos;s</em> perspective, never just from a server
-          gauge. Users don&apos;t care if one pod hit 92% CPU — they care whether clicking{' '}
-          <em>&ldquo;Pay Now&rdquo;</em> succeeded quickly and accurately. Almost every production
-          SLI boils down to one crystal-clear fraction:
-        </p>
+        <KeyPoints
+          title="How It Works"
+          points={[
+            {
+              lead: 'Measure user journeys.',
+              text: 'An SLI divides good events by valid events to capture real customer experience.',
+            },
+            {
+              lead: 'Static thresholds fail.',
+              text: 'Fixed error limits miss slow leaks while paging engineers for harmless overnight blips.',
+            },
+            {
+              lead: 'Burn rates measure urgency.',
+              text: 'Burn rate compares your current error pace against a sustainable 30-day budget.',
+            },
+            {
+              lead: 'Pair two time windows.',
+              text: 'Require both a long and short window to fire so resolved alerts clear fast.',
+            },
+          ]}
+        />
 
-        <div className="my-4 rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 px-5 py-4 text-center shadow-xs">
-          <div className="font-mono text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-            SLI ={' '}
-            <span className="text-emerald-600 dark:text-emerald-400">Good Events</span> ÷{' '}
-            <span className="text-sky-600 dark:text-sky-400">Valid Events</span> × 100%
-          </div>
-          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-            Example: HTTP requests returning non-5xx in &lt; 300ms ÷ total non-bot checkout requests
-          </p>
-        </div>
-
-        <p>
-          Once you measure an SLI against a 30-day SLO, how should you alert on it? Naive teams write
-          rules like <em>&ldquo;Page on-call if error rate &gt; 1% for 5 minutes.&rdquo;</em> That
-          breaks in two opposite ways: a tiny 0.3% slow leak silently blows your entire 99.9%
-          monthly budget without ever paging, while a harmless 6-minute blip during low overnight
-          traffic wakes up an engineer for 3 failed requests!
-        </p>
-
-        <p>
-          Google SRE solved this with{' '}
-          <strong className="text-slate-900 dark:text-white">Multi-Window Burn-Rate Alerting</strong>.
-          A <strong className="text-slate-900 dark:text-white">Burn Rate</strong> tells you how fast
-          you are consuming your 30-day error budget relative to a sustainable pace:
-        </p>
+        <BurnRateAlertLab />
 
         <ConceptGrid
           cols={3}
@@ -381,37 +253,28 @@ export default function SreSite({
               title: '1× Burn Rate',
               badge: '30 Days',
               description:
-                'Consuming exactly 100% of your monthly error budget over 30 days. Worth a business-hours ticket if sustained — never a 3 AM wake-up call.',
+                'Drains 100% of monthly budget in 30 days; file a daytime ticket, never page.',
             },
             {
               title: '6× Burn Rate',
               badge: '5 Days',
               description:
-                'Burns 5% of your entire monthly budget in 6 hours. Checked over a 6h long window AND 30m short window → Pages on-call (P2).',
+                'Drains 5% of budget in 6 hours; 6h and 30m windows trigger P2.',
             },
             {
               title: '14.4× Burn Rate',
               badge: '50 Hours',
               description:
-                'Burns 2% of your monthly budget in just 1 hour! Checked over 1h long AND 5m short windows → Immediate P1 Page!',
+                'Drains 2% of budget in 1 hour; 1h and 5m windows page P1.',
             },
           ]}
         />
 
-        <BurnRateAlertLab />
-
-        <Callout type="tip" title="Why Check BOTH a Long Window (1h) and a Short Window (5m)?">
-          If you only checked a 1-hour average, an outage that lasted 10 minutes and got fixed
-          immediately would keep firing a &ldquo;red&rdquo; alert for the next 50 minutes! Adding
-          an <code className="font-mono text-xs">AND short_window (5m)</code> condition guarantees
-          the alert clears automatically within 5 minutes of recovery — eliminating noisy lingering
-          pages.
+        <Callout type="tip" title="Why Check Both 1h and 5m Windows?">
+          A 1-hour average stays red for 50 minutes even after a 10-minute outage is fixed. Adding
+          an <code className="font-mono text-xs">AND 5m</code> check clears the page within five
+          minutes of recovery.
         </Callout>
-
-        <p>
-          Here is how modern SRE teams declare SLOs and multi-window burn-rate alerts as version-controlled
-          code using OpenSLO and Prometheus recording rules:
-        </p>
 
         <CodeBlock tabs={SLO_YAML_TABS} />
 
@@ -424,7 +287,7 @@ export default function SreSite({
             '0.14× burn rate — totally healthy, ignore it.',
           ]}
           correctIndex={1}
-          explanation="Burn rate = Current Error Rate ÷ Allowed Error Budget = 1.44% ÷ 0.1% = 14.4×. Over a 720-hour (30-day) month, burning at 14.4× consumes 14.4 ÷ 720 = 2% of your entire month every single hour — exhausting the whole month in just 50 hours!"
+          explanation="Burn rate = Current Error Rate ÷ Allowed Error Budget = 1.44% ÷ 0.1% = 14.4×. Over a 720-hour (30-day) month, 14.4× consumes 2% of your entire monthly budget every hour—exhausting it in 50 hours."
         />
       </ChapterSection>
 
@@ -435,23 +298,33 @@ export default function SreSite({
         id="incident-command"
         number="03"
         title="Incident Command & Lifecycle Under Pressure"
-        subtitle="How high-performing SRE teams turn chaotic 2 AM war rooms into calm, structured, fast recoveries using firefighter-proven Incident Command roles."
+        subtitle="Replace 2 AM war-room chaos with clear, firefighter-proven roles that restore users fast."
         difficulty="Intermediate"
         readTime="6 min"
       >
-        <p>
-          When production breaks and revenue is dropping every second, the biggest enemy isn&apos;t
-          the bug — it&apos;s <strong className="text-slate-900 dark:text-white">uncoordinated chaos</strong>.
-          Five engineers run conflicting commands on the same database while executives keep pinging
-          them in DMs asking &ldquo;Is it fixed yet?&rdquo;
-        </p>
+        <KeyPoints
+          title="Calm Under Fire"
+          points={[
+            {
+              lead: 'Chaos beats bugs.',
+              text: 'Uncoordinated commands and constant status DMs slow recovery more than the underlying outage.',
+            },
+            {
+              lead: 'Split four clear roles.',
+              text: 'Separate Command, Operations, Communications, and Scribe so nobody carries the entire incident alone.',
+            },
+            {
+              lead: 'Standardize severity tiers.',
+              text: 'Use SEV-1 through SEV-4 so everyone agrees on urgency and Status Page escalation immediately.',
+            },
+            {
+              lead: 'Mitigate before debugging.',
+              text: 'Roll back or shift traffic first to stop customer pain, then investigate root causes.',
+            },
+          ]}
+        />
 
-        <p>
-          To keep heads cool, SRE borrows the{' '}
-          <strong className="text-slate-900 dark:text-white">Incident Command System (ICS)</strong>{' '}
-          created by wildland firefighters. Instead of one hero doing everything, four explicit
-          roles divide cognitive load cleanly:
-        </p>
+        <IncidentCommandLab />
 
         <ConceptGrid
           cols={2}
@@ -460,47 +333,32 @@ export default function SreSite({
               title: 'Incident Commander (IC)',
               badge: 'Orchestrator',
               description:
-                'Holds ultimate decision authority during the incident, delegates tasks, calls rollbacks, and keeps time. Crucially, the IC stays out of terminals so they keep the big picture.',
+                'Holds decision authority, delegates tasks, and stays out of terminals to see everything.',
             },
             {
               title: 'Operations Lead (Ops)',
               badge: 'Hands on Keyboard',
               description:
-                'Investigates telemetry (traces, logs, deploy markers), forms hypotheses, and executes mitigations like rollbacks, feature-flag kills, or traffic drains.',
+                'Inspects telemetry, tests hypotheses, and executes rollbacks, flag kills, or traffic drains.',
             },
             {
               title: 'Communications Lead',
               badge: 'Shield & Voice',
               description:
-                'Updates the public Status Page, briefs customer support and executives every 15 minutes, and shields technical responders from status-update interruptions.',
+                'Updates the Status Page and stakeholders every 15 minutes, shielding responders from interruptions.',
             },
             {
               title: 'Scribe',
               badge: 'Memory',
               description:
-                'Captures timestamps, key graphs, hypotheses tested, and decisions made in real time — turning tomorrow’s postmortem from guesswork into a 10-minute copy-paste.',
+                'Records timestamps, graphs, and decisions live so tomorrow’s postmortem writes itself effortlessly.',
             },
           ]}
         />
 
-        <p>
-          Teams also standardize severity levels so nobody debates urgency during an outage:{' '}
-          <strong className="text-rose-600 dark:text-rose-400">SEV-1</strong> (complete or major
-          customer-facing outage, all hands + Status Page),{' '}
-          <strong className="text-orange-600 dark:text-orange-400">SEV-2</strong> (significant
-          degradation or workaround required),{' '}
-          <strong className="text-amber-600 dark:text-amber-400">SEV-3</strong> (minor or
-          internal impact), and <strong className="text-slate-600 dark:text-slate-400">SEV-4</strong>{' '}
-          (cosmetic / ticket). Step into the Incident Commander seat in the live simulation below:
-        </p>
-
-        <IncidentCommandLab />
-
-        <Callout type="warning" title="Golden Rule of Incident Response: Mitigate First, Debug Later!">
-          Never hold customers hostage while you try to understand every line of a bug in live
-          production. If rolling back a recent deploy, flipping a feature flag, or shifting traffic
-          away from a bad region restores users in 2 minutes, <strong>do that immediately</strong>.
-          You can inspect captured traces and heap dumps peacefully once the bleeding has stopped!
+        <Callout type="warning" title="Golden Rule: Mitigate First, Debug Later">
+          Never hold customers hostage while diagnosing code in live production. Roll back, flip a
+          feature flag, or drain traffic first, then inspect captured traces calmly.
         </Callout>
       </ChapterSection>
 
@@ -511,48 +369,44 @@ export default function SreSite({
         id="sustainable-on-call"
         number="04"
         title="Sustainable On-Call & Escalation Policies"
-        subtitle="Designing humane rotations, automated escalation ladders, and follow-the-sun schedules so reliability never burns out your best engineers."
+        subtitle="Humane rotations and automated escalation ladders keep systems reliable without burning out engineers."
         difficulty="Intermediate"
         readTime="6 min"
       >
-        <p>
-          Bad on-call culture destroys engineering teams faster than almost any technical bug. If an
-          engineer gets paged six times a night for noisy disk-space warnings with no backup
-          escalation, they stop trusting alerts, sleep through real emergencies, and eventually
-          quit.
-        </p>
-
-        <p>
-          Healthy SRE organizations treat{' '}
-          <strong className="text-slate-900 dark:text-white">on-call health as an internal SLO</strong>:
-          Google&apos;s benchmark is a maximum of{' '}
-          <strong className="text-slate-900 dark:text-white">
-            2 actionable pages per 12-hour shift
-          </strong>
-          . Every single page must satisfy three criteria — it must be{' '}
-          <em>urgent</em> (cannot wait until morning), <em>actionable</em> (a human must actually
-          do something), and <em>real</em> (impacting users or burning SLO budget).
-        </p>
-
-        <Callout type="analogy" title="Everyday Analogy: Hospital ER Shifts vs. One Tired Doctor">
-          You would never ask one surgeon to stay awake 24 hours a day, 7 days a week without a
-          backup doctor on call. Great SRE rotations work the same way: layered{' '}
-          <strong>Escalation Policies</strong> guarantee a single missed phone buzz never becomes a
-          1-hour outage, and <strong>Follow-the-Sun</strong> handoffs across Tokyo, London, and San
-          Francisco let engineers handle alerts wide awake during normal daytime hours!
-        </Callout>
+        <KeyPoints
+          title="Healthy On-Call"
+          points={[
+            {
+              lead: 'Noise breeds burnout.',
+              text: 'Six meaningless nightly pages teach engineers to ignore real emergencies and eventually quit.',
+            },
+            {
+              lead: 'Cap pages per shift.',
+              text: 'Treat on-call health as an SLO targeting at most two actionable pages per shift.',
+            },
+            {
+              lead: 'Earn every wake-up.',
+              text: 'Every page must be urgent, require human action, and threaten live user reliability.',
+            },
+            {
+              lead: 'Build safety nets.',
+              text: 'Automated escalation ladders and follow-the-sun handoffs prevent missed pages and night-shift fatigue.',
+            },
+          ]}
+        />
 
         <OnCallEscalationLab />
 
-        <p>
-          In modern SRE tooling like OneUptime, escalation policies and follow-the-sun schedules are
-          codified cleanly and reviewed in weekly operational reviews:
-        </p>
+        <Callout type="analogy" title="Analogy: ER Shifts vs. One Exhausted Surgeon">
+          No hospital asks one surgeon to work 24/7 with zero backup. Escalation layers catch
+          missed alerts automatically, while follow-the-sun handoffs keep responders awake during
+          daytime hours.
+        </Callout>
 
         <CodeBlock code={ONCALL_POLICY_YAML} filename="escalation-policy.yaml" language="yaml" />
 
         <QuickCheck
-          question="Your team’s on-call engineer received 14 alerts last night — 11 of them auto-resolved within 3 minutes before the engineer could even open their laptop. What is the BEST SRE fix?"
+          question="Your team’s on-call engineer received 14 alerts last night — 11 auto-resolved within 3 minutes before they opened their laptop. What is the BEST SRE fix?"
           options={[
             'Add a 3rd backup engineer to the escalation ladder so pages get acknowledged faster.',
             'Delete or convert those transient threshold alerts into multi-window SLO burn-rate alerts so only sustained user impact pages a human.',
@@ -560,7 +414,7 @@ export default function SreSite({
             'Disable all nighttime alerting entirely.',
           ]}
           correctIndex={1}
-          explanation="Auto-resolving blips are classic alert noise that cause burnout and desensitization. Adding more people to a noisy pager only burns out more engineers! Converting noisy threshold rules into SLO burn-rate alerts ensures pages only fire when user experience is genuinely at risk."
+          explanation="Auto-resolving blips are alert noise that causes burnout and desensitization. Converting threshold rules into multi-window SLO burn-rate alerts ensures pages fire only when user experience is genuinely at risk."
         />
       </ChapterSection>
 
@@ -571,30 +425,33 @@ export default function SreSite({
         id="safe-deployments"
         number="05"
         title="Safe Deployments: Rolling, Blue-Green, Canary & Feature Flags"
-        subtitle="Since ~70% of production outages are triggered by changes, mastering blast-radius control is the single highest-leverage reliability skill you can learn."
+        subtitle="Most outages start with a change, so shrink every rollout's blast radius first."
         difficulty="Intermediate"
         readTime="6 min"
       >
-        <p>
-          A surprising truth across almost every major tech company:{' '}
-          <strong className="text-slate-900 dark:text-white">
-            the #1 cause of production outages isn&apos;t failing hardware — it&apos;s software and
-            config changes
-          </strong>
-          . You can&apos;t stop shipping code, so how do SREs ship 50 times a day without breaking
-          checkout for millions of users?
-        </p>
+        <KeyPoints
+          title="Blast-Radius Control"
+          points={[
+            {
+              lead: 'Changes cause outages.',
+              text: 'Roughly 70% of production incidents come from software or config changes, not hardware.',
+            },
+            {
+              lead: 'Separate deploy from release.',
+              text: 'Deploy new binaries quietly, then release live traffic gradually to limit user impact.',
+            },
+            {
+              lead: 'Automate canary gates.',
+              text: 'Send 5% of traffic to v2 and auto-abort if error rates climb above thresholds.',
+            },
+            {
+              lead: 'Kill switches beat redeploys.',
+              text: 'Feature flags turn broken behavior off in milliseconds without waiting for new builds.',
+            },
+          ]}
+        />
 
-        <p>
-          The secret is to{' '}
-          <strong className="text-slate-900 dark:text-white">
-            decouple Deployment from Release
-          </strong>
-          . <em>Deployment</em> simply means placing new binaries onto servers. <em>Release</em>{' '}
-          means exposing live user traffic to that new behavior. Separating the two lets you shrink
-          the <strong className="text-slate-900 dark:text-white">blast radius</strong> of any
-          hidden bug from 100% of users down to 1–5% — and revert in seconds!
-        </p>
+        <CanaryDeploymentLab />
 
         <ConceptGrid
           cols={2}
@@ -603,42 +460,33 @@ export default function SreSite({
               title: 'Rolling Deployment',
               badge: 'Default K8s',
               description:
-                'Replaces pods gradually in batches (e.g., 25% at a time). Zero downtime during healthy deploys, but slow to unwind if a subtle bug slips past readiness probes.',
+                'Replaces pods in small batches; zero downtime, but slower to unwind subtle bugs.',
             },
             {
               title: 'Blue-Green Deployment',
               badge: 'Instant Revert',
               description:
-                'Runs two identical fleets: live Blue (v1) and idle Green (v2). Flip the load balancer to Green in 1 second — and flip straight back to warm Blue if anything goes wrong.',
+                'Runs parallel v1 and v2 fleets so one load-balancer flip reverts traffic instantly.',
             },
             {
-              title: 'Canary Release (5% → 25% → 100%)',
+              title: 'Canary Release (5% → 100%)',
               badge: 'Gold Standard',
               description:
-                'Shifts a tiny sliver (1–5%) of real traffic to v2 and compares error rates & latency against v1 automatically. Auto-aborts before 95% of users are ever touched!',
+                'Tests v2 on 1–5% of traffic and auto-aborts before most users notice.',
             },
             {
               title: 'Feature Flags',
-              badge: 'Zero-Deploy Kill Switch',
+              badge: 'Zero-Deploy Kill',
               description:
-                'Deploy new code disabled behind a runtime flag. Turn it on for internal staff → 1% beta → 100% globally, and disable a broken feature in milliseconds without redeploying!',
+                'Ships code dark behind a runtime toggle you can kill in milliseconds.',
             },
           ]}
         />
 
-        <Callout type="analogy" title="Everyday Analogy: The Coal Mine Canary & Dimmer Switch">
-          Before modern sensors, miners carried a canary into tunnels to detect invisible gas long
-          before the whole crew was endangered. A <strong>Canary Release</strong> acts like a
-          dimmer switch with an automatic safety breaker: turn the dial to 5%, watch the metrics,
-          and snap it straight back to 0% the moment an error rate crosses 1%.
+        <Callout type="analogy" title="Analogy: The Coal Mine Canary & Dimmer Switch">
+          A Canary release is a dimmer switch wired to an automatic circuit breaker. Dial traffic
+          to 5%, watch error rates, and snap back to 0% automatically on danger.
         </Callout>
-
-        <CanaryDeploymentLab />
-
-        <p>
-          Modern progressive delivery controllers (such as Argo Rollouts or Flagger in Kubernetes)
-          automate this exact 5% → 25% → 100% verification loop with zero human babysitting:
-        </p>
 
         <CodeBlock code={CANARY_ROLLOUT_YAML} filename="checkout-canary-rollout.yaml" language="yaml" />
       </ChapterSection>
@@ -650,47 +498,38 @@ export default function SreSite({
         id="blameless-postmortems"
         number="06"
         title="Blameless Postmortems & Toil Elimination"
-        subtitle="Why 'human error' is always a symptom rather than a root cause — and how psychological safety turns painful outages into permanent engineering immunity."
+        subtitle="Human error is always a symptom—fix missing guardrails and automate repetitive toil instead."
         difficulty="Advanced"
         readTime="5 min"
       >
-        <p>
-          After every significant outage, a team stands at a cultural crossroads. One path asks:{' '}
-          <em>&ldquo;Who broke production, and why weren&apos;t they more careful?&rdquo;</em> That
-          blameful path feels momentarily satisfying — and guarantees the outage will happen again.
-          When engineers fear punishment, they hide near-misses, hesitate to escalate early, and
-          write vague incident notes to cover their tracks.
-        </p>
-
-        <p>
-          SRE chooses the opposite path:{' '}
-          <strong className="text-slate-900 dark:text-white">Blameless Postmortems</strong>. We
-          assume every engineer came to work wanting to do a good job with the information and
-          tools available to them at that moment. If one human typo or overlooked flag can drop
-          checkout globally, <em>the system itself has a design bug</em> — it lacks guardrails,
-          automated checks, or blast-radius limits.
-        </p>
-
-        <Callout type="takeaway" title="You Cannot Fix Humans — You CAN Fix Systems">
-          &ldquo;Be more careful next time&rdquo; is not an engineering action item. Replace human
-          memory with software guardrails: CI linters, dry-run diffs, automated canary gates, and
-          self-healing scripts.
-        </Callout>
+        <KeyPoints
+          title="Learn Without Blame"
+          points={[
+            {
+              lead: 'Blame hides risk.',
+              text: 'Punishing mistakes makes engineers conceal near-misses, guaranteeing the exact same outage returns.',
+            },
+            {
+              lead: 'Assume good intent.',
+              text: 'If one typo drops production, the system lacks guardrails, checks, or blast-radius limits.',
+            },
+            {
+              lead: 'Ship software guardrails.',
+              text: 'Replace "be careful" promises with CI linters, canary gates, and owner-assigned action tickets.',
+            },
+            {
+              lead: 'Automate repetitive toil.',
+              text: 'Eliminate manual, automatable work that scales with traffic so reliability compounds over time.',
+            },
+          ]}
+        />
 
         <PostmortemFiveWhysLab />
 
-        <p>
-          Alongside postmortems, SREs ruthlessly hunt down{' '}
-          <strong className="text-slate-900 dark:text-white">Toil</strong> — operational work that
-          is <em>manual, repetitive, automatable, devoid of enduring value, and scales linearly</em>{' '}
-          as your traffic grows (like manually renewing TLS certificates, restarting wedged
-          workers, or provisioning accounts by hand). Every hour spent automating toil pays
-          compound interest forever.
-        </p>
-
-        <p>
-          Steal this battle-tested, blameless postmortem template for your own engineering team:
-        </p>
+        <Callout type="takeaway" title="You Cannot Fix Humans — You Can Fix Systems">
+          &ldquo;Be more careful&rdquo; is never a real action item. Replace human memory with CI
+          checks, dry-run diffs, canary gates, and self-healing automation.
+        </Callout>
 
         <CodeBlock
           code={POSTMORTEM_TEMPLATE_MD}
@@ -706,89 +545,73 @@ export default function SreSite({
         id="reliability-architecture"
         number="07"
         title="Reliability Architecture: Dependency Math, Load Shedding & Chaos"
-        subtitle="Why chaining five 99.9% microservices drops you to 99.5% — plus how capacity planning, load shedding, and Chaos Engineering prove resilience before real failures strike."
+        subtitle="Chaining services multiplies failure risk, while redundancy, load shedding, and Chaos build resilience."
         difficulty="Advanced"
         readTime="5 min"
       >
-        <p>
-          At advanced scale, reliability is won or lost on the whiteboard long before code hits
-          production. One of the sneakiest traps in microservice architectures is{' '}
-          <strong className="text-slate-900 dark:text-white">serial dependency math</strong>: if
-          your checkout request synchronously calls Auth → Inventory → Payments → Tax → Ledger, and
-          every single one requires the others to succeed, their failure probabilities{' '}
-          <em>add up</em>!
-        </p>
-
-        <p>
-          Even two critical dependencies at <code className="font-mono text-xs">99.9%</code> each
-          in series only yield{' '}
-          <strong className="text-rose-600 dark:text-rose-400 font-mono">
-            99.9% × 99.9% = 99.8%
-          </strong>{' '}
-          — doubling your downtime! Conversely, running independent replicas in{' '}
-          <strong className="text-emerald-600 dark:text-emerald-400">parallel redundancy</strong>{' '}
-          multiplies reliability dramatically. Experiment with both topologies interactively:
-        </p>
+        <KeyPoints
+          title="Design for Failure"
+          points={[
+            {
+              lead: 'Serial hops multiply risk.',
+              text: 'Chaining five 99.9% dependencies in series drops combined availability down to 99.5%.',
+            },
+            {
+              lead: 'Redundancy multiplies uptime.',
+              text: 'Independent parallel replicas fail only when every replica goes down at the same time.',
+            },
+            {
+              lead: 'Shed low-priority load.',
+              text: 'Drop analytics or recommendations fast during spikes so core checkout stays completely green.',
+            },
+            {
+              lead: 'Test failures on purpose.',
+              text: 'Chaos GameDays inject small faults during business hours to expose weaknesses before disasters.',
+            },
+          ]}
+        />
 
         <DependencyMathExplorer />
 
-        <DeepDive title="Availability Math: Serial vs. Parallel Dependencies & The Rule of the Extra Nine">
-          <p>
-            <strong>1. Serial Dependencies (All must be UP):</strong> Total availability equals the
-            product of every critical hop:{' '}
-            <code className="font-mono text-xs">A_total = A₁ × A₂ × ... × Aₙ</code>. Two 99.9%
-            services in series give <code className="font-mono text-xs">0.999 × 0.999 = 0.998001 (99.8%)</code>.
-            Five 99.9% services in series collapse to <code className="font-mono text-xs">99.5%</code>!
-          </p>
-          <p>
-            <strong>2. Parallel Redundancy (At least one must be UP):</strong> The system only
-            fails when <em>all</em> independent replicas fail simultaneously:{' '}
-            <code className="font-mono text-xs">A_total = 1 − (1 − A₁) × (1 − A₂)</code>. Two truly
-            independent 99.9% regions theoretically reach <code className="font-mono text-xs">99.9999%</code>.
-          </p>
-          <p>
-            <strong>3. The Correlated Failure Caveat:</strong> Parallel math assumes failures are
-            independent — but a bad global config push, shared DNS provider, or buggy database
-            migration can knock out <em>both</em> replicas at once! That&apos;s why SREs isolate
-            rollouts cell-by-cell and follow the <strong>Rule of the Extra Nine</strong>: every
-            critical hard dependency should be roughly 10× more reliable (one extra nine) than the
-            service depending on it — OR your service must degrade gracefully when that dependency
-            is down!
-          </p>
+        <DeepDive title="Availability Math: Serial vs. Parallel & The Extra Nine">
+          <ul className="list-disc pl-5 space-y-2">
+            <li>
+              <strong>Serial dependencies:</strong> Multiply each hop (
+              <code className="font-mono text-xs">A₁ × A₂ × ... × Aₙ</code>)—two 99.9% services
+              drop to <code className="font-mono text-xs">99.8%</code>, doubling downtime.
+            </li>
+            <li>
+              <strong>Parallel redundancy:</strong> Combine independent replicas (
+              <code className="font-mono text-xs">1 − (1 − A₁)(1 − A₂)</code>)—two isolated 99.9%
+              regions approach <code className="font-mono text-xs">99.9999%</code>.
+            </li>
+            <li>
+              <strong>Correlated failures:</strong> Shared DNS, global config pushes, or DB
+              migrations can break both replicas at once—isolate rollouts cell by cell.
+            </li>
+            <li>
+              <strong>Rule of the Extra Nine:</strong> Make hard dependencies 10× more reliable
+              than their caller, or degrade gracefully when they fail.
+            </li>
+          </ul>
         </DeepDive>
 
-        <DeepDive title="Capacity Planning, Load Shedding & Stopping Retry Storms">
-          <p>
-            <strong>N+2 Capacity Headroom:</strong> Never run production clusters at 90% CPU.
-            Size fleets to survive losing one full zone/region (<em>N+1</em>) <strong>plus</strong>{' '}
-            a simultaneous maintenance window or deploy spike (<em>N+2</em>).
-          </p>
-          <p>
-            <strong>Graceful Degradation &amp; Load Shedding:</strong> When Black Friday traffic
-            hits 3× normal peak, don&apos;t let every request time out together (total meltdown).
-            Instead, classify traffic by business criticality: shed low-priority requests first
-            (analytics pings, personalized recommendation carousels, avatar uploads) with fast HTTP
-            429/503 responses so core <em>Add-to-Cart &amp; Checkout</em> stay fast and green at
-            100% capacity!
-          </p>
-          <p>
-            <strong>Beware Retry Storms:</strong> When a downstream database slows down, naive
-            clients immediately retry 3–5×, amplifying load by 500% and turning a tiny hiccup into
-            a multi-hour collapse. Always pair retries with{' '}
-            <strong>exponential backoff + random jitter</strong> and strict{' '}
-            <strong>circuit breakers / retry budgets</strong> (cap retries at ≤10% of total
-            traffic).
-          </p>
+        <DeepDive title="Capacity Headroom, Load Shedding & Retry Storms">
+          <ul className="list-disc pl-5 space-y-2">
+            <li>
+              <strong>N+2 headroom:</strong> Size clusters to survive losing one full zone (
+              <em>N+1</em>) plus a simultaneous deploy or maintenance spike.
+            </li>
+            <li>
+              <strong>Graceful degradation:</strong> Return fast HTTP 429/503 for non-critical
+              traffic during peaks so checkout keeps 100% capacity.
+            </li>
+            <li>
+              <strong>Stop retry storms:</strong> Pair retries with exponential backoff, random
+              jitter, and retry budgets capped at ≤10% of traffic.
+            </li>
+          </ul>
         </DeepDive>
-
-        <p>
-          Finally, how do you know your failover, load shedding, and alerting actually work{' '}
-          <em>before</em> a real disaster hits?{' '}
-          <strong className="text-slate-900 dark:text-white">Chaos Engineering</strong> — the
-          discipline of deliberately injecting small, controlled failures (killing a pod, adding
-          200ms latency to a dependency, failing over a database replica) during business hours
-          with engineers watching!
-        </p>
 
         <ConceptGrid
           cols={3}
@@ -797,25 +620,25 @@ export default function SreSite({
               title: '1. Define Steady State',
               badge: 'Baseline',
               description:
-                'Pick a concrete SLI (e.g., Checkout success > 99.95%, p99 < 250ms) that proves normal user health.',
+                'Pick a user SLI like Checkout > 99.95% that proves normal health.',
             },
             {
               title: '2. Inject Small Faults',
               badge: 'GameDay',
               description:
-                'Terminate one AZ, throttle a non-critical dependency, or simulate a cache flush with an instant abort switch ready.',
+                'Kill a pod, throttle a dependency, or fail over with an abort switch.',
             },
             {
-              title: '3. Find & Fix Weaknesses',
+              title: '3. Fix Before 3 AM',
               badge: 'Harden',
               description:
-                'Every surprise you uncover at 2 PM on Tuesday is a SEV-1 outage you prevented at 3 AM on Saturday!',
+                'Every weakness caught Tuesday afternoon prevents a painful weekend SEV-1 outage.',
             },
           ]}
         />
 
         <QuickCheck
-          question="Your Checkout API depends synchronously on TWO critical downstream services (Inventory and Payments), each running at 99.9% availability. Neither has a fallback. What is the maximum theoretical availability of Checkout?"
+          question="Your Checkout API depends synchronously on TWO critical downstream services (Inventory and Payments), each running at 99.9% availability with no fallback. What is Checkout's maximum theoretical availability?"
           options={[
             '99.9% — it matches the slowest dependency.',
             '99.8% — serial dependencies multiply (0.999 × 0.999 = 0.998001), doubling downtime!',
@@ -823,16 +646,12 @@ export default function SreSite({
             '99.95% — the average of both services.',
           ]}
           correctIndex={1}
-          explanation="Because BOTH Inventory AND Payments must succeed for Checkout to work, they are in series: 0.999 × 0.999 = 0.998001 (99.8%). To achieve a 99.95% Checkout SLO, either each hard dependency needs ~99.99% reliability OR you must decouple non-critical calls with queues/graceful degradation!"
+          explanation="Because both Inventory and Payments must succeed, they sit in series: 0.999 × 0.999 = 0.998001 (99.8%). Reaching 99.95% requires ~99.99% hard dependencies or graceful degradation."
         />
 
-        <Callout type="takeaway" title="You've Unpacked Modern SRE!">
-          Reliability isn&apos;t magic heroics at 3 AM — it&apos;s an intentional engineering loop:
-          set user-centric <strong>SLOs</strong>, guard them with{' '}
-          <strong>multi-window burn-rate alerts</strong>, respond calmly with{' '}
-          <strong>Incident Command</strong> and <strong>humane on-call</strong>, ship safely with{' '}
-          <strong>Canaries</strong>, learn via <strong>blameless postmortems</strong>, and verify
-          resilience proactively with <strong>Chaos GameDays</strong>.
+        <Callout type="takeaway" title="You've Unpacked Modern SRE">
+          Reliability is an engineering loop: set user SLOs, alert on burn rate, run calm Incident
+          Command, ship via Canaries, learn blamelessly, and verify resilience with Chaos GameDays.
         </Callout>
       </ChapterSection>
     </SiteLayout>

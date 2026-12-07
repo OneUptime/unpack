@@ -4,6 +4,7 @@ import {
   CodeBlock,
   ConceptGrid,
   DeepDive,
+  KeyPoints,
   QuickCheck,
 } from '../../components/LearningBlocks';
 import { SiteLayout } from '../../components/SiteLayout';
@@ -20,51 +21,51 @@ const CHAPTERS: ChapterMeta[] = [
   {
     id: 'control-plane',
     number: '01',
-    title: 'Why Kubernetes? Desired State & Control Plane',
+    title: 'Desired State & The Control Plane',
     difficulty: 'Beginner',
-    readTime: '7 min read',
+    readTime: '4 min read',
   },
   {
     id: 'pods-deployments',
     number: '02',
-    title: 'Pods, ReplicaSets, Deployments & Health Probes',
+    title: 'Pods, Deployments & Health Probes',
     difficulty: 'Beginner',
-    readTime: '7 min read',
+    readTime: '4 min read',
   },
   {
     id: 'services-ingress',
     number: '03',
-    title: 'Services, CoreDNS & Ingress Networking',
+    title: 'Services, CoreDNS & Ingress',
     difficulty: 'Intermediate',
-    readTime: '7 min read',
+    readTime: '4 min read',
   },
   {
     id: 'scheduling-resources',
     number: '04',
-    title: 'Scheduling, Requests/Limits & OOMKilled',
+    title: 'Scheduling, Limits & OOMKilled',
     difficulty: 'Intermediate',
-    readTime: '7 min read',
+    readTime: '4 min read',
   },
   {
     id: 'config-storage-hpa',
     number: '05',
-    title: 'Config, Secrets, Storage & Autoscaling (HPA)',
+    title: 'Config, Storage & Autoscaling (HPA)',
     difficulty: 'Intermediate',
-    readTime: '7 min read',
+    readTime: '4 min read',
   },
   {
     id: 'helm-gitops-security',
     number: '06',
-    title: 'Helm, GitOps, RBAC & Production Security',
+    title: 'Helm, GitOps, RBAC & Security',
     difficulty: 'Advanced',
-    readTime: '6 min read',
+    readTime: '4 min read',
   },
   {
     id: 'production-troubleshooting',
     number: '07',
-    title: 'Production Troubleshooting & Debugging Mastery',
+    title: 'Production Troubleshooting Mastery',
     difficulty: 'Advanced',
-    readTime: '6 min read',
+    readTime: '4 min read',
   },
 ];
 
@@ -81,48 +82,39 @@ export default function KubernetesSite({
       onNavigateSite={onNavigateSite}
     >
       {/* ================================================================= */}
-      {/* CHAPTER 01: Why Kubernetes? Desired State & The Control Plane     */}
+      {/* CHAPTER 01: Desired State & The Control Plane                     */}
       {/* ================================================================= */}
       <ChapterSection
         id="control-plane"
         number="01"
-        title="Why Kubernetes? Desired State & The Control Plane"
-        subtitle="Containers solved packaging an app on one laptop. Kubernetes solves keeping hundreds of containers alive, balanced, and self-healing across a fleet of machines."
+        title="Desired State & The Control Plane"
+        subtitle="Declare the state you want, and Kubernetes continuously heals your fleet to match it."
         difficulty="Beginner"
-        readTime="7 min read"
+        readTime="4 min read"
       >
-        <p>
-          Running a single Docker container on one server is easy—until that server dies at 3:00 AM,
-          traffic spikes 10× during a launch, or you need to deploy a new version without dropping a
-          single customer checkout. Writing fragile bash scripts to SSH into servers and restart
-          containers does not scale.
-        </p>
+        <KeyPoints
+          title="How Kubernetes Thinks"
+          points={[
+            {
+              lead: 'Declarative desired state.',
+              text: 'Describe what should run instead of writing brittle scripts to restart servers.',
+            },
+            {
+              lead: 'Infinite reconciliation.',
+              text: 'Controllers constantly compare live cluster reality against desired state and repair drift.',
+            },
+            {
+              lead: 'Brain vs muscle.',
+              text: 'The Control Plane makes scheduling decisions while Worker Nodes run your containers.',
+            },
+            {
+              lead: 'Single API gatekeeper.',
+              text: 'Every component talks exclusively through kube-apiserver; nothing else touches etcd directly.',
+            },
+          ]}
+        />
 
-        <p>
-          <strong>Kubernetes (K8s)</strong> flips the problem upside down. Instead of telling servers{' '}
-          <em>step-by-step commands</em> (imperative), you hand Kubernetes a{' '}
-          <strong>declarative description of what you want</strong>—for example: &ldquo;Keep 3
-          copies of my API running at all times.&rdquo; From that moment on, Kubernetes runs an
-          infinite <strong>reconciliation loop</strong> to make reality match your specification.
-        </p>
-
-        <Callout type="analogy" title="The Thermostat Analogy (Declarative Desired State)">
-          Think of Kubernetes like a smart home thermostat. You don&apos;t walk over every five
-          minutes to flick the furnace on and off—you simply set your <strong>Desired State</strong>{' '}
-          to <strong>72°F</strong>. A sensor continuously measures the <strong>Actual State</strong>{' '}
-          (say, 68°F when a window opens), detects the drift, and automatically turns on the heat
-          until Actual equals Desired again. In Kubernetes, <strong>Controllers</strong> are that
-          thermostat for your entire fleet of containers.
-        </Callout>
-
-        <p>
-          A Kubernetes cluster splits cleanly into two halves: the{' '}
-          <strong>Control Plane</strong> (the brain that makes decisions) and{' '}
-          <strong>Worker Nodes</strong> (the muscle that actually runs your containers). Notice one
-          crucial architectural rule: <strong>every single component talks exclusively to the API
-          Server</strong>—nothing writes directly to <code className="font-mono text-sm">etcd</code>{' '}
-          except <code className="font-mono text-sm">kube-apiserver</code>.
-        </p>
+        <ControlPlaneLab />
 
         <ConceptGrid
           cols={3}
@@ -131,90 +123,81 @@ export default function KubernetesSite({
               title: 'kube-apiserver',
               badge: 'Control Plane',
               description:
-                'The central HTTPS front door. Authenticates users/components, validates YAML schemas, and is the ONLY component allowed to read or write etcd.',
+                'Validates every API request and acts as the sole reader and writer for etcd.',
             },
             {
               title: 'etcd',
               badge: 'Control Plane',
               description:
-                'A strongly consistent distributed key-value database that stores every Pod, Deployment, Secret, and desired count in your cluster.',
+                'Strongly consistent key-value store holding every Pod, Deployment, and desired count.',
             },
             {
               title: 'Controller Manager',
               badge: 'Control Plane',
               description:
-                'Runs dozens of reconciliation loops (Deployment, ReplicaSet, Node controllers) comparing Desired state in etcd against Actual cluster reality.',
+                'Runs continuous reconciliation loops that converge actual cluster state toward desired state.',
             },
             {
               title: 'kube-scheduler',
               badge: 'Control Plane',
               description:
-                'Watches for newly created Pods without a node assigned, filters eligible Worker Nodes, scores them by free capacity, and binds the Pod.',
+                'Filters eligible Worker Nodes and scores free capacity to bind new Pods.',
             },
             {
               title: 'kubelet',
               badge: 'Worker Node',
               description:
-                'The node agent running on every Worker Node. Watches API Server for Pods bound to its host, starts containers via containerd, and runs health probes.',
+                'Node agent that launches assigned containers via containerd and runs health probes.',
             },
             {
               title: 'kube-proxy / CNI',
               badge: 'Worker Node',
               description:
-                'Maintains virtual network rules (iptables, IPVS, or eBPF) so traffic sent to a Service virtual IP reaches healthy Pods anywhere in the cluster.',
+                'Programs iptables, IPVS, or eBPF rules routing Service traffic to healthy Pods.',
             },
           ]}
         />
 
-        <ControlPlaneLab />
+        <Callout type="analogy" title="The Smart Thermostat Mental Model">
+          You set a thermostat to 72°F once, and its sensor turns the heat on whenever room
+          temperature drifts. Kubernetes Controllers work identically—keeping your container fleet
+          matched to your YAML spec.
+        </Callout>
 
         <CodeBlock
           filename="declarative-workflow.sh"
           language="bash"
-          code={`# Apply declarative desired state (idempotent — safe to run repeatedly)
+          code={`# Apply desired state and watch reconciliation live
 kubectl apply -f deployment.yaml
-
-# Watch pods transition Pending -> ContainerCreating -> Running live
 kubectl get pods -w
-
-# Scale desired replicas cleanly through the API Server
 kubectl scale deployment/web --replicas=4
-
-# Inspect the exact sequence of control-plane decisions
 kubectl get events --sort-by=.lastTimestamp`}
         />
 
         <DeepDive title="Inside etcd & Raft Consensus (Why 3 or 5 Control Plane Nodes?)">
-          <p>
-            <code className="font-mono text-xs">etcd</code> uses the <strong>Raft consensus
-            algorithm</strong> to keep cluster state identical across multiple Control Plane
-            machines without split-brain corruption. Every write must be acknowledged by a strict
-            majority—called a <strong>quorum</strong>—calculated as{' '}
-            <code className="font-mono text-xs">floor(N / 2) + 1</code>.
-          </p>
-          <ul className="list-disc pl-5 space-y-1">
+          <ul className="list-disc pl-5 space-y-2">
             <li>
-              <strong>1 node:</strong> Quorum is 1 (0 fault tolerance — fine for dev, dangerous in
-              prod).
+              <strong>Raft quorum:</strong> Every write requires a strict majority (
+              <code className="font-mono text-xs">floor(N / 2) + 1</code>) to prevent split-brain
+              corruption.
             </li>
             <li>
-              <strong>3 nodes:</strong> Quorum is 2 (survives 1 node outage — the standard
-              production sweet spot).
+              <strong>1 node (quorum 1):</strong> Zero fault tolerance—fine for local dev, unsafe
+              in production.
             </li>
             <li>
-              <strong>4 nodes:</strong> Quorum is 3 (still only survives 1 failure, so even numbers
-              waste resources and raise split-vote risk!).
+              <strong>3 nodes (quorum 2):</strong> Survives 1 node outage; standard production
+              baseline.
             </li>
             <li>
-              <strong>5 nodes:</strong> Quorum is 3 (survives 2 simultaneous node failures in
-              large multi-AZ clusters).
+              <strong>4 nodes (quorum 3):</strong> Still survives only 1 failure while wasting
+              resources and raising split-vote risk.
+            </li>
+            <li>
+              <strong>5 nodes (quorum 3):</strong> Survives 2 simultaneous outages; always back etcd
+              with low-latency SSDs.
             </li>
           </ul>
-          <p>
-            Because every cluster object lives in etcd, slow disk I/O (fsync latency) on etcd
-            nodes slows down the entire cluster. Always back etcd with low-latency SSDs and
-            automated snapshots.
-          </p>
         </DeepDive>
 
         <QuickCheck
@@ -226,40 +209,44 @@ kubectl get events --sort-by=.lastTimestamp`}
             'kubelet on each worker node, to report Pod status as fast as possible',
           ]}
           correctIndex={1}
-          explanation="kube-apiserver is the sole gateway to etcd. Every other component—kubectl, kube-scheduler, kube-controller-manager, and kubelet—reads state, subscribes to Watch events, and submits updates exclusively through kube-apiserver."
+          explanation="kube-apiserver is the sole gateway to etcd. Every other component reads state, watches events, and submits updates exclusively through kube-apiserver."
         />
       </ChapterSection>
 
       {/* ================================================================= */}
-      {/* CHAPTER 02: Pods, ReplicaSets, Deployments & Health Probes        */}
+      {/* CHAPTER 02: Pods, Deployments & Health Probes                     */}
       {/* ================================================================= */}
       <ChapterSection
         id="pods-deployments"
         number="02"
-        title="Pods, ReplicaSets, Deployments & Health Probes"
-        subtitle="Understand why Kubernetes schedules Pods instead of raw containers, how Deployments orchestrate zero-downtime rollouts, and how Probes shield users from broken builds."
+        title="Pods, Deployments & Health Probes"
+        subtitle="Wrap containers in Pods, roll them safely with Deployments, and guard traffic with Probes."
         difficulty="Beginner"
-        readTime="7 min read"
+        readTime="4 min read"
       >
-        <p>
-          In Kubernetes, you almost never run a naked container directly. The smallest deployable
-          unit is a <strong>Pod</strong>. A Pod is a lightweight logical host around one (most
-          common) or more tightly coupled containers—such as your main API container paired with a
-          log-shipper or service-mesh sidecar proxy.
-        </p>
+        <KeyPoints
+          title="Workloads & Health"
+          points={[
+            {
+              lead: 'Pods wrap containers.',
+              text: 'Containers inside one Pod share a single IP address, localhost, and mounted volumes.',
+            },
+            {
+              lead: 'Deployments automate rollouts.',
+              text: 'ReplicaSets hold pod counts while Deployments manage zero-downtime rolling updates and rollbacks.',
+            },
+            {
+              lead: 'Readiness gates traffic.',
+              text: 'Failing Readiness pulls a Pod from Service Endpoints without restarting the container.',
+            },
+            {
+              lead: 'Liveness restarts deadlocks.',
+              text: 'Repeated Liveness failures make kubelet kill and restart wedged containers automatically.',
+            },
+          ]}
+        />
 
-        <Callout type="analogy" title="Why Wrap Containers in a Pod? (The Pea Pod Analogy)">
-          Think of a Pod like a pea pod holding peas. Every container inside the same Pod shares the{' '}
-          <strong>exact same IP address</strong> (they can call each other over{' '}
-          <code className="font-mono text-xs">localhost</code>), the same network port space, and
-          shared storage volumes. Meanwhile, two different Pods get separate IP addresses and
-          isolated filesystems—just like separate virtual machines, without VM overhead.
-        </Callout>
-
-        <p>
-          Individual Pods are mortal: if a Pod crashes or its node dies, a standalone Pod is gone
-          forever. In production, you wrap Pods in two clean layers of automation:
-        </p>
+        <RolloutProbesLab />
 
         <ConceptGrid
           cols={3}
@@ -268,98 +255,59 @@ kubectl get events --sort-by=.lastTimestamp`}
               title: 'Pod',
               badge: 'Atomic Unit',
               description:
-                'Runs your container(s) with a shared IP and mounted volumes. Ephemeral by design—never patched in place, always replaced.',
+                'Ephemeral logical host sharing one IP and storage across tightly coupled containers.',
             },
             {
               title: 'ReplicaSet',
               badge: 'Replica Guard',
               description:
-                'Ensures an exact count of identical Pod replicas matching a label selector stay running at all times.',
+                'Keeps an exact count of identical Pods matching a label selector running.',
             },
             {
               title: 'Deployment',
               badge: 'Rollout Engine',
               description:
-                'Declaratively manages ReplicaSets across versions—performing zero-downtime rolling updates and keeping old revisions for instant rollbacks.',
+                'Orchestrates zero-downtime rolling updates across ReplicaSets and keeps revisions for rollbacks.',
             },
           ]}
         />
 
-        <p>
-          During a rolling update, how does Kubernetes know whether a newly started container is
-          genuinely ready to serve paying customers—or stuck in a deadlock? Through three distinct{' '}
-          <strong>Container Probes</strong> executed periodically by{' '}
-          <code className="font-mono text-sm">kubelet</code>:
-        </p>
-
-        <ul className="list-disc pl-6 space-y-2">
-          <li>
-            <strong>Startup Probe:</strong> Runs first when a container boots. Disables Readiness
-            and Liveness checks until it succeeds—essential for slow-starting Java/ML apps so
-            Liveness doesn&apos;t kill them mid-boot.
-          </li>
-          <li>
-            <strong>Readiness Probe:</strong> Answers &ldquo;Can this Pod accept live traffic right
-            now?&rdquo; If it fails, Kubernetes <strong>removes the Pod&apos;s IP from the Service
-            Endpoints</strong> without restarting it—protecting users instantly.
-          </li>
-          <li>
-            <strong>Liveness Probe:</strong> Answers &ldquo;Is this process still alive, or
-            deadlocked?&rdquo; If it fails consecutively, <code className="font-mono text-sm">kubelet</code>{' '}
-            <strong>kills and restarts the container</strong> (entering{' '}
-            <code className="font-mono text-sm">CrashLoopBackOff</code> if crashes persist).
-          </li>
-        </ul>
-
-        <RolloutProbesLab />
-
         <CodeBlock
-          filename="deployment-production.yaml"
+          filename="deployment-probes.yaml"
           language="yaml"
-          code={`apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: shop-api
-spec:
-  replicas: 4
-  strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxSurge: 1          # allow 1 temporary extra pod (5 total during rollout)
-      maxUnavailable: 0    # never drop below 4 healthy pods
-  selector:
-    matchLabels:
-      app: shop-api
-  template:
-    metadata:
-      labels:
-        app: shop-api
-    spec:
-      containers:
-        - name: api
-          image: ghcr.io/acme/shop-api:v2.0.0
-          ports:
-            - containerPort: 8080
-          startupProbe:
-            httpGet: { path: /healthz, port: 8080 }
-            failureThreshold: 30
-            periodSeconds: 5       # up to 150s boot window
-          readinessProbe:
-            httpGet: { path: /ready, port: 8080 }
-            periodSeconds: 5       # fail -> stop sending traffic
-          livenessProbe:
-            httpGet: { path: /healthz, port: 8080 }
-            periodSeconds: 10      # fail -> kill & restart container`}
+          code={`strategy:
+  rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+containers:
+  - name: api
+    image: ghcr.io/acme/shop-api:v2.0.0
+    startupProbe:   { httpGet: { path: /healthz, port: 8080 }, failureThreshold: 30 }
+    readinessProbe: { httpGet: { path: /ready,   port: 8080 }, periodSeconds: 5 }
+    livenessProbe:  { httpGet: { path: /healthz, port: 8080 }, periodSeconds: 10 }`}
         />
 
-        <Callout type="warning" title="Never Check Downstream Databases in Your Liveness Probe!">
-          A classic production outage happens when an app&apos;s{' '}
-          <code className="font-mono text-xs">/healthz</code> Liveness probe pings PostgreSQL. If
-          Postgres has a 5-second hiccup, Kubernetes thinks <em>every</em> API Pod is deadlocked and
-          simultaneously restarts your entire fleet—creating a thundering-herd outage when the DB
-          recovers! Check downstream dependencies only in <strong>Readiness</strong> probes (or
-          circuit breakers), and keep <strong>Liveness</strong> strictly self-contained.
+        <Callout type="warning" title="Never Ping Databases Inside Liveness Probes">
+          If Postgres hiccups while Liveness checks it, kubelet restarts your entire API fleet
+          simultaneously and triggers a thundering-herd outage. Check downstream dependencies only in{' '}
+          <strong>Readiness</strong> probes, keeping <strong>Liveness</strong> strictly
+          self-contained.
         </Callout>
+
+        <DeepDive title="Startup vs Readiness vs Liveness Probes">
+          <ul className="list-disc pl-5 space-y-2">
+            <li>
+              <strong>Startup Probe:</strong> Runs first on boot and pauses other probes so slow
+              Java or ML apps aren’t killed mid-start.
+            </li>
+            <li>
+              <strong>Readiness Probe:</strong> Answers whether a Pod can accept live traffic;
+              failures drop its IP from Service Endpoints.
+            </li>
+            <li>
+              <strong>Liveness Probe:</strong> Detects deadlocked processes; consecutive failures
+              trigger restarts (or <code className="font-mono text-xs">CrashLoopBackOff</code>).
+            </li>
+          </ul>
+        </DeepDive>
 
         <QuickCheck
           question="Your newly deployed Pod fails its Readiness probe (HTTP 503), while its Liveness probe still returns HTTP 200. What does Kubernetes do?"
@@ -370,40 +318,44 @@ spec:
             'Routes 50% of traffic to it anyway so users can verify the bug',
           ]}
           correctIndex={1}
-          explanation="A failing Readiness probe removes the Pod from Service Endpoints (stopping traffic) without killing the container. Because maxUnavailable is 0, the rollout pauses safely while existing healthy Pods keep serving 100% of users."
+          explanation="A failing Readiness probe removes the Pod from Service Endpoints without restarting it. With maxUnavailable at 0, the rollout pauses safely while healthy Pods serve traffic."
         />
       </ChapterSection>
 
       {/* ================================================================= */}
-      {/* CHAPTER 03: Services, CoreDNS & Ingress Networking                */}
+      {/* CHAPTER 03: Services, CoreDNS & Ingress                           */}
       {/* ================================================================= */}
       <ChapterSection
         id="services-ingress"
         number="03"
-        title="Services, CoreDNS & Ingress Networking"
-        subtitle="Pods come and go with constantly changing IP addresses. Learn how Services, CoreDNS, and Ingress build reliable load-balanced networking on top of ephemeral Pods."
+        title="Services, CoreDNS & Ingress"
+        subtitle="Services, CoreDNS, and Ingress build stable load-balanced networking over ever-changing Pod IPs."
         difficulty="Intermediate"
-        readTime="7 min read"
+        readTime="4 min read"
       >
-        <p>
-          Every Pod receives its own cluster-internal IP address (like{' '}
-          <code className="font-mono text-sm">10.244.1.14</code>). The catch? Pods are ephemeral.
-          Whenever a Pod crashes, scales, or rolls to a new version, its replacement receives a
-          brand-new IP. Hardcoding Pod IPs in your frontend or microservice config would break
-          within minutes.
-        </p>
+        <KeyPoints
+          title="Cluster Networking"
+          points={[
+            {
+              lead: 'Ephemeral Pod IPs.',
+              text: 'Every replacement Pod receives a fresh IP, so hardcoding addresses breaks immediately.',
+            },
+            {
+              lead: 'Stable Service VIP.',
+              text: 'A Service exposes one permanent virtual IP and CoreDNS name for matching Pods.',
+            },
+            {
+              lead: 'Live EndpointSlices.',
+              text: 'Kubernetes continuously syncs Ready Pod IPs so kube-proxy routes only to healthy backends.',
+            },
+            {
+              lead: 'Single L7 gateway.',
+              text: 'Ingress and Gateway API terminate TLS and route external HTTP paths to Services.',
+            },
+          ]}
+        />
 
-        <Callout type="takeaway" title="Services = Stable Virtual IP + Automatic DNS + Load Balancing">
-          A Kubernetes <strong>Service</strong> gives a group of matching Pods (selected by labels
-          such as <code className="font-mono text-xs">app: api</code>) a permanent virtual IP
-          address and an automatic internal DNS name managed by <strong>CoreDNS</strong>:{' '}
-          <code className="font-mono text-xs">
-            &lt;service-name&gt;.&lt;namespace&gt;.svc.cluster.local
-          </code>
-          . Behind the scenes, an <strong>EndpointSlice</strong> controller tracks every{' '}
-          <em>Ready</em> Pod IP in real time, and <code className="font-mono text-xs">kube-proxy</code>{' '}
-          (or eBPF) load-balances connections across only those healthy IPs.
-        </Callout>
+        <NetworkingPacketLab />
 
         <ConceptGrid
           cols={2}
@@ -412,30 +364,37 @@ spec:
               title: 'ClusterIP (Default)',
               badge: 'Internal Only',
               description:
-                'Allocates a stable private virtual IP reachable only from inside the cluster. Ideal for microservices, APIs, caches, and databases.',
+                'Stable private virtual IP and DNS reachable only inside the Kubernetes cluster.',
             },
             {
               title: 'NodePort',
               badge: 'Ports 30000–32767',
               description:
-                'Opens the same static TCP/UDP port on every Worker Node IP and forwards incoming traffic to the underlying ClusterIP Service.',
+                'Exposes a static port on every Worker Node forwarding into a ClusterIP.',
             },
             {
               title: 'LoadBalancer',
               badge: 'L4 External',
               description:
-                'Asks your cloud provider (AWS/GCP/Azure) to provision an external Load Balancer with a public IP pointing at your cluster nodes.',
+                'Provisions a cloud load balancer with a public IP targeting your cluster nodes.',
             },
             {
               title: 'Ingress / Gateway API',
               badge: 'L7 HTTP/HTTPS',
               description:
-                'A single external entry point that terminates TLS and routes HTTP traffic to dozens of internal Services by hostname and URL path (/api vs /web).',
+                'Terminates TLS once and routes hostnames and URL paths across internal Services.',
             },
           ]}
         />
 
-        <NetworkingPacketLab />
+        <Callout type="takeaway" title="Automatic Internal Service Discovery">
+          Every Service receives a predictable CoreDNS name:{' '}
+          <code className="font-mono text-xs">
+            &lt;service&gt;.&lt;namespace&gt;.svc.cluster.local
+          </code>
+          . Callers connect to that hostname while kube-proxy or eBPF balances connections across
+          Ready Pods only.
+        </Callout>
 
         <CodeBlock
           tabs={[
@@ -444,189 +403,131 @@ spec:
               language: 'yaml',
               code: `apiVersion: v1
 kind: Service
-metadata:
-  name: api-svc
-  namespace: default
+metadata: { name: api-svc }
 spec:
-  type: ClusterIP       # reachable internally at api-svc.default.svc.cluster.local
-  selector:
-    app: api            # MUST match Pod labels exactly!
+  type: ClusterIP
+  selector: { app: api } # Must match Pod labels
   ports:
-    - name: http
-      port: 80          # virtual Service port callers connect to
-      targetPort: 8080  # actual port your container listens on`,
+    - port: 80           # Virtual Service port
+      targetPort: 8080   # Container listening port`,
             },
             {
               label: 'ingress.yaml',
               language: 'yaml',
-              code: `apiVersion: networking.k8s.io/v1
+              code: `# Route https://shop.example.com/api -> api-svc:80
 kind: Ingress
-metadata:
-  name: shop-ingress
-  annotations:
-    cert-manager.io/cluster-issuer: letsencrypt-prod
 spec:
   ingressClassName: nginx
-  tls:
-    - hosts: [shop.example.com]
-      secretName: shop-tls-cert
+  tls: [{ hosts: [shop.example.com], secretName: shop-tls }]
   rules:
     - host: shop.example.com
       http:
-        paths:
-          - path: /api
-            pathType: Prefix
-            backend:
-              service:
-                name: api-svc
-                port: { number: 80 }
-          - path: /web
-            pathType: Prefix
-            backend:
-              service:
-                name: web-svc
-                port: { number: 80 }`,
+        paths: [{ path: /api, pathType: Prefix, backend: { service: { name: api-svc, port: { number: 80 } } } }]`,
             },
           ]}
         />
 
-        <DeepDive title="CNI Plugins (Cilium eBPF vs Calico) & How Flat Pod Networking Works">
-          <p>
-            Kubernetes deliberately delegates packet plumbing to{' '}
-            <strong>CNI (Container Network Interface)</strong> plugins. Every CNI plugin guarantees
-            the core Kubernetes networking contract: <em>every Pod can reach every other Pod across
-            nodes by its IP address without NAT</em>.
-          </p>
-          <ul className="list-disc pl-5 space-y-1.5">
+        <DeepDive title="CNI Plugins (Cilium eBPF vs Calico) & Gateway API">
+          <ul className="list-disc pl-5 space-y-2">
             <li>
-              <strong>Calico:</strong> Often uses native Linux BGP routing (or VXLAN/IP-in-IP
-              encapsulation) plus fine-grained L3/L4 NetworkPolicies. Battle-tested in enterprise
-              and on-prem environments.
+              <strong>Flat Pod network:</strong> Every CNI plugin guarantees Pods reach any other
+              Pod across nodes by IP without NAT.
             </li>
             <li>
-              <strong>Cilium (eBPF):</strong> Attaches compiled eBPF programs directly inside the
-              Linux kernel socket &amp; XDP layers. Instead of walking thousands of sequential{' '}
-              <code className="font-mono text-xs">O(n)</code>{' '}
-              <code className="font-mono text-xs">iptables</code> rules via{' '}
-              <code className="font-mono text-xs">kube-proxy</code>, Cilium uses{' '}
-              <code className="font-mono text-xs">O(1)</code> kernel hash maps for service load
-              balancing, L7 HTTP/gRPC-aware NetworkPolicies, and zero-instrumentation Hubble
-              network observability.
+              <strong>Calico:</strong> Uses native Linux BGP routing (or VXLAN) with battle-tested
+              L3/L4 NetworkPolicies.
+            </li>
+            <li>
+              <strong>Cilium (eBPF):</strong> Replaces <code className="font-mono text-xs">O(n)</code>{' '}
+              <code className="font-mono text-xs">iptables</code> with{' '}
+              <code className="font-mono text-xs">O(1)</code> kernel hash maps, L7 policies, and
+              Hubble observability.
+            </li>
+            <li>
+              <strong>Gateway API:</strong> Official successor to Ingress adding native canary
+              weights, header routing, and role separation.
             </li>
           </ul>
-          <p>
-            Note also that Kubernetes&apos;s newer <strong>Gateway API</strong> is the official
-            successor to <code className="font-mono text-xs">Ingress</code>, adding native
-            weighted canary traffic splitting, header matching, and role-separated routing without
-            vendor-specific YAML annotations.
-          </p>
         </DeepDive>
       </ChapterSection>
 
       {/* ================================================================= */}
-      {/* CHAPTER 04: Scheduling, Requests/Limits & OOMKilled               */}
+      {/* CHAPTER 04: Scheduling, Limits & OOMKilled                        */}
       {/* ================================================================= */}
       <ChapterSection
         id="scheduling-resources"
         number="04"
-        title="Scheduling, Requests/Limits & OOMKilled"
-        subtitle="Master how kube-scheduler packs Pods onto nodes, why CPU throttles while Memory kills (Exit Code 137), and how Taints, Tolerations, and QoS classes protect critical workloads."
+        title="Scheduling, Limits & OOMKilled"
+        subtitle="See how kube-scheduler packs Pods, why CPU throttles, and why RAM triggers OOMKilled."
         difficulty="Intermediate"
-        readTime="7 min read"
+        readTime="4 min read"
       >
-        <p>
-          When you submit a Pod, <code className="font-mono text-sm">kube-scheduler</code> runs a
-          two-stage pipeline: <strong>Filtering</strong> (eliminate nodes that lack free CPU/RAM or
-          have untolerated Taints) followed by <strong>Scoring</strong> (rank surviving nodes, e.g.,{' '}
-          <code className="font-mono text-sm">LeastAllocated</code>, to balance load evenly).
-        </p>
-
-        <p>
-          The single most misunderstood concept in Kubernetes resource management is the difference
-          between <strong>requests</strong> and <strong>limits</strong>—and why CPU and Memory behave
-          totally differently when a container hits its limit:
-        </p>
-
-        <ConceptGrid
-          cols={2}
-          items={[
+        <KeyPoints
+          title="Scheduling & Resource Limits"
+          points={[
             {
-              title: 'CPU = Compressible (Throttled)',
-              badge: 'millicores (500m = 0.5 core)',
-              description:
-                'Requests reserve guaranteed CPU shares during contention (and govern scheduling). Hitting the CPU limit does NOT kill the Pod—Linux CFS throttles CPU time, causing higher request latency.',
+              lead: 'Filter then score.',
+              text: 'kube-scheduler drops nodes lacking capacity or matching taints, then scores remaining fits.',
             },
             {
-              title: 'Memory = Incompressible (OOMKilled)',
-              badge: 'MiB / GiB',
-              description:
-                'RAM cannot be paused or squeezed once allocated. If a container allocates even 1 byte past its memory limit, the Linux kernel OOM Killer sends SIGKILL immediately → OOMKilled (Exit Code 137).',
-            },
-          ]}
-        />
-
-        <p>
-          Based on how you set <code className="font-mono text-sm">requests</code> and{' '}
-          <code className="font-mono text-sm">limits</code>, Kubernetes automatically assigns every
-          Pod a <strong>Quality of Service (QoS) class</strong>. If a Worker Node runs dangerously
-          low on physical memory, kubelet evicts Pods strictly in QoS priority order:
-        </p>
-
-        <ConceptGrid
-          cols={3}
-          items={[
-            {
-              title: 'Guaranteed',
-              badge: 'Evicted Last',
-              description:
-                'Every container sets CPU & Memory requests EQUAL to limits. Highest protection—ideal for databases, payment APIs, and control-plane workloads.',
+              lead: 'Requests guide placement.',
+              text: 'The scheduler reserves CPU and memory strictly from requests, never from limits.',
             },
             {
-              title: 'Burstable',
-              badge: 'Evicted Second',
-              description:
-                'Containers specify requests lower than limits (or only one resource). Gets guaranteed baseline capacity plus headroom to burst when the node is idle.',
+              lead: 'CPU throttles smoothly.',
+              text: 'Exceeding a CPU limit slows your app via Linux CFS without killing it.',
             },
             {
-              title: 'BestEffort',
-              badge: 'Evicted First',
-              description:
-                'No CPU or Memory requests/limits defined at all. First in line to be evicted under node memory pressure—avoid in production!',
+              lead: 'Memory kills instantly.',
+              text: 'Crossing a memory limit triggers the kernel OOM Killer with SIGKILL (Exit 137).',
             },
           ]}
         />
 
         <SchedulerBinPackLab />
 
+        <ConceptGrid
+          cols={3}
+          items={[
+            {
+              title: 'Guaranteed QoS',
+              badge: 'Evicted Last',
+              description:
+                'CPU and memory requests equal limits—highest eviction protection for critical workloads.',
+            },
+            {
+              title: 'Burstable QoS',
+              badge: 'Evicted Second',
+              description:
+                'Requests sit below limits, giving baseline capacity plus headroom on idle nodes.',
+            },
+            {
+              title: 'BestEffort QoS',
+              badge: 'Evicted First',
+              description:
+                'No requests or limits set; evicted first under node memory pressure.',
+            },
+          ]}
+        />
+
         <CodeBlock
           filename="pod-resources-taints.yaml"
           language="yaml"
           code={`spec:
-  # Allow scheduling onto specialized GPU nodes tainted with gpu=true:NoSchedule
   tolerations:
-    - key: "gpu"
-      operator: "Equal"
-      value: "true"
-      effect: "NoSchedule"
+    - { key: "gpu", operator: "Equal", value: "true", effect: "NoSchedule" }
   containers:
     - name: inference-api
       image: ghcr.io/acme/inference:v1.4
       resources:
-        requests:           # Used by kube-scheduler for bin-packing
-          cpu: "1000m"      # 1 full CPU core
-          memory: "2Gi"
-        limits:             # Enforced at runtime by Linux cgroups
-          cpu: "2000m"      # >2 cores -> CFS CPU throttling (slower, stays alive)
-          memory: "2Gi"     # >2Gi RAM -> SIGKILL / OOMKilled (Exit Code 137)`}
+        requests: { cpu: "1000m", memory: "2Gi" } # Scheduler bin-packing
+        limits:   { cpu: "2000m", memory: "2Gi" } # Cgroup runtime ceiling`}
         />
 
-        <Callout type="warning" title="Production Tip: Beware Over-Aggressive CPU Limits">
-          Always set <strong>memory requests &amp; limits</strong> (often equal to avoid surprise
-          node-level OOM evictions). For <strong>CPU</strong>, always set realistic{' '}
-          <code className="font-mono text-xs">requests</code> so scheduling is accurate, but be
-          careful with tiny CPU <code className="font-mono text-xs">limits</code>: multi-threaded
-          runtimes (Go, Java, Node) can burn through a 100ms CFS quota in 15ms and sit artificially
-          frozen for the remaining 85ms, causing painful P99 latency spikes even on an idle node!
+        <Callout type="warning" title="Beware Over-Aggressive CPU Limits">
+          Always set accurate CPU requests and memory limits, but watch out for tight CPU limits.
+          Multi-threaded runtimes can burn a 100ms CFS quota early and freeze for the remaining
+          window, spiking P99 latency.
         </Callout>
 
         <QuickCheck
@@ -638,88 +539,80 @@ spec:
             'Kubernetes automatically doubles limits.memory to 4Gi',
           ]}
           correctIndex={2}
-          explanation="Memory is incompressible. Crossing limits.memory triggers the cgroup OOM Killer, which immediately sends SIGKILL (128 + 9 = Exit Code 137). Kubelet then restarts the container according to its restartPolicy."
+          explanation="Memory is incompressible. Crossing limits.memory triggers the cgroup OOM Killer, sending SIGKILL (Exit Code 137) before kubelet restarts the container."
         />
       </ChapterSection>
 
       {/* ================================================================= */}
-      {/* CHAPTER 05: ConfigMaps, Secrets, Storage & Autoscaling (HPA)      */}
+      {/* CHAPTER 05: Config, Storage & Autoscaling (HPA)                   */}
       {/* ================================================================= */}
       <ChapterSection
         id="config-storage-hpa"
         number="05"
-        title="Configuration, Secrets, Storage & Autoscaling (HPA)"
-        subtitle="Decouple config from container images, persist stateful data beyond Pod restarts, and let the Horizontal Pod Autoscaler react automatically to real traffic surges."
+        title="Config, Storage & Autoscaling (HPA)"
+        subtitle="Inject config at runtime, attach durable volumes, and autoscale Pods cleanly with traffic."
         difficulty="Intermediate"
-        readTime="7 min read"
+        readTime="4 min read"
       >
-        <p>
-          A golden rule of cloud-native engineering is <strong>build once, deploy everywhere</strong>.
-          You should run the exact same immutable container image in dev, staging, and production—and
-          inject environment-specific settings, credentials, and storage at runtime:
-        </p>
+        <KeyPoints
+          title="Config, Storage & Scaling"
+          points={[
+            {
+              lead: 'Immutable images.',
+              text: 'Build one container image and inject environment config via ConfigMaps and Secrets.',
+            },
+            {
+              lead: 'Durable block storage.',
+              text: 'PersistentVolumeClaims attach cloud disks that outlive Pod crashes, restarts, and rescheduling.',
+            },
+            {
+              lead: 'Stateful identities.',
+              text: 'StatefulSets assign databases stable names (db-0, db-1), predictable DNS, and dedicated PVCs.',
+            },
+            {
+              lead: 'Ratio-based autoscaling.',
+              text: 'HPA scales replicas using ceil(current × metric / target) with a stabilization window.',
+            },
+          ]}
+        />
+
+        <HpaAutoscalerLab />
 
         <ConceptGrid
           cols={2}
           items={[
             {
               title: 'ConfigMap',
-              badge: 'Non-Sensitive Config',
+              badge: 'Non-Sensitive',
               description:
-                'Stores key-value pairs or full config files (nginx.conf, feature flags, log levels). Mounted as environment variables or live-updating files inside Pods.',
+                'Stores key-value pairs or config files mounted live as env vars or files.',
             },
             {
               title: 'Secret',
-              badge: 'Credentials & Keys',
+              badge: 'Credentials',
               description:
-                'Holds API tokens, DB passwords, and TLS certificates. Mounted in tmpfs (RAM-backed) instead of writing plaintext to node disks.',
+                'Mounts tokens, passwords, and TLS certs in RAM-backed tmpfs instead of node disks.',
             },
             {
-              title: 'PersistentVolume (PV) & PVC',
+              title: 'PV & PVC',
               badge: 'Durable Storage',
               description:
-                'Container filesystems vanish when a Pod restarts. A PersistentVolumeClaim (PVC) requests durable cloud block storage (EBS/PD) that outlives individual Pods.',
+                'Claims persistent cloud block volumes (EBS/PD) that survive individual Pod termination.',
             },
             {
-              title: 'StatefulSet vs Deployment',
-              badge: 'Stateful Workloads',
+              title: 'StatefulSet',
+              badge: 'Ordered Identity',
               description:
-                'Deployments treat Pods as interchangeable cattle with random names. StatefulSets give each Pod a stable ordinal identity (db-0, db-1), stable DNS, and its own dedicated PVC.',
+                'Gives each Pod a stable ordinal hostname and dedicated storage volume across restarts.',
             },
           ]}
         />
 
-        <Callout type="warning" title="Secrets Are Base64-Encoded, Not Encrypted by Default!">
-          Do not commit raw Kubernetes <code className="font-mono text-xs">Secret</code> YAML files
-          into Git! Base64 is trivial to decode (<code className="font-mono text-xs">base64 -d</code>
-          ). In production, enable <strong>etcd Encryption at Rest</strong> (KMS) and sync secrets
-          securely from AWS Secrets Manager, HashiCorp Vault, or 1Password via the{' '}
-          <strong>External Secrets Operator</strong>.
+        <Callout type="warning" title="Secrets Are Base64, Not Encrypted by Default">
+          Never commit raw <code className="font-mono text-xs">Secret</code> YAML to Git—base64
+          decodes trivially. Enable etcd KMS encryption at rest and sync credentials via the
+          External Secrets Operator.
         </Callout>
-
-        <h3 className="text-xl font-bold text-slate-900 dark:text-white pt-2">
-          Horizontal Pod Autoscaler (HPA)
-        </h3>
-        <p>
-          Instead of provisioning for Black Friday traffic 365 days a year, a{' '}
-          <strong>HorizontalPodAutoscaler</strong> watches live metrics (CPU, Memory, or custom
-          Prometheus/OpenTelemetry queue depth &amp; RPS) every 15 seconds and adjusts your
-          Deployment&apos;s replica count using a simple ratio formula:
-        </p>
-
-        <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 bg-indigo-50/70 dark:bg-indigo-950/30 px-4 py-3 font-mono text-sm text-center font-bold text-indigo-950 dark:text-indigo-200">
-          desiredReplicas = ceil( currentReplicas × ( currentMetricValue / desiredMetricValue ) )
-        </div>
-
-        <p>
-          To prevent rapid &ldquo;flapping&rdquo; (constantly adding and killing Pods during noisy
-          traffic), Kubernetes enforces a default{' '}
-          <strong>scale-down stabilization window</strong> (300 seconds in production)—waiting to
-          verify traffic truly stayed low before removing Pods. Try spiking and dropping traffic in
-          the live simulator below:
-        </p>
-
-        <HpaAutoscalerLab />
 
         <CodeBlock
           tabs={[
@@ -728,96 +621,60 @@ spec:
               language: 'yaml',
               code: `apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
-metadata:
-  name: shop-api-hpa
+metadata: { name: shop-api-hpa }
 spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: shop-api
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: shop-api }
   minReplicas: 2
   maxReplicas: 8
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 60   # requires resources.requests.cpu on Pods!
-  behavior:
-    scaleDown:
-      stabilizationWindowSeconds: 300   # wait 5m before scaling back down`,
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 60 } } }]
+  behavior: { scaleDown: { stabilizationWindowSeconds: 300 } }`,
             },
             {
               label: 'configmap-pvc.yaml',
               language: 'yaml',
-              code: `apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: api-config
-data:
-  LOG_LEVEL: "info"
-  FEATURE_CHECKOUT_V2: "true"
+              code: `kind: ConfigMap
+metadata: { name: api-config }
+data: { LOG_LEVEL: "info", FEATURE_CHECKOUT_V2: "true" }
 ---
-apiVersion: v1
 kind: PersistentVolumeClaim
-metadata:
-  name: postgres-data
+metadata: { name: postgres-data }
 spec:
   accessModes: [ReadWriteOnce]
-  storageClassName: gp3
-  resources:
-    requests:
-      storage: 100Gi`,
+  resources: { requests: { storage: 100Gi } }`,
             },
           ]}
         />
       </ChapterSection>
 
       {/* ================================================================= */}
-      {/* CHAPTER 06: Helm, GitOps, RBAC & Production Security              */}
+      {/* CHAPTER 06: Helm, GitOps, RBAC & Security                         */}
       {/* ================================================================= */}
       <ChapterSection
         id="helm-gitops-security"
         number="06"
-        title="Helm, GitOps, RBAC & Production Security"
-        subtitle="Scale cleanly across dev, staging, and production clusters using Helm templating, pull-based GitOps reconciliation, zero-trust NetworkPolicies, and Pod Disruption Budgets."
+        title="Helm, GitOps, RBAC & Security"
+        subtitle="Package apps with Helm, auto-reconcile from Git, and lock down cluster access cleanly."
         difficulty="Advanced"
-        readTime="6 min read"
+        readTime="4 min read"
       >
-        <p>
-          Managing one Deployment YAML file is pleasant. Managing 40 microservices across 3
-          environments (120+ YAML files) by hand quickly turns into copy-paste drift. Production
-          teams solve this with two complementary tools: <strong>Helm</strong> (packaging) and{' '}
-          <strong>GitOps</strong> (continuous reconciliation).
-        </p>
-
-        <ConceptGrid
-          cols={2}
-          items={[
+        <KeyPoints
+          title="Fleet Delivery & Security"
+          points={[
             {
-              title: 'Helm Charts',
-              badge: 'Package Manager',
-              description:
-                'Bundles Deployments, Services, Ingresses, and HPAs into reusable Go-templated charts parameterized by a clean values.yaml per environment.',
+              lead: 'Reusable Helm charts.',
+              text: 'Template manifests once and vary dev, staging, and prod through values.yaml files.',
             },
             {
-              title: 'GitOps (ArgoCD / Flux)',
-              badge: 'Pull Reconciliation',
-              description:
-                'An in-cluster agent continuously compares your Git repo against live cluster state. Manual console edits (drift) are detected and auto-reverted in seconds!',
+              lead: 'Pull-based GitOps.',
+              text: 'In-cluster agents like ArgoCD continuously sync Git to etcd and auto-revert manual drift.',
             },
             {
-              title: 'RBAC (Role & RoleBinding)',
-              badge: 'Least Privilege',
-              description:
-                'Controls WHO (User/ServiceAccount) can perform WHICH verbs (get, list, delete) on WHICH resources—scoped to a Namespace (Role) or whole cluster (ClusterRole).',
+              lead: 'Least-privilege RBAC.',
+              text: 'Roles and RoleBindings restrict exactly who can run which actions on cluster resources.',
             },
             {
-              title: 'NetworkPolicies',
-              badge: 'Pod Firewall',
-              description:
-                'By default, EVERY Pod in a cluster can talk to EVERY other Pod! NetworkPolicies enforce zero-trust allow-lists (e.g., only api-pods may reach postgres on TCP 5432).',
+              lead: 'Zero-trust Pod firewalls.',
+              text: 'NetworkPolicies replace allow-all Pod networking with explicit service-to-service allow-lists.',
             },
           ]}
         />
@@ -826,7 +683,7 @@ spec:
         <div className="my-6 rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/75 p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-              Architecture Comparison · Why Teams Choose Pull-Based GitOps
+              Architecture Comparison · Push CI/CD vs Pull GitOps
             </span>
           </div>
 
@@ -849,8 +706,7 @@ spec:
                 </span>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                External CI needs high-privilege cluster credentials, and once the job exits, CI has
-                no idea if someone manually edited the cluster (configuration drift).
+                External CI holds privileged credentials and cannot detect manual cluster drift.
               </p>
             </div>
 
@@ -860,7 +716,7 @@ spec:
               </div>
               <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
                 <span className="rounded bg-white dark:bg-slate-900 border border-emerald-500/30 px-2 py-1 text-slate-800 dark:text-slate-200">
-                  Git Repo (Source of Truth)
+                  Git Repo
                 </span>
                 <span className="text-emerald-500">← pulls</span>
                 <span className="rounded bg-emerald-600 px-2 py-1 font-bold text-white">
@@ -872,19 +728,42 @@ spec:
                 </span>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                Cluster credentials never leave the cluster, every change has a Git audit log &amp;
-                PR review, and rolling back is literally <code className="font-mono">git revert</code>.
+                Credentials stay inside the cluster, and rollbacks are a single{' '}
+                <code className="font-mono">git revert</code>.
               </p>
             </div>
           </div>
         </div>
 
-        <Callout type="takeaway" title="Kubernetes Itself Is GitOps-Shaped">
-          Notice the beautiful symmetry: Kubernetes controllers reconcile{' '}
-          <code className="font-mono text-xs">etcd → Cluster Nodes</code>, and GitOps agents like
-          ArgoCD extend that exact same reconciliation loop one layer higher:{' '}
-          <code className="font-mono text-xs">Git Repository → etcd</code>.
-        </Callout>
+        <ConceptGrid
+          cols={2}
+          items={[
+            {
+              title: 'Helm Charts',
+              badge: 'Packaging',
+              description:
+                'Bundles Kubernetes manifests into versioned charts parameterized per environment with values.yaml.',
+            },
+            {
+              title: 'GitOps (ArgoCD / Flux)',
+              badge: 'Reconciliation',
+              description:
+                'Pulls desired state from Git inside the cluster and self-heals manual drift automatically.',
+            },
+            {
+              title: 'RBAC',
+              badge: 'Least Privilege',
+              description:
+                'Binds users or ServiceAccounts to scoped Role verbs within namespaces or clusters.',
+            },
+            {
+              title: 'NetworkPolicies',
+              badge: 'Pod Firewall',
+              description:
+                'Blocks unrestricted Pod-to-Pod traffic so only authorized services can reach databases.',
+            },
+          ]}
+        />
 
         <CodeBlock
           tabs={[
@@ -898,148 +777,128 @@ image:
   tag: "v2.4.0"
 resources:
   requests: { cpu: 500m, memory: 1Gi }
-  limits:   { memory: 2Gi }
-autoscaling:
-  enabled: true
-  minReplicas: 4
-  maxReplicas: 12`,
+  limits:   { memory: 2Gi }`,
             },
             {
               label: 'networkpolicy.yaml',
               language: 'yaml',
               code: `apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata:
-  name: allow-only-api-to-postgres
-  namespace: prod
+metadata: { name: allow-api-to-postgres, namespace: prod }
 spec:
-  podSelector:
-    matchLabels:
-      app: postgres          # applies to Postgres pods
+  podSelector: { matchLabels: { app: postgres } }
   policyTypes: [Ingress]
   ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app: shop-api  # ONLY shop-api pods can connect!
-      ports:
-        - protocol: TCP
-          port: 5432`,
+    - from: [{ podSelector: { matchLabels: { app: shop-api } } }]
+      ports: [{ protocol: TCP, port: 5432 }]`,
             },
             {
               label: 'pdb.yaml',
               language: 'yaml',
               code: `apiVersion: policy/v1
 kind: PodDisruptionBudget
-metadata:
-  name: shop-api-pdb
+metadata: { name: shop-api-pdb }
 spec:
-  minAvailable: 3      # refuse node drains that would leave <3 Pods ready
+  minAvailable: 3 # Block node drains leaving <3 Pods ready
   selector:
-    matchLabels:
-      app: shop-api`,
+    matchLabels: { app: shop-api }`,
             },
           ]}
         />
 
-        <DeepDive title="Pod Disruption Budgets (PDBs) & Zero-Downtime Graceful Shutdown">
-          <p>
-            Even with 4 replicas, a routine cloud node upgrade (
-            <code className="font-mono text-xs">kubectl drain</code>) can evict all of your Pods at
-            once unless you define a <strong>PodDisruptionBudget (PDB)</strong>. Setting{' '}
-            <code className="font-mono text-xs">minAvailable: 3</code> (or{' '}
-            <code className="font-mono text-xs">maxUnavailable: 1</code>) forces the eviction API
-            to drain nodes one Pod at a time—waiting for replacements to become Ready before
-            touching the next Pod.
-          </p>
-          <p>
-            Equally important is handling <strong>in-flight requests during termination</strong>.
-            When a Pod starts terminating, two things happen in <em>parallel</em>: (1) kubelet sends{' '}
-            <code className="font-mono text-xs">SIGTERM</code> to your container, and (2)
-            EndpointSlice/kube-proxy asynchronously removes the Pod IP across every node. If your
-            app exits in 50ms while a load balancer still routes requests for another 2 seconds,
-            users see random 502 errors!
-          </p>
-          <p>
-            <strong>The Battle-Tested Fix:</strong> Add a 5-second{' '}
-            <code className="font-mono text-xs">lifecycle.preStop: [&quot;sleep&quot;, &quot;5&quot;]</code>{' '}
-            hook so your app keeps draining final requests while Endpoint removal propagates, and
-            handle <code className="font-mono text-xs">SIGTERM</code> gracefully within{' '}
-            <code className="font-mono text-xs">terminationGracePeriodSeconds: 30</code>.
-          </p>
+        <Callout type="takeaway" title="Kubernetes Itself Is GitOps-Shaped">
+          Kubernetes controllers reconcile <code className="font-mono text-xs">etcd → Nodes</code>,
+          while ArgoCD extends that exact loop one layer up:{' '}
+          <code className="font-mono text-xs">Git → etcd</code>. Every deployment gains PR review
+          and instant auditability.
+        </Callout>
+
+        <DeepDive title="Pod Disruption Budgets & Zero-Downtime Graceful Shutdown">
+          <ul className="list-disc pl-5 space-y-2">
+            <li>
+              <strong>PodDisruptionBudget (PDB):</strong> Setting{' '}
+              <code className="font-mono text-xs">minAvailable</code> forces{' '}
+              <code className="font-mono text-xs">kubectl drain</code> to replace Pods one by one
+              instead of evicting all replicas at once.
+            </li>
+            <li>
+              <strong>Termination race:</strong> Kubelet sends{' '}
+              <code className="font-mono text-xs">SIGTERM</code> in parallel while EndpointSlice
+              asynchronously removes the Pod IP across nodes.
+            </li>
+            <li>
+              <strong>Zero-502 drain:</strong> Add a 5-second{' '}
+              <code className="font-mono text-xs">lifecycle.preStop: [&quot;sleep&quot;, &quot;5&quot;]</code>{' '}
+              hook so load balancers stop routing before the process closes.
+            </li>
+            <li>
+              <strong>Grace window:</strong> Handle{' '}
+              <code className="font-mono text-xs">SIGTERM</code> cleanly within{' '}
+              <code className="font-mono text-xs">terminationGracePeriodSeconds: 30</code> to avoid
+              abrupt <code className="font-mono text-xs">SIGKILL</code>.
+            </li>
+          </ul>
         </DeepDive>
       </ChapterSection>
 
       {/* ================================================================= */}
-      {/* CHAPTER 07: Production Troubleshooting & Debugging Mastery        */}
+      {/* CHAPTER 07: Production Troubleshooting Mastery                    */}
       {/* ================================================================= */}
       <ChapterSection
         id="production-troubleshooting"
         number="07"
-        title="Production Troubleshooting & Debugging Mastery"
-        subtitle="Stop guessing when pods break at 2 AM. Follow a crisp, repeatable diagnostic decision tree to isolate any Kubernetes failure in under 60 seconds."
+        title="Production Troubleshooting Mastery"
+        subtitle="Diagnose 95% of Kubernetes outages in under 60 seconds using one repeatable triage flow."
         difficulty="Advanced"
-        readTime="6 min read"
+        readTime="4 min read"
       >
-        <p>
-          Every Kubernetes outage looks intimidating at first glance—until you realize nearly 95%
-          of production failures fall into just <strong>five signature states</strong>:{' '}
-          <code className="font-mono text-sm">Pending</code>,{' '}
-          <code className="font-mono text-sm">ImagePullBackOff</code>,{' '}
-          <code className="font-mono text-sm">CrashLoopBackOff</code>,{' '}
-          <code className="font-mono text-sm">OOMKilled (Exit 137)</code>, and{' '}
-          <code className="font-mono text-sm">Running (but 502/Unreachable)</code>.
-        </p>
-
-        <Callout type="tip" title="The Golden 3-Command Debug Sequence">
-          Whenever something breaks in Kubernetes, resist the urge to immediately restart Pods
-          (which destroys forensic clues!). Always run these three commands in order:
-          <br />
-          <strong>1.</strong> <code className="font-mono text-xs">kubectl get pods -n &lt;ns&gt;</code>{' '}
-          — spot the status &amp; restart count.
-          <br />
-          <strong>2.</strong>{' '}
-          <code className="font-mono text-xs">kubectl describe pod &lt;pod&gt; -n &lt;ns&gt;</code>{' '}
-          — read the bottom <strong>Events</strong> table &amp; <strong>Last State Exit Code</strong>.
-          <br />
-          <strong>3.</strong>{' '}
-          <code className="font-mono text-xs">kubectl logs &lt;pod&gt; -n &lt;ns&gt; --previous</code>{' '}
-          — inspect the stack trace from the container that just died (or{' '}
-          <code className="font-mono text-xs">kubectl get endpoints</code> if the Pod is Running but
-          unreachable).
-        </Callout>
+        <KeyPoints
+          title="Rapid Incident Triage"
+          points={[
+            {
+              lead: 'Five signature states.',
+              text: 'Nearly every outage shows as Pending, ImagePullBackOff, CrashLoopBackOff, OOMKilled, or unreachable.',
+            },
+            {
+              lead: 'Inspect before restarting.',
+              text: 'Resist deleting broken Pods first so you preserve exit codes and crash logs.',
+            },
+            {
+              lead: 'Read Events first.',
+              text: 'kubectl describe exposes scheduling blocks, probe failures, and the exact Last State exit code.',
+            },
+            {
+              lead: 'Check Endpoints for 502s.',
+              text: 'Running Pods returning 502 usually suffer from selector mismatches or failing Readiness probes.',
+            },
+          ]}
+        />
 
         <TroubleshootingLab />
+
+        <Callout type="tip" title="The Golden 3-Command Debug Sequence">
+          Run <code className="font-mono text-xs">kubectl get pods</code> for status,{' '}
+          <code className="font-mono text-xs">kubectl describe pod</code> for Events and Exit Codes,
+          then <code className="font-mono text-xs">kubectl logs --previous</code> for the crash
+          stack trace. If the Pod is Running but unreachable, inspect{' '}
+          <code className="font-mono text-xs">kubectl get endpoints</code>.
+        </Callout>
 
         <CodeBlock
           filename="kubectl-incident-cheatsheet.sh"
           language="bash"
-          code={`# 1. See pod phase, Ready count, restarts, and which node it landed on
-kubectl get pods -n prod -o wide
-
-# 2. Read Scheduler/Kubelet Events + Last State Exit Code (1 = app error, 137 = OOMKilled)
+          code={`kubectl get pods -n prod -o wide
 kubectl describe pod <pod-name> -n prod
-
-# 3. Inspect logs from the PREVIOUS crashed container instance
 kubectl logs <pod-name> -n prod --previous --tail=100
-
-# 4. Verify a Service actually discovered Ready Pod IPs (watch out for <none>!)
 kubectl get endpoints <service-name> -n prod
-
-# 5. Live CPU/Memory usage per container (requires metrics-server)
 kubectl top pods -n prod --containers
-
-# 6. Drop an ephemeral debug sidecar into a distroless Pod with curl/dig/tcpdump
 kubectl debug -it <pod-name> -n prod --image=nicolaka/netshoot --target=api`}
         />
 
-        <Callout type="takeaway" title="You Just Unpacked Kubernetes End-to-End!">
-          From the declarative thermostat loop of the Control Plane, to zero-downtime Rolling
-          Updates and Probes, Service EndpointSlices and Ingress routing, Scheduler bin-packing and
-          OOMKilled Exit 137, HPA autoscaling math, GitOps, and systematic incident debugging—you
-          now have a complete mental model of how Kubernetes runs production infrastructure at
-          scale. Pair that mastery with unified OpenTelemetry observability (metrics, logs, traces,
-          and K8s events) so you catch issues before your users ever notice!
+        <Callout type="takeaway" title="You Unpacked Kubernetes End-to-End">
+          You now own the full mental model—from Control Plane loops and Probes to Services,
+          OOMKilled, HPA math, GitOps, and incident triage. Pair it with OpenTelemetry observability
+          to catch regressions before users notice.
         </Callout>
       </ChapterSection>
     </SiteLayout>

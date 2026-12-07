@@ -4,6 +4,7 @@ import {
   CodeBlock,
   ConceptGrid,
   DeepDive,
+  KeyPoints,
   QuickCheck,
 } from '../../components/LearningBlocks';
 import { SiteLayout } from '../../components/SiteLayout';
@@ -87,27 +88,33 @@ export default function PostgresSite({
         id="query-pipeline-and-pages"
         number="01"
         title="Life of a SQL Query & Storage Pages (8 KB Blocks)"
-        subtitle="SQL is declarative: you tell PostgreSQL what data you want, and its internal engine figures out the fastest way to pull it off 8 KB blocks on disk."
+        subtitle="Every SQL query runs a four-stage pipeline to fetch 8 KB pages from memory or disk."
         difficulty="Beginner"
         readTime="6 min · Lab 1"
       >
-        <p>
-          When your app runs{' '}
-          <code className="rounded bg-zinc-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs">
-            SELECT email FROM users WHERE id = 4821;
-          </code>
-          , PostgreSQL does not blindly scan files on disk. Every SQL string passes through a
-          four-stage assembly line — <strong>Parser → Rewriter → Cost-Based Planner → Executor</strong>{' '}
-          — before touching a single row of data.
-        </p>
+        <KeyPoints
+          title="How Postgres executes a query"
+          points={[
+            {
+              lead: 'Four-stage pipeline.',
+              text: 'Every query passes through Parser, Rewriter, Cost-Based Planner, and Executor before touching rows.',
+            },
+            {
+              lead: '8 KB pages.',
+              text: 'Postgres never reads single rows; it loads entire 8,192-byte blocks from disk.',
+            },
+            {
+              lead: 'Shared Buffers RAM.',
+              text: 'Hot 8 KB pages stay cached in memory so repeat lookups finish in microseconds.',
+            },
+            {
+              lead: 'Physical ctid addresses.',
+              text: 'Every row carries a hidden (page, slot) pointer showing its exact block location.',
+            },
+          ]}
+        />
 
-        <Callout type="analogy" title="Everyday Analogy: A Library Built Out of 8 KB Binder Pages">
-          Imagine every table in PostgreSQL as a giant filing cabinet of identical{' '}
-          <strong>8 KB pages</strong> (8,192 bytes each). Postgres never reads a single isolated
-          row from disk — it always loads an entire 8 KB page into its RAM workbench called{' '}
-          <strong>Shared Buffers</strong>. If the next query needs a row on that same page, it hits
-          RAM in microseconds instead of waiting on SSD storage.
-        </Callout>
+        <QueryPipelineLab />
 
         <ConceptGrid
           cols={2}
@@ -116,86 +123,71 @@ export default function PostgresSite({
               title: '1. Parser & Analyzer',
               badge: 'AST Tree',
               description:
-                'Checks SQL syntax, turns text into a structured Parse Tree, and validates every table, column, and data type against system catalogs (pg_class).',
+                'Validates SQL syntax and resolves table, column, and type names from system catalogs.',
             },
             {
               title: '2. Rewriter',
               badge: 'pg_rewrite',
               description:
-                'Applies database rules and expands Views into their underlying SELECT queries so the planner can optimize the whole query at once.',
+                'Expands views and database rules into underlying queries before optimization begins.',
             },
             {
               title: '3. Cost-Based Planner',
               badge: 'Optimizer',
               description:
-                'Uses table histograms (pg_statistic) to estimate I/O + CPU cost for candidate plans (Seq Scan vs Index Scan, Hash Join vs Nested Loop) and picks the cheapest.',
+                'Uses table statistics to estimate scan and join costs, choosing the cheapest plan.',
             },
             {
-              title: '4. Executor & Shared Buffers',
+              title: '4. Executor',
               badge: '8 KB Pages',
               description:
-                'Runs the chosen plan tree, reading 8 KB heap pages from Shared Buffers (RAM hit) or fetching them from disk, then streams matching rows back to the client.',
+                'Runs the plan tree, reading 8 KB pages from Shared Buffers or SSD.',
             },
           ]}
         />
 
-        <QueryPipelineLab />
-
-        <p>
-          Every single row inside a Postgres table has a hidden physical address called{' '}
-          <code className="rounded bg-zinc-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs">
-            ctid
-          </code>{' '}
-          written as <code className="font-mono text-xs">(page_number, slot_offset)</code>. You can
-          actually query it directly in SQL to see which 8 KB block stores each row!
-        </p>
+        <Callout type="analogy" title="Analogy: A Library of 8 KB Binder Pages">
+          Think of every table as a cabinet of uniform <strong>8 KB pages</strong> loaded whole into
+          a RAM desk called <strong>Shared Buffers</strong>. Once a page sits in RAM, neighboring
+          rows read in microseconds instead of waiting on SSD.
+        </Callout>
 
         <CodeBlock
           filename="inspect-storage-pages.sql"
           language="sql"
-          code={`-- See the exact (8 KB page #, line pointer slot) of each row:
+          code={`-- Inspect each row's physical (8 KB page #, slot #) address
 SELECT ctid, id, email FROM users LIMIT 5;
---  ctid  |  id  |     email
--- -------+------+----------------
---  (0,1) |    1 | maya@acme.dev
---  (0,2) |    2 | liam@orbital.io
 
--- Inspect table page count & Shared Buffers size:
-SELECT relpages AS pages_8kb,
-       pg_size_pretty(pg_relation_size('users')) AS heap_size
+-- Check total 8 KB pages and heap size on disk
+SELECT relpages AS pages_8kb, pg_size_pretty(pg_relation_size('users')) AS heap_size
 FROM pg_class WHERE relname = 'users';
 
-SHOW shared_buffers;  -- Typically set to ~25% of total server RAM`}
+SHOW shared_buffers; -- Typically ~25% of server RAM`}
         />
 
-        <DeepDive title="TOAST: What If a Single Row or JSONB Column Is Bigger Than 8 KB?">
-          <p>
-            PostgreSQL strictly forbids a standard heap tuple from spanning across multiple 8 KB
-            pages. So what happens when you insert a 50 KB{' '}
-            <code className="font-mono text-xs">TEXT</code> article or a 200 KB{' '}
-            <code className="font-mono text-xs">JSONB</code> payload?
-          </p>
-          <p>
-            Postgres automatically triggers <strong>TOAST</strong> (<em>The Oversized-Attribute
-            Storage Technique</em>). Whenever a row exceeds ~2 KB:
-          </p>
-          <ul className="list-disc pl-5 space-y-1.5">
+        <DeepDive title="TOAST: Storing Rows or JSONB Larger Than 8 KB">
+          <ul className="list-disc pl-5 space-y-2">
             <li>
-              <strong>1. Compression first:</strong> Postgres compresses large variable-length
-              columns inline (using <code className="font-mono text-xs">pglz</code> or faster{' '}
-              <code className="font-mono text-xs">lz4</code> on PG 14+).
+              <strong>8 KB tuple ceiling:</strong> Standard heap rows cannot span multiple 8 KB
+              pages, so values over ~2 KB trigger TOAST automatically.
             </li>
             <li>
-              <strong>2. Out-of-line chunking:</strong> If it is still too large, Postgres slices
-              the value into ~2 KB chunks, stores them in a hidden companion{' '}
-              <code className="font-mono text-xs">pg_toast_*</code> table, and leaves only an
-              18-byte pointer inside the main 8 KB heap page!
+              <strong>Inline compression first:</strong> Postgres compresses wide{' '}
+              <code className="font-mono text-xs">TEXT</code> and{' '}
+              <code className="font-mono text-xs">JSONB</code> values using{' '}
+              <code className="font-mono text-xs">pglz</code> or fast{' '}
+              <code className="font-mono text-xs">lz4</code> (PG 14+).
+            </li>
+            <li>
+              <strong>Out-of-line chunking:</strong> Still-oversized values slice into ~2 KB chunks
+              in a hidden <code className="font-mono text-xs">pg_toast_*</code> table, leaving an
+              18-byte pointer.
+            </li>
+            <li>
+              <strong>Faster scans:</strong> Queries skipping large columns never touch the TOAST
+              table, keeping main heap pages lean.
             </li>
           </ul>
-          <p>
-            <strong>Performance bonus:</strong> Queries that don’t select the huge JSONB column
-            never even touch the TOAST table — keeping your main heap pages lean and fast to scan!
-          </p>
         </DeepDive>
       </ChapterSection>
 
@@ -206,94 +198,85 @@ SHOW shared_buffers;  -- Typically set to ~25% of total server RAM`}
         id="indexes-decoded"
         number="02"
         title="Indexes Decoded (B-Tree, GIN, GiST, BRIN & Composite Order)"
-        subtitle="Why a single well-chosen index shrinks a 180 ms full table scan down to 0.4 ms — and why adding too many indexes silently slows down every write."
+        subtitle="A well-chosen index shrinks scans from 180 ms to 0.4 ms, while excess indexes slow writes."
         difficulty="Beginner"
         readTime="7 min · Lab 2"
       >
-        <p>
-          Without an index, finding one user out of 1,000,000 forces PostgreSQL to perform a{' '}
-          <strong>Sequential Scan</strong>: reading every single 8 KB heap page from start to
-          finish. With a <strong>B-Tree Index</strong>, Postgres keeps a compact, sorted map of key
-          values pointing directly to each row’s{' '}
-          <code className="rounded bg-zinc-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs">
-            ctid
-          </code>
-          .
-        </p>
-
-        <Callout type="analogy" title="Everyday Analogy: 1,000-Page Textbook vs Back-of-Book Index">
-          Looking up &ldquo;Write-Ahead Log&rdquo; without an index means flipping through all 1,000
-          pages from page 1. Flipping to the alphabetical index at the back takes 3 quick jumps
-          (Root → Branch → Leaf) and hands you the exact page number — whether the book has 10,000
-          rows or 100,000,000 rows!
-        </Callout>
+        <KeyPoints
+          title="How Postgres indexes work"
+          points={[
+            {
+              lead: 'Sequential vs index.',
+              text: 'Without an index, Postgres reads every 8 KB table page from start to finish.',
+            },
+            {
+              lead: 'Sorted B-Tree jumps.',
+              text: 'A B-Tree jumps Root → Branch → Leaf in three hops to locate a ctid.',
+            },
+            {
+              lead: 'Leftmost column order.',
+              text: 'Put equality (=) columns first and range or ORDER BY columns last in composite indexes.',
+            },
+            {
+              lead: 'Specialized index types.',
+              text: 'Use GIN for JSONB search, GiST for geo ranges, and BRIN for append-only logs.',
+            },
+          ]}
+        />
 
         <IndexRaceLab />
 
-        <p>
-          When you index multiple columns together — a <strong>composite index</strong> like{' '}
-          <code className="rounded bg-zinc-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs">
-            (tenant_id, created_at)
-          </code>{' '}
-          — column order is critical. Postgres sorts entries first by{' '}
-          <code className="font-mono text-xs">tenant_id</code>, and only sorts by{' '}
-          <code className="font-mono text-xs">created_at</code> <em>within</em> each tenant. Put
-          your <strong>equality (=) columns first</strong> and your{' '}
-          <strong>range (&gt;, BETWEEN) or ORDER BY columns last</strong>.
-        </p>
+        <Callout type="analogy" title="Analogy: 1,000-Page Textbook vs Back-of-Book Index">
+          Scanning an unindexed table is flipping all 1,000 textbook pages to find one term. A
+          B-Tree jumps straight to the alphabetical index and hands you the exact page in three
+          hops.
+        </Callout>
 
-        <Callout type="warning" title="When NOT to Add an Index: Write Amplification & Table Locks">
-          Indexes aren’t free! Every <code className="font-mono text-xs">INSERT</code> and most{' '}
-          <code className="font-mono text-xs">UPDATE</code>s must update <em>every single index</em>{' '}
-          on that table — multiplying disk I/O, WAL size, and memory pressure. Worse, a plain{' '}
-          <code className="font-mono text-xs">CREATE INDEX</code> takes a{' '}
-          <code className="font-mono text-xs">SHARE</code> lock that blocks all writes until the
-          build finishes. In production, always use{' '}
-          <code className="font-mono text-xs font-bold">CREATE INDEX CONCURRENTLY</code>!
+        <Callout type="warning" title="Write Amplification & Blocking Builds">
+          Every <code className="font-mono text-xs">INSERT</code> and most{' '}
+          <code className="font-mono text-xs">UPDATE</code>s must maintain every index on that
+          table, multiplying I/O and WAL. Plain <code className="font-mono text-xs">CREATE INDEX</code>{' '}
+          blocks writes—always use{' '}
+          <code className="font-mono text-xs font-bold">CREATE INDEX CONCURRENTLY</code> in
+          production.
         </Callout>
 
         <CodeBlock
           tabs={[
             {
-              label: 'Composite & Partial Indexes',
+              label: 'Composite, Partial & Covering',
               language: 'sql',
-              code: `-- Equality column first (tenant_id), range/sort column second (created_at):
-CREATE INDEX CONCURRENTLY idx_orders_tenant_created
-  ON orders (tenant_id, created_at DESC);
+              code: `-- Composite: equality (=) first, range/sort second
+CREATE INDEX CONCURRENTLY idx_orders_tenant_created ON orders (tenant_id, created_at DESC);
 
--- Partial index: ONLY index unpaid orders (10x smaller & faster!):
-CREATE INDEX CONCURRENTLY idx_orders_open
-  ON orders (created_at)
-  WHERE status = 'pending';
+-- Partial: index only the hot pending subset
+CREATE INDEX CONCURRENTLY idx_orders_open ON orders (created_at) WHERE status = 'pending';
 
--- Covering index (INCLUDE): enables Index-Only Scans without touching the heap!
-CREATE INDEX CONCURRENTLY idx_users_email_cover
-  ON users (email) INCLUDE (plan, status);`,
+-- Covering: enable Index-Only Scans without heap lookups
+CREATE INDEX CONCURRENTLY idx_users_email_cover ON users (email) INCLUDE (plan, status);`,
             },
             {
-              label: 'JSONB (GIN) & Time-Series (BRIN)',
+              label: 'JSONB (GIN) & Logs (BRIN)',
               language: 'sql',
-              code: `-- Fast JSONB containment queries (@>) using jsonb_path_ops:
-CREATE INDEX CONCURRENTLY idx_events_meta_gin
-  ON events USING GIN (metadata jsonb_path_ops);
+              code: `-- Fast JSONB containment (@>) lookups
+CREATE INDEX CONCURRENTLY idx_events_meta_gin ON events USING GIN (metadata jsonb_path_ops);
 
--- Tiny index for 500 GB append-only log tables (kilobytes instead of gigabytes!):
-CREATE INDEX CONCURRENTLY idx_logs_ts_brin
-  ON request_logs USING BRIN (created_at) WITH (pages_per_range = 64);`,
+-- Tiny kilobyte-scale index for append-only timestamps
+CREATE INDEX CONCURRENTLY idx_logs_ts_brin ON request_logs USING BRIN (created_at);`,
             },
           ]}
         />
 
         <QuickCheck
-          question="You created a composite B-Tree index on orders(tenant_id, created_at). Which query CANNOT efficiently seek straight into this index?"
+          question="You created a composite B-Tree index on orders(tenant_id, created_at). Which query CANNOT seek straight into this index?"
           options={[
-            "SELECT * FROM orders WHERE tenant_id = 99;",
+            'SELECT * FROM orders WHERE tenant_id = 99;',
             "SELECT * FROM orders WHERE tenant_id = 99 AND created_at > now() - interval '1 day';",
             "SELECT * FROM orders WHERE created_at > now() - interval '1 day';",
-            "SELECT * FROM orders WHERE tenant_id = 99 ORDER BY created_at DESC LIMIT 10;",
+            'SELECT * FROM orders WHERE tenant_id = 99 ORDER BY created_at DESC LIMIT 10;',
           ]}
           correctIndex={2}
-          explanation="Because tenant_id is the leftmost column, created_at values are only sorted inside each tenant_id bucket. Filtering solely by created_at skips the leading prefix, forcing Postgres to scan the full table (or full index)."
+          explanation="Because tenant_id is the leftmost key, created_at is only sorted inside each tenant bucket. Filtering solely on created_at skips the leading prefix and forces a scan."
         />
       </ChapterSection>
 
@@ -304,23 +287,33 @@ CREATE INDEX CONCURRENTLY idx_logs_ts_brin
         id="mvcc-and-autovacuum"
         number="03"
         title="MVCC, Dead Tuples & AUTOVACUUM"
-        subtitle="PostgreSQL’s signature superpower: readers never block writers, and writers never block readers — because UPDATE never overwrites a row in place."
+        subtitle="Readers never block writers in PostgreSQL because every UPDATE writes a brand-new row version."
         difficulty="Intermediate"
         readTime="7 min · Lab 3"
       >
-        <p>
-          In naive database designs, updating a row requires locking it so nobody reads half-written
-          data — bringing analytical queries and web checkouts to a grinding halt. PostgreSQL solves
-          this with <strong>MVCC (Multi-Version Concurrency Control)</strong>: every{' '}
-          <code className="rounded bg-zinc-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs">
-            UPDATE
-          </code>{' '}
-          is secretly a <strong>DELETE + INSERT</strong>.
-        </p>
+        <KeyPoints
+          title="How MVCC eliminates reader/writer locks"
+          points={[
+            {
+              lead: 'Copy-on-write updates.',
+              text: 'Every UPDATE secretly marks the old tuple dead and inserts a new row version.',
+            },
+            {
+              lead: 'Visibility via xmin/xmax.',
+              text: 'Each row stores birth and death transaction IDs so snapshots see consistent state.',
+            },
+            {
+              lead: 'Zero reader blocking.',
+              text: 'Analytics queries read older row versions cleanly while concurrent checkouts write new ones.',
+            },
+            {
+              lead: 'AUTOVACUUM cleanup.',
+              text: 'Background workers reclaim dead tuple space once no active snapshot needs those versions.',
+            },
+          ]}
+        />
 
-        <p>
-          Every tuple stored on an 8 KB heap page carries two hidden system transaction IDs:
-        </p>
+        <MvccVacuumLab />
 
         <ConceptGrid
           cols={3}
@@ -329,89 +322,73 @@ CREATE INDEX CONCURRENTLY idx_logs_ts_brin
               title: 'xmin (Birth TXID)',
               badge: 'Created By',
               description:
-                'The transaction ID that inserted this row version. Any snapshot older than xmin pretends this tuple does not exist yet.',
+                'Transaction ID that inserted this row version; older snapshots ignore it completely.',
             },
             {
               title: 'xmax (Death TXID)',
               badge: 'Replaced By',
               description:
-                '0 while the row is live. Set to the updating/deleting TXID when modified — leaving the old version intact for older snapshots!',
+                'Stays 0 while live, then records the updating transaction ID for old snapshots.',
             },
             {
               title: 'AUTOVACUUM',
               badge: 'Garbage Collector',
               description:
-                'Background workers sweep pages, mark dead tuples no longer visible to any active transaction as reusable space, and refresh planner stats.',
+                'Reclaims dead tuple slots for reuse and refreshes planner statistics automatically.',
             },
           ]}
         />
 
-        <Callout type="analogy" title="Everyday Analogy: Immutable Document Versions">
-          Imagine you are reading v1 of a printed contract while your coworker prints a revised v2
-          on the next desk over. You never have to wait for your coworker, and they never rip v1 out
-          of your hands. Only after everyone finishes reading v1 does the office cleaner
-          (<strong>AUTOVACUUM</strong>) recycle the old v1 sheets!
+        <Callout type="analogy" title="Analogy: Immutable Printed Contracts">
+          Reading a row during an update is like reading v1 of a contract while a coworker prints v2
+          next door. Once everyone finishes reading v1, <strong>AUTOVACUUM</strong> recycles the old
+          sheets.
         </Callout>
 
-        <MvccVacuumLab />
-
-        <Callout type="warning" title="The #1 Cause of Sudden Table Bloat: Idle-in-Transaction Sessions">
-          Try this in Lab 3 above: click <strong>Open Concurrent Snapshot Reader</strong>, click{' '}
-          <strong>UPDATE Row</strong> three times, then click <strong>Run VACUUM</strong>. Notice
-          that VACUUM <em>cannot</em> reclaim those dead tuples while the snapshot stays open! In
-          production, a forgotten{' '}
-          <code className="font-mono text-xs">BEGIN; SELECT ...</code> left idle for hours blocks
-          AUTOVACUUM across your entire database. Always configure{' '}
+        <Callout type="warning" title="Idle-in-Transaction Sessions Trigger Table Bloat">
+          A forgotten <code className="font-mono text-xs">BEGIN</code> left idle pins the snapshot
+          horizon and stops AUTOVACUUM from reclaiming dead tuples database-wide. Always enforce{' '}
           <code className="font-mono text-xs font-bold">
             idle_in_transaction_session_timeout = &apos;60s&apos;
           </code>
-          !
+          .
         </Callout>
 
         <CodeBlock
           filename="monitor-bloat-and-autovacuum.sql"
           language="sql"
-          code={`-- Inspect live vs dead tuples and when AUTOVACUUM last cleaned each table:
-SELECT relname AS table_name,
-       n_live_tup,
-       n_dead_tup,
-       round(100.0 * n_dead_tup / NULLIF(n_live_tup + n_dead_tup, 0), 1) AS dead_pct,
-       last_autovacuum,
-       last_autoanalyze
+          code={`-- Spot tables accumulating dead tuples
+SELECT relname, n_live_tup, n_dead_tup, last_autovacuum
 FROM pg_stat_user_tables
 ORDER BY n_dead_tup DESC
 LIMIT 10;
 
--- Guard production against forgotten open transactions:
+-- Terminate forgotten open transactions automatically
 ALTER DATABASE app_prod SET idle_in_transaction_session_timeout = '60s';`}
         />
 
-        <DeepDive title="Transaction ID (XID) Wraparound & Why You Never Disable AUTOVACUUM">
-          <p>
-            PostgreSQL’s internal transaction counter (<code className="font-mono text-xs">xid</code>)
-            is a 32-bit unsigned integer — meaning it holds ~4.2 billion numbers arranged in a
-            circle, where up to <strong>2 billion</strong> transactions are in the past and 2
-            billion are in the future.
-          </p>
-          <p>
-            If a row created 2 billion transactions ago still carries its original{' '}
-            <code className="font-mono text-xs">xmin</code>, the circular counter wraps around and
-            suddenly that ancient row looks like it was created in the <em>future</em> — making your
-            data silently vanish!
-          </p>
-          <p>
-            To prevent this, <code className="font-mono text-xs">AUTOVACUUM</code> periodically runs{' '}
-            <strong>anti-wraparound freezing</strong> (<code className="font-mono text-xs">VACUUM FREEZE</code>),
-            stamping old committed tuples with a special permanent <em>Frozen</em> flag so they stay
-            visible forever regardless of XID wraparound. If autovacuum falls critically behind,
-            Postgres will deliberately halt all writes with{' '}
-            <code className="font-mono text-xs">
-              ERROR: database is not accepting commands to avoid wraparound data loss
-            </code>{' '}
-            — so monitor{' '}
-            <code className="font-mono text-xs">age(datfrozenxid)</code> and tune autovacuum to be{' '}
-            <em>more</em> aggressive on hot tables, never disabled!
-          </p>
+        <DeepDive title="Transaction ID (XID) Wraparound & Anti-Wraparound Freezing">
+          <ul className="list-disc pl-5 space-y-2">
+            <li>
+              <strong>32-bit circular counter:</strong> Postgres transaction IDs hold ~4.2 billion
+              values—2 billion in the past and 2 billion in the future.
+            </li>
+            <li>
+              <strong>Wraparound danger:</strong> If a 2-billion-transaction-old row keeps its raw{' '}
+              <code className="font-mono text-xs">xmin</code>, wraparound makes it look created in
+              the future and vanish.
+            </li>
+            <li>
+              <strong>Automatic freezing:</strong> <code className="font-mono text-xs">AUTOVACUUM</code>{' '}
+              runs <code className="font-mono text-xs">VACUUM FREEZE</code> to stamp old committed
+              rows as permanently visible forever.
+            </li>
+            <li>
+              <strong>Never disable AUTOVACUUM:</strong> Monitor{' '}
+              <code className="font-mono text-xs">age(datfrozenxid)</code> and tune autovacuum to be
+              more aggressive on hot tables so writes never halt.
+            </li>
+          </ul>
         </DeepDive>
       </ChapterSection>
 
@@ -422,65 +399,72 @@ ALTER DATABASE app_prod SET idle_in_transaction_session_timeout = '60s';`}
         id="wal-and-crash-recovery"
         number="04"
         title="Write-Ahead Log (WAL), Checkpoints & Crash Recovery"
-        subtitle="How PostgreSQL delivers both sub-millisecond commits and rock-solid ACID durability — even if somebody yanks the server power cord mid-transaction."
+        subtitle="Sequential WAL writes give PostgreSQL fast commits and zero data loss through sudden power cuts."
         difficulty="Intermediate"
         readTime="6 min · Lab 4"
       >
-        <p>
-          Modifying a single row might touch 4 different 8 KB heap and index pages scattered across
-          gigabytes of disk. Flushing all those random disk blocks on every single{' '}
-          <code className="rounded bg-zinc-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs">
-            COMMIT
-          </code>{' '}
-          would destroy throughput. Instead, PostgreSQL follows one golden rule:{' '}
-          <strong>Write-Ahead Logging (WAL)</strong>.
-        </p>
-
-        <Callout type="analogy" title="Everyday Analogy: The Bank Teller’s Sequential Ledger">
-          When you deposit $100, the teller doesn’t run into the vault to reorganize 40 filing
-          cabinets while you wait in line. Instead, they write one crisp sequential line into a
-          fireproof ledger (<strong>WAL</strong>) and hand you your receipt (
-          <strong>COMMIT OK</strong>). Every few minutes, a back-office clerk updates all the
-          filing cabinets in one organized batch (<strong>CHECKPOINT</strong>). If the power goes
-          out before that batch finishes, the ledger replays every single receipt with zero loss.
-        </Callout>
+        <KeyPoints
+          title="How WAL guarantees ACID durability"
+          points={[
+            {
+              lead: 'Sequential beats random.',
+              text: 'Appending one sequential WAL record is far faster than flushing scattered 8 KB pages.',
+            },
+            {
+              lead: 'Log before commit.',
+              text: 'Postgres fsyncs the WAL record to disk before acknowledging COMMIT OK to clients.',
+            },
+            {
+              lead: 'Batched checkpoints.',
+              text: 'Background checkpoints periodically flush dirty RAM pages to data files and recycle old WAL.',
+            },
+            {
+              lead: 'Automatic crash replay.',
+              text: 'After a crash, Postgres replays pg_wal from the last checkpoint with zero lost commits.',
+            },
+          ]}
+        />
 
         <WalRecoveryLab />
 
-        <Callout type="takeaway" title="Why Checkpoints Matter for Smooth Production Latency">
-          Checkpoints flush dirty 8 KB pages from Shared Buffers to permanent Data Files and let
-          Postgres recycle older WAL files. If <code className="font-mono text-xs">max_wal_size</code>{' '}
-          is too tiny (like the old 1 GB default on a write-heavy server), Postgres triggers
-          constant back-to-back checkpoints — causing periodic latency spikes! Increasing{' '}
-          <code className="font-mono text-xs">max_wal_size</code> and keeping{' '}
-          <code className="font-mono text-xs">checkpoint_completion_target = 0.9</code> spreads
-          writes gently over time.
+        <Callout type="analogy" title="Analogy: The Bank Teller’s Fireproof Ledger">
+          A teller logs each deposit in one sequential ledger before handing you a receipt, rather
+          than reorganizing vault cabinets mid-line. Later, a clerk updates the cabinets in
+          batches—and if power fails, the ledger replays every receipt.
+        </Callout>
+
+        <Callout type="takeaway" title="Tune Checkpoints for Smooth Latency">
+          A tiny <code className="font-mono text-xs">max_wal_size</code> triggers back-to-back
+          checkpoints and periodic I/O spikes under heavy writes. Raise{' '}
+          <code className="font-mono text-xs">max_wal_size</code> and keep{' '}
+          <code className="font-mono text-xs">checkpoint_completion_target = 0.9</code> to spread
+          disk writes evenly.
         </Callout>
 
         <CodeBlock
-          filename="postgresql.conf (WAL & Checkpoint Tuning)"
+          filename="postgresql.conf (WAL & Checkpoints)"
           language="ini"
-          code={`# Durability & Write-Ahead Log (pg_wal)
-wal_level = replica                 # Enables PITR backups & streaming replicas
-synchronous_commit = on             # Wait for WAL fsync before returning COMMIT OK
-wal_compression = lz4               # Shrinks full-page writes & replication bandwidth
+          code={`# Durability & Write-Ahead Log
+wal_level = replica                 # Enables PITR & streaming replicas
+synchronous_commit = on             # Fsync WAL before COMMIT OK
+wal_compression = lz4               # Shrinks WAL size & replication traffic
 
-# Smooth Checkpoints (avoid I/O storms!)
+# Smooth Checkpoints
 checkpoint_timeout = 15min
 max_wal_size = 8GB
-checkpoint_completion_target = 0.9  # Spread dirty page writes over 90% of interval`}
+checkpoint_completion_target = 0.9  # Spread writes across 90% of interval`}
         />
 
         <QuickCheck
-          question="A server loses power 50 milliseconds after PostgreSQL acknowledged COMMIT OK, while the modified 8 KB heap page was still DIRTY only in RAM. What happens when Postgres restarts?"
+          question="A server loses power 50 ms after PostgreSQL returns COMMIT OK while the modified 8 KB heap page is still dirty only in RAM. What happens on restart?"
           options={[
             "The committed transaction is permanently lost because Data Files weren't updated yet.",
-            "PostgreSQL reads pg_wal from the last CHECKPOINT LSN forward and replays the committed record into memory & data files — zero data loss.",
+            'PostgreSQL reads pg_wal from the last CHECKPOINT LSN forward and replays the committed record with zero data loss.',
             "The database becomes corrupted and must be restored from last night's backup.",
-            "PostgreSQL asks the client application to resend the COMMIT automatically.",
+            'PostgreSQL asks the client application to resend the COMMIT automatically.',
           ]}
           correctIndex={1}
-          explanation="Because synchronous_commit = on guarantees the sequential WAL record is fsynced to disk BEFORE COMMIT OK returns to the client, Postgres crash recovery replays every committed LSN after the last checkpoint with 100% durability."
+          explanation="Because synchronous_commit = on guarantees the sequential WAL record is fsynced to disk before COMMIT OK returns, crash recovery replays every committed LSN after the last checkpoint with 100% durability."
         />
       </ChapterSection>
 
@@ -491,21 +475,33 @@ checkpoint_completion_target = 0.9  # Spread dirty page writes over 90% of inter
         id="transactions-isolation-locks"
         number="05"
         title="Transactions, Isolation Levels & Locks"
-        subtitle="When two requests touch the same accounts simultaneously, your Isolation Level decides whether subtle race conditions slip through or get caught cleanly."
+        subtitle="Your isolation level decides whether concurrent race conditions slip through or abort safely."
         difficulty="Intermediate"
         readTime="7 min · Lab 5"
       >
-        <p>
-          Every query in PostgreSQL runs inside a transaction (even a single standalone statement
-          gets wrapped in an implicit{' '}
-          <code className="rounded bg-zinc-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs">
-            BEGIN ... COMMIT
-          </code>
-          ). When multiple transactions overlap, PostgreSQL offers three real isolation levels
-          (note: requesting <code className="font-mono text-xs">READ UNCOMMITTED</code> in Postgres
-          automatically upgrades to <code className="font-mono text-xs">READ COMMITTED</code> —
-          Dirty Reads are <em>impossible</em> in Postgres!):
-        </p>
+        <KeyPoints
+          title="Transactions, isolation & locks at a glance"
+          points={[
+            {
+              lead: 'No dirty reads.',
+              text: 'PostgreSQL upgrades READ UNCOMMITTED to READ COMMITTED, making dirty reads strictly impossible.',
+            },
+            {
+              lead: 'Three real levels.',
+              text: 'Choose between READ COMMITTED (default), REPEATABLE READ (snapshot), and SERIALIZABLE (strictest).',
+            },
+            {
+              lead: 'Retry serialization errors.',
+              text: 'Stricter levels abort conflicting writes with SQLSTATE 40001, requiring an application retry loop.',
+            },
+            {
+              lead: 'Guard DDL locks.',
+              text: 'ALTER TABLE queues behind slow reads and stalls every incoming query without lock_timeout.',
+            },
+          ]}
+        />
+
+        <IsolationLab />
 
         <ConceptGrid
           cols={3}
@@ -514,34 +510,28 @@ checkpoint_completion_target = 0.9  # Spread dirty page writes over 90% of inter
               title: 'READ COMMITTED',
               badge: 'Default',
               description:
-                'Takes a fresh MVCC snapshot at the start of every SQL statement. Fast and retry-free, but two SELECTs in the same transaction can return different values.',
+                'Takes a fresh MVCC snapshot per SQL statement; fast, though repeat reads may change.',
             },
             {
               title: 'REPEATABLE READ',
               badge: 'Snapshot',
               description:
-                'Pins a single snapshot for the entire transaction. Prevents Non-Repeatable & Phantom Reads, and aborts concurrent updates to the same row.',
+                'Pins one snapshot per transaction, blocking non-repeatable reads and conflicting same-row updates.',
             },
             {
               title: 'SERIALIZABLE',
-              badge: 'Strictest (SSI)',
+              badge: 'Strictest · SSI',
               description:
-                'Tracks predicate read/write dependencies across rows (SIReadLocks) to stop Write Skew. Your app must handle SQLSTATE 40001 with a retry loop!',
+                'Tracks cross-row read/write dependencies to prevent write skew; apps must retry SQLSTATE 40001.',
             },
           ]}
         />
 
-        <IsolationLab />
-
-        <Callout type="warning" title="Production Lock Queue Trap: Never Run ALTER TABLE Without lock_timeout!">
-          Even a fast schema change like{' '}
-          <code className="font-mono text-xs">ALTER TABLE orders ADD COLUMN ...</code> needs an{' '}
-          <strong>ACCESS EXCLUSIVE</strong> lock. If a slow 30-second analytics{' '}
-          <code className="font-mono text-xs">SELECT</code> is running, the{' '}
-          <code className="font-mono text-xs">ALTER TABLE</code> waits in line — and{' '}
-          <strong>every new SELECT/INSERT arriving behind it queues up and stalls your site!</strong>{' '}
-          Always set <code className="font-mono text-xs font-bold">SET lock_timeout = &apos;2s&apos;;</code>{' '}
-          before migrations so the migration safely retries instead of freezing traffic.
+        <Callout type="warning" title="Never Run ALTER TABLE Without lock_timeout">
+          A waiting <code className="font-mono text-xs">ALTER TABLE</code> ACCESS EXCLUSIVE lock
+          blocks every new SELECT and INSERT behind it, stalling your entire app. Always set{' '}
+          <code className="font-mono text-xs font-bold">SET LOCAL lock_timeout = &apos;2s&apos;;</code>{' '}
+          so migrations fail fast and retry safely.
         </Callout>
 
         <CodeBlock
@@ -549,33 +539,24 @@ checkpoint_completion_target = 0.9  # Spread dirty page writes over 90% of inter
             {
               label: 'Safe Migration (lock_timeout)',
               language: 'sql',
-              code: `-- Never let a DDL migration stall your production lock queue:
-BEGIN;
+              code: `BEGIN;
 SET LOCAL lock_timeout = '2s';
 SET LOCAL statement_timeout = '5s';
-
--- On PG 11+, adding a column with a constant DEFAULT is metadata-only & instant!
+-- Instant metadata-only change on PG 11+
 ALTER TABLE orders ADD COLUMN currency TEXT NOT NULL DEFAULT 'USD';
 COMMIT;`,
             },
             {
-              label: 'Concurrent Job Queue (SKIP LOCKED)',
+              label: 'Job Queue (SKIP LOCKED)',
               language: 'sql',
-              code: `-- Build a blazing-fast multi-worker queue straight in PostgreSQL!
--- FOR UPDATE SKIP LOCKED lets 50 workers claim distinct jobs without waiting:
+              code: `-- Let 50 concurrent workers claim distinct jobs without waiting
 WITH next_job AS (
-  SELECT id
-  FROM background_jobs
-  WHERE status = 'queued'
-  ORDER BY created_at
-  FOR UPDATE SKIP LOCKED
-  LIMIT 1
+  SELECT id FROM background_jobs
+  WHERE status = 'queued' ORDER BY created_at
+  FOR UPDATE SKIP LOCKED LIMIT 1
 )
-UPDATE background_jobs
-SET status = 'running', started_at = now()
-FROM next_job
-WHERE background_jobs.id = next_job.id
-RETURNING background_jobs.*;`,
+UPDATE background_jobs SET status = 'running', started_at = now()
+FROM next_job WHERE background_jobs.id = next_job.id RETURNING background_jobs.*;`,
             },
           ]}
         />
@@ -588,62 +569,62 @@ RETURNING background_jobs.*;`,
         id="explain-and-pgbouncer"
         number="06"
         title="Reading EXPLAIN ANALYZE & Connection Pooling (PgBouncer)"
-        subtitle="Master the two highest-leverage production skills in PostgreSQL: reading real query execution trees bottom-up and multiplexing thousands of app sockets safely."
+        subtitle="Diagnose slow queries bottom-up with BUFFERS, and multiplex thousands of sockets safely via PgBouncer."
         difficulty="Advanced"
         readTime="7 min · Lab 6"
       >
-        <p>
-          When a query is slow, never guess — ask PostgreSQL to run it and print the exact execution
-          tree with{' '}
-          <code className="rounded bg-zinc-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs">
-            EXPLAIN (ANALYZE, BUFFERS)
-          </code>
-          . Read the indented tree <strong>bottom-up</strong> (deepest child nodes produce rows
-          first), and hunt for three telltale red flags:
-        </p>
+        <KeyPoints
+          title="Query diagnostics & connection scaling"
+          points={[
+            {
+              lead: 'Read trees bottom-up.',
+              text: 'Start at the deepest indented node in EXPLAIN ANALYZE to trace where rows originate.',
+            },
+            {
+              lead: 'Trust BUFFERS counts.',
+              text: 'Page hits and reads measure deterministic I/O work even when cache warmth fluctuates.',
+            },
+            {
+              lead: 'Process-per-connection cost.',
+              text: 'Each direct Postgres socket forks an OS backend consuming ~9.5 MB RAM and CPU overhead.',
+            },
+            {
+              lead: 'PgBouncer transaction pooling.',
+              text: 'Multiplex 2,000+ mostly-idle app connections onto 20–50 warm Postgres backend processes cleanly.',
+            },
+          ]}
+        />
+
+        <ExplainAndPoolerLab />
 
         <ConceptGrid
           cols={3}
           items={[
             {
-              title: '1. Huge Row Misestimates',
+              title: '1. Row Misestimates',
               badge: 'Stale ANALYZE',
               description:
-                'If rows=120 estimated vs rows=48,920 actual, the planner picked the wrong join or scan strategy! Run ANALYZE or create extended statistics.',
+                'Huge gaps between estimated and actual rows mislead the planner; run ANALYZE.',
             },
             {
-              title: '2. High Buffers: shared read',
+              title: '2. High shared read',
               badge: 'Disk I/O',
               description:
-                'shared hit means RAM (microseconds); shared read means slow disk fetches. Missing indexes often inflate total buffers by 100x–1,000x.',
+                'shared hit means RAM microseconds; high shared read signals slow disk scans or missing indexes.',
             },
             {
-              title: '3. Watch the loops=N Multiplier',
+              title: '3. loops=N Multiplier',
               badge: 'Hidden Time',
               description:
-                'actual time=0.2..0.4 rows=1 loops=5000 looks tiny per loop — until you multiply 0.4ms × 5,000 = 2,000ms total!',
+                'Multiply per-loop actual time by loops=N to reveal hidden nested-loop bottlenecks.',
             },
           ]}
         />
 
-        <p>
-          Equally critical at scale is understanding PostgreSQL’s{' '}
-          <strong>process-per-connection architecture</strong>. Unlike thread-pool databases, Postgres
-          forks a dedicated OS backend process (~9.5 MB RSS + snapshot bookkeeping overhead) for
-          every client connection. When 100 microservice pods or serverless functions open 1,500
-          mostly-idle connections directly to Postgres, RAM explodes and CPU wastes cycles context
-          switching. Putting <strong>PgBouncer</strong> in <strong>Transaction Pooling mode</strong>{' '}
-          in front of Postgres cleanly multiplexes thousands of idle app sockets onto 20–50 blazing
-          fast Postgres backends!
-        </p>
-
-        <ExplainAndPoolerLab />
-
-        <Callout type="takeaway" title="Always Include BUFFERS in EXPLAIN ANALYZE">
-          Wall-clock milliseconds fluctuate depending on whether your OS page cache is warm or cold.
-          <code className="font-mono text-xs ml-1">BUFFERS</code> tells you the deterministic amount
-          of work Postgres did (8 KB pages touched). Cutting total buffers from 1,800 down to 22
-          guarantees a dramatic speedup under any load!
+        <Callout type="takeaway" title="Always Pass BUFFERS to EXPLAIN ANALYZE">
+          Wall-clock milliseconds swing wildly between warm and cold caches, while{' '}
+          <code className="font-mono text-xs">BUFFERS</code> counts exact 8 KB pages touched.
+          Cutting total buffers from 1,800 to 22 guarantees a dramatic speedup under any load.
         </Callout>
 
         <CodeBlock
@@ -651,8 +632,7 @@ RETURNING background_jobs.*;`,
             {
               label: 'EXPLAIN (ANALYZE, BUFFERS)',
               language: 'sql',
-              code: `-- Note: ANALYZE actually executes the query!
--- Wrap write queries in BEGIN; EXPLAIN ANALYZE ...; ROLLBACK;
+              code: `-- Wrap write queries in BEGIN; ... ROLLBACK; because ANALYZE executes!
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT o.id, u.email, o.total_cents
 FROM orders o
@@ -668,15 +648,11 @@ LIMIT 20;`,
 app_prod = host=10.0.1.25 port=5432 dbname=app_prod
 
 [pgbouncer]
-listen_addr = 0.0.0.0
 listen_port = 6432
 auth_type = scram-sha-256
-
-# Multiplex 2,000+ app sockets onto just 40 Postgres OS backends!
 pool_mode = transaction
 max_client_conn = 2500
-default_pool_size = 40
-max_prepared_statements = 200   # Supported natively in PgBouncer 1.21+!`,
+default_pool_size = 40          # 2,500 sockets -> 40 backends`,
             },
           ]}
         />
@@ -689,24 +665,31 @@ max_prepared_statements = 200   # Supported natively in PgBouncer 1.21+!`,
         id="replication-and-production"
         number="07"
         title="Streaming Replication, High Availability & Production Playbook"
-        subtitle="Scale reads horizontally, achieve zero-data-loss failover across availability zones, and diagnose any live Postgres bottleneck in seconds."
+        subtitle="Stream WAL to read replicas, guarantee zero-loss failover, and diagnose live bottlenecks in seconds."
         difficulty="Advanced"
         readTime="5 min"
       >
-        <p>
-          Remember the Write-Ahead Log from Chapter 04? Because WAL captures every single physical
-          byte change on your Primary database, PostgreSQL gets{' '}
-          <strong>Streaming Replication</strong> almost for free: a{' '}
-          <code className="rounded bg-zinc-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs">
-            walsender
-          </code>{' '}
-          process on the Primary streams WAL records over TCP in real time to{' '}
-          <code className="rounded bg-zinc-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs">
-            walreceiver
-          </code>{' '}
-          processes on Standby replicas, which continuously replay them while serving live
-          read-only traffic!
-        </p>
+        <KeyPoints
+          title="High availability & production essentials"
+          points={[
+            {
+              lead: 'Real-time WAL streaming.',
+              text: 'Primary walsender streams WAL bytes over TCP to standby walreceiver replicas continuously.',
+            },
+            {
+              lead: 'Sync vs async.',
+              text: 'Async replicas add zero write latency; sync standbys guarantee zero data loss (RPO = 0).',
+            },
+            {
+              lead: 'Point-in-time recovery.',
+              text: 'Continuous WAL archiving to object storage lets you rewind right before an accidental DROP.',
+            },
+            {
+              lead: 'Know diagnostic catalogs.',
+              text: 'Bookmark pg_stat_statements, pg_blocking_pids, and pg_stat_user_indexes for rapid incident triage.',
+            },
+          ]}
+        />
 
         {/* Clean Replication Topology Visual */}
         <div className="my-6 rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-5 shadow-xs">
@@ -759,7 +742,7 @@ max_prepared_statements = 200   # Supported natively in PgBouncer 1.21+!`,
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400">
-                  Offloads heavy dashboards & reports without adding write latency to Primary.
+                  Offloads heavy dashboards &amp; reports without adding write latency to Primary.
                 </p>
               </div>
             </div>
@@ -774,97 +757,12 @@ max_prepared_statements = 200   # Supported natively in PgBouncer 1.21+!`,
                 </span>
               </div>
               <p className="text-[11.5px] text-slate-600 dark:text-slate-300">
-                Base backups + archived WAL segments let you rewind the entire database to the exact
-                second before an accidental <code className="font-mono">DROP TABLE</code>!
+                Base backups + archived WAL segments rewind the database to the exact second before
+                an accidental <code className="font-mono">DROP TABLE</code>.
               </p>
             </div>
           </div>
         </div>
-
-        <DeepDive title="Streaming Sync vs Async Replication: Trading Latency for RPO = 0">
-          <p>
-            PostgreSQL lets you pick the exact durability vs latency point per cluster — or even{' '}
-            <em>per individual transaction</em> — using{' '}
-            <code className="font-mono text-xs">synchronous_commit</code> and{' '}
-            <code className="font-mono text-xs">synchronous_standby_names</code>:
-          </p>
-          <ul className="list-disc pl-5 space-y-1.5">
-            <li>
-              <strong>Asynchronous (Default):</strong> Primary acknowledges{' '}
-              <code className="font-mono text-xs">COMMIT</code> as soon as its local WAL hits disk
-              (~0.7 ms). Zero cross-AZ latency penalty, but a few milliseconds of latest commits
-              could be lost if the Primary catches fire before streaming them.
-            </li>
-            <li>
-              <strong>Synchronous (<code className="font-mono text-xs">synchronous_commit = on</code>):</strong>{' '}
-              Primary waits until at least one standby confirms it has flushed the WAL record to
-              disk. Adds ~1–2 ms cross-AZ RTT, guaranteeing <strong>zero data loss (RPO = 0)</strong>{' '}
-              on failover!
-            </li>
-            <li>
-              <strong><code className="font-mono text-xs">remote_apply</code>:</strong> Waits until
-              the standby has not only written the WAL, but also <em>replayed</em> it so immediate
-              read-after-write queries on the replica never see stale data.
-            </li>
-            <li>
-              <strong>Logical Replication (<code className="font-mono text-xs">CREATE PUBLICATION / SUBSCRIPTION</code>):</strong>{' '}
-              Instead of copying raw disk blocks, decodes WAL into row-level INSERT/UPDATE/DELETE
-              streams — enabling zero-downtime major Postgres version upgrades (e.g., PG 15 → PG 17)
-              and CDC pipelines!
-            </li>
-          </ul>
-        </DeepDive>
-
-        <p>
-          Bookmark these three production diagnostic queries — every senior Postgres engineer reaches
-          for them first during an incident:
-        </p>
-
-        <CodeBlock
-          tabs={[
-            {
-              label: 'Slowest Queries (pg_stat_statements)',
-              language: 'sql',
-              code: `-- Find the queries burning the most total database time right now:
-SELECT calls,
-       round(total_exec_time::numeric, 1) AS total_ms,
-       round(mean_exec_time::numeric, 2)  AS avg_ms,
-       rows,
-       left(query, 90) AS sql_preview
-FROM pg_stat_statements
-ORDER BY total_exec_time DESC
-LIMIT 10;`,
-            },
-            {
-              label: 'Find Blocking Locks',
-              language: 'sql',
-              code: `-- See exactly which PID is blocking waiting queries:
-SELECT blocked.pid AS blocked_pid,
-       blocking.pid AS blocking_pid,
-       now() - blocking.query_start AS blocking_duration,
-       blocking.state AS blocker_state,
-       left(blocking.query, 70) AS blocker_query,
-       left(blocked.query, 70)  AS blocked_query
-FROM pg_stat_activity blocked
-JOIN pg_stat_activity blocking
-  ON blocking.pid = ANY(pg_blocking_pids(blocked.pid));`,
-            },
-            {
-              label: 'Unused Indexes Waste',
-              language: 'sql',
-              code: `-- Spot large indexes that have NEVER been scanned (pure write overhead!):
-SELECT schemaname || '.' || relname AS table_name,
-       indexrelname AS index_name,
-       pg_size_pretty(pg_relation_size(indexrelid)) AS index_size,
-       idx_scan
-FROM pg_stat_user_indexes
-WHERE idx_scan = 0
-  AND indexrelname NOT LIKE '%_pkey'
-ORDER BY pg_relation_size(indexrelid) DESC
-LIMIT 10;`,
-            },
-          ]}
-        />
 
         <ConceptGrid
           cols={3}
@@ -873,33 +771,91 @@ LIMIT 10;`,
               title: 'Pool Connections',
               badge: 'PgBouncer',
               description:
-                'Keep Postgres backends near 2×–4× CPU cores via PgBouncer Transaction Pooling instead of opening 1,000 direct app sockets.',
+                'Keep Postgres backends near 2×–4× CPU cores instead of thousands of direct sockets.',
             },
             {
-              title: 'Set Guardrail Timeouts',
+              title: 'Guardrail Timeouts',
               badge: 'Safety Nets',
               description:
-                'Always configure statement_timeout, lock_timeout (in migrations), and idle_in_transaction_session_timeout.',
+                'Always set statement_timeout, migration lock_timeout, and idle_in_transaction_session_timeout to stop runaway locks.',
             },
             {
-              title: 'Test PITR Restores',
+              title: 'Rehearse PITR Restores',
               badge: 'Backups',
               description:
-                'Combine automated base backups with continuous WAL archiving (pgBackRest / WAL-G) and rehearse restores regularly.',
+                'Pair base backups with continuous WAL archiving and regularly test full restores.',
             },
           ]}
         />
 
+        <CodeBlock
+          tabs={[
+            {
+              label: 'Slowest Queries',
+              language: 'sql',
+              code: `SELECT calls, round(total_exec_time::numeric, 1) AS total_ms,
+       round(mean_exec_time::numeric, 2) AS avg_ms, left(query, 80) AS sql
+FROM pg_stat_statements
+ORDER BY total_exec_time DESC
+LIMIT 10;`,
+            },
+            {
+              label: 'Blocking Locks',
+              language: 'sql',
+              code: `SELECT blocked.pid AS blocked_pid, blocking.pid AS blocking_pid,
+       now() - blocking.query_start AS duration,
+       left(blocking.query, 70) AS blocker_sql
+FROM pg_stat_activity blocked
+JOIN pg_stat_activity blocking
+  ON blocking.pid = ANY(pg_blocking_pids(blocked.pid));`,
+            },
+            {
+              label: 'Unused Indexes',
+              language: 'sql',
+              code: `SELECT relname AS table_name, indexrelname AS index_name,
+       pg_size_pretty(pg_relation_size(indexrelid)) AS size
+FROM pg_stat_user_indexes
+WHERE idx_scan = 0 AND indexrelname NOT LIKE '%_pkey'
+ORDER BY pg_relation_size(indexrelid) DESC
+LIMIT 10;`,
+            },
+          ]}
+        />
+
+        <DeepDive title="Sync vs Async & Logical Replication Modes">
+          <ul className="list-disc pl-5 space-y-2">
+            <li>
+              <strong>Asynchronous (Default):</strong> Primary commits after local WAL fsync (~0.7
+              ms) with zero cross-AZ latency, risking milliseconds of lag on crash.
+            </li>
+            <li>
+              <strong>Synchronous (<code className="font-mono text-xs">synchronous_commit = on</code>):</strong>{' '}
+              Primary waits for a standby WAL flush (~1–2 ms RTT), guaranteeing zero data loss (RPO
+              = 0).
+            </li>
+            <li>
+              <strong>Immediate reads (<code className="font-mono text-xs">remote_apply</code>):</strong>{' '}
+              Waits until the standby replays WAL so read-after-write replica queries never see
+              stale data.
+            </li>
+            <li>
+              <strong>Logical replication (<code className="font-mono text-xs">PUBLICATION / SUBSCRIPTION</code>):</strong>{' '}
+              Streams row-level changes for zero-downtime major upgrades (PG 15 → PG 17) and CDC
+              pipelines.
+            </li>
+          </ul>
+        </DeepDive>
+
         <QuickCheck
-          question="Your microservices scale up to 1,200 open connections directly against PostgreSQL. Even though 95% of connections are idle, RAM usage spikes by ~11 GB and query p99 latency degrades. What is the single best architectural fix?"
+          question="Your microservices open 1,200 mostly-idle connections directly to PostgreSQL, spiking RAM by ~11 GB and hurting p99 latency. What is the single best fix?"
           options={[
-            "Increase max_connections to 5,000 in postgresql.conf.",
-            "Disable AUTOVACUUM so background workers stop using RAM.",
-            "Deploy PgBouncer in Transaction Pooling mode to multiplex the 1,200 app sockets onto ~40 warm Postgres backend processes.",
-            "Switch all transactions to SERIALIZABLE isolation level.",
+            'Increase max_connections to 5,000 in postgresql.conf.',
+            'Disable AUTOVACUUM so background workers stop using RAM.',
+            'Deploy PgBouncer in Transaction Pooling mode to multiplex 1,200 app sockets onto ~40 warm Postgres backends.',
+            'Switch all transactions to SERIALIZABLE isolation level.',
           ]}
           correctIndex={2}
-          explanation="PostgreSQL forks a full OS process per direct connection (~9–10 MB RAM + snapshot synchronization overhead). Raising max_connections makes thrashing worse; PgBouncer Transaction Pooling lets 1,200+ app sockets share ~40 fast Postgres backends effortlessly."
+          explanation="PostgreSQL forks a full OS process per direct connection (~9–10 MB RAM plus snapshot overhead). PgBouncer Transaction Pooling lets 1,200+ app sockets share ~40 fast Postgres backends effortlessly."
         />
       </ChapterSection>
     </SiteLayout>

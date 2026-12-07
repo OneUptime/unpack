@@ -176,10 +176,10 @@
 }
 
 /* Editorial breakout layout:
-   Serene centered reading column (44rem) for prose;
+   Serene centered reading column (46rem) for big scannable points;
    Expansive full stage (64rem) for every interactive visualization! */
 .chapter-prose > :not([data-interactive-lab='true']) {
-  max-width: 44rem;
+  max-width: 46rem;
   margin-left: auto;
   margin-right: auto;
 }

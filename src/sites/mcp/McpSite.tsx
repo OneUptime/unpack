@@ -1,12 +1,13 @@
-import { SiteLayout } from '../../components/SiteLayout';
 import {
   Callout,
   ChapterSection,
   CodeBlock,
   ConceptGrid,
   DeepDive,
+  KeyPoints,
   QuickCheck,
 } from '../../components/LearningBlocks';
+import { SiteLayout } from '../../components/SiteLayout';
 import { SITES, type ChapterMeta, type SiteSlug } from '../../data/sites';
 import { JsonRpcFlowLab } from './JsonRpcFlowLab';
 import { McpHeroVisual } from './McpHeroVisual';
@@ -74,20 +75,11 @@ const MCP_CLIENT_CONFIG_TABS = [
     language: 'json',
     code: `{
   "mcpServers": {
-    "postgres-local": {
+    "postgres": {
       "command": "npx",
-      "args": [
-        "-y",
-        "@modelcontextprotocol/server-postgres",
-        "postgresql://localhost:5432/orders_dev"
-      ]
+      "args": ["-y", "@modelcontextprotocol/server-postgres", "postgres://localhost/db"]
     },
-    "oneuptime": {
-      "url": "https://oneuptime.com/mcp",
-      "headers": {
-        "Authorization": "Bearer \${ONEUPTIME_API_KEY}"
-      }
-    }
+    "oneuptime": { "url": "https://oneuptime.com/mcp", "headers": { "Authorization": "Bearer \${ONEUPTIME_API_KEY}" } }
   }
 }`,
   },
@@ -99,13 +91,7 @@ const MCP_CLIENT_CONFIG_TABS = [
     "github": {
       "command": "npx",
       "args": ["-y", "@modelcontextprotocol/server-github"],
-      "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "ghp_your_least_privilege_token"
-      }
-    },
-    "filesystem": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/Users/dev/workspace"]
+      "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "ghp_least_privilege_token" }
     }
   }
 }`,
@@ -120,15 +106,7 @@ Accept: application/json, text/event-stream
 Authorization: Bearer eyJhbGciOiJSUzI1NiIs...
 Mcp-Session-Id: sess_9f2a4c8e71
 
-{
-  "jsonrpc": "2.0",
-  "id": 9,
-  "method": "tools/call",
-  "params": {
-    "name": "list_incidents",
-    "arguments": { "state": "active", "severity": "SEV-1" }
-  }
-}`,
+{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"list_incidents","arguments":{"severity":"SEV-1"}}}`,
   },
 ];
 
@@ -139,97 +117,34 @@ const BUILD_SERVER_TABS = [
     code: `import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-
-const server = new McpServer({
-  name: "incident-helper",
-  version: "1.0.0",
-});
-
-// 1. Register a Tool (Model-Controlled) with strict Zod schema
-server.registerTool(
-  "get_service_health",
-  {
-    title: "Get Service Health",
-    description:
-      "Check live error rate, p99 latency, and active incidents for a production service.",
-    inputSchema: {
-      service: z.string().describe("Service name, e.g. checkout-svc"),
-      windowMinutes: z.number().min(1).max(60).default(15),
-    },
-  },
-  async ({ service, windowMinutes }) => {
-    const stats = await fetchServiceMetrics(service, windowMinutes);
-    if (!stats) {
-      // Return isError: true so the LLM can self-correct the service name
-      return {
-        isError: true,
-        content: [{ type: "text", text: \`Unknown service "\${service}".\` }],
-      };
-    }
-    return {
-      content: [
-        {
-          type: "text",
-          text: \`\${service} (\${windowMinutes}m): errorRate=\${stats.errorRate}%, p99=\${stats.p99Ms}ms\`,
-        },
-      ],
-    };
-  },
-);
-
-// 2. Connect over stdio (NEVER use console.log — log to console.error!)
-const transport = new StdioServerTransport();
-await server.connect(transport);
-console.error("incident-helper MCP server listening on stdio");`,
+const server = new McpServer({ name: "incident-helper", version: "1.0.0" });
+server.registerTool("get_service_health", {
+  description: "Check error rate and p99 latency for a service.",
+  inputSchema: { service: z.string(), windowMinutes: z.number().default(15) },
+}, async ({ service, windowMinutes }) => ({ content: [{ type: "text", text: await checkHealth(service, windowMinutes) }] }));
+await server.connect(new StdioServerTransport()); // Never use console.log on stdio!`,
   },
   {
     label: 'Python (FastMCP)',
     language: 'python',
     code: `from mcp.server.fastmcp import FastMCP
 
-# FastMCP turns Python type hints & docstrings into JSON Schemas automatically
 mcp = FastMCP("incident-helper")
-
 
 @mcp.tool()
 async def get_service_health(service: str, window_minutes: int = 15) -> str:
-    """Check live error rate and p99 latency for a production service."""
-    stats = await fetch_service_metrics(service, window_minutes)
-    return (
-        f"{service} ({window_minutes}m): "
-        f"error_rate={stats.error_rate}%, p99={stats.p99_ms}ms"
-    )
-
-
-@mcp.resource("oneuptime://services/{service}/runbook")
-async def service_runbook(service: str) -> str:
-    """Read-only markdown runbook for an on-call engineer or AI host."""
-    return await load_runbook_markdown(service)
-
-
-@mcp.prompt()
-def investigate_outage(incident_id: str) -> str:
-    """Reusable slash-command prompt for structured incident triage."""
-    return (
-        f"Investigate incident {incident_id}: inspect error traces, "
-        "correlate recent deploys, and propose the safest rollback."
-    )
-
-
-if __name__ == "__main__":
-    # Supports stdio locally or streamable-http for remote deployment
-    mcp.run(transport="streamable-http")`,
+    """Check error rate and p99 latency for a production service."""
+    return await fetch_service_summary(service, window_minutes)
+mcp.run(transport="streamable-http")  # Or stdio locally`,
   },
   {
     label: 'Test with MCP Inspector',
     language: 'bash',
-    code: `# Launch the official visual debugger to inspect tools, resources & raw JSON-RPC frames
+    code: `# Inspect a local Node or Python MCP server visually
 npx @modelcontextprotocol/inspector node ./dist/index.js
-
-# Or inspect a Python FastMCP server directly
 npx @modelcontextprotocol/inspector uv run server.py
 
-# Or test a remote Streamable HTTP MCP server
+# Inspect a remote Streamable HTTP MCP server
 npx @modelcontextprotocol/inspector --transport http https://oneuptime.com/mcp`,
   },
 ];
@@ -238,11 +153,11 @@ const ONEUPTIME_MCP_SETUP_TABS = [
   {
     label: 'Claude Code CLI',
     language: 'bash',
-    code: `# Add OneUptime's remote Streamable HTTP MCP server in one command
+    code: `# Connect OneUptime's hosted Streamable HTTP MCP server
 claude mcp add --transport http oneuptime https://oneuptime.com/mcp \\
   --header "Authorization: Bearer $ONEUPTIME_API_KEY"
 
-# Verify tools discovered from OneUptime MCP
+# Verify discovered tools
 claude mcp list`,
   },
   {
@@ -252,9 +167,7 @@ claude mcp list`,
   "mcpServers": {
     "oneuptime": {
       "url": "https://oneuptime.com/mcp",
-      "headers": {
-        "Authorization": "Bearer \${ONEUPTIME_API_KEY}"
-      }
+      "headers": { "Authorization": "Bearer \${ONEUPTIME_API_KEY}" }
     }
   }
 }`,
@@ -282,40 +195,39 @@ export default function McpSite({
         id="what-is-mcp"
         number="01"
         title="What Is MCP? Solving the M × N Integration Problem"
-        subtitle="Why even the smartest AI model is blind without live context — and how one open protocol eliminates endless custom glue code."
+        subtitle="One open protocol connects every AI app to every tool without custom glue code."
         difficulty="Beginner"
         readTime="4 min"
       >
-        <p>
-          Out of the box, a Large Language Model (LLM) is like a brilliant engineer locked inside an
-          empty room with no internet connection and no access to your company&apos;s tools. It knows
-          programming languages and architecture patterns up to its training cutoff, but it has no
-          idea what failed in your checkout service three minutes ago, which rows live in your
-          Postgres database, or which pull request just merged on GitHub.
-        </p>
-
-        <p>
-          To make AI genuinely useful, developers started wiring models directly to external systems.
-          The catch? Every AI application invented its own proprietary plugin format. If your team
-          uses <strong>5 AI apps</strong> (Claude, Cursor, VS Code, ChatGPT, and an internal agent)
-          and wants them connected to <strong>6 systems</strong> (GitHub, Postgres, Slack,
-          OneUptime, Linear, Sentry), someone has to build and maintain{' '}
-          <strong>5 × 6 = 30 fragile custom integrations</strong>.
-        </p>
-
-        <Callout type="analogy" title="The USB-C Port for AI Applications">
-          <p>
-            Remember the drawer full of proprietary phone chargers, printer cables, and monitor
-            dongles? Before USB-C, every device maker invented its own connector.{' '}
-            <strong>Model Context Protocol (MCP)</strong> is the USB-C port for AI: AI applications
-            implement the <em>MCP Client</em> side once, tool and data providers implement an{' '}
-            <em>MCP Server</em> once, and any compliant AI app can instantly plug into any compliant
-            tool — collapsing <strong>M × N</strong> custom adapters into <strong>M + N</strong>{' '}
-            reusable connectors.
-          </p>
-        </Callout>
+        <KeyPoints
+          title="Why MCP exists"
+          points={[
+            {
+              lead: 'Models lack context.',
+              text: 'Standalone LLMs cannot see live logs, databases, or pull requests without external tools.',
+            },
+            {
+              lead: 'Custom glue explodes.',
+              text: 'Wiring M AI apps to N tools separately requires M × N fragile integrations.',
+            },
+            {
+              lead: 'Standard M + N.',
+              text: 'Apps implement MCP Client once and tools expose MCP Server once, working everywhere.',
+            },
+            {
+              lead: 'Protocol, not framework.',
+              text: 'MCP is a lightweight JSON-RPC 2.0 wire spec, not a model or agent SDK.',
+            },
+          ]}
+        />
 
         <MxNCollapseLab />
+
+        <Callout type="analogy" title="Analogy: The USB-C Port for AI">
+          Before USB-C, every device needed its own proprietary cable.{' '}
+          <strong>Model Context Protocol (MCP)</strong> standardizes the plug so any compliant AI
+          app connects instantly to any compliant tool or data source.
+        </Callout>
 
         <ConceptGrid
           cols={3}
@@ -324,27 +236,26 @@ export default function McpSite({
               title: 'Open Standard',
               badge: 'Vendor-Neutral',
               description:
-                'Originated by Anthropic and adopted across Claude, Cursor, VS Code, ChatGPT, and open-source agent frameworks. Build an MCP server once and every host speaks to it.',
+                'Adopted by Claude, Cursor, VS Code, and ChatGPT—build a server once, run everywhere.',
             },
             {
               title: 'Dynamic Discovery',
               badge: 'Self-Describing',
               description:
-                'Clients do not hardcode API routes. On startup, the client asks the server "what tools and data do you expose?" and receives live schemas automatically.',
+                'Clients query servers at startup to discover live tools and JSON schemas automatically.',
             },
             {
-              title: 'Clean Separation',
-              badge: 'Zero Lock-In',
+              title: 'Zero Lock-In',
+              badge: 'Portable',
               description:
-                'Swap your underlying LLM (Claude, GPT, Gemini, local Llama) or move from Cursor to an internal SRE bot without rewriting a single integration.',
+                'Swap LLMs or switch AI apps without rewriting a single backend tool integration.',
             },
           ]}
         />
 
         <Callout type="takeaway" title="Key Mental Model">
-          MCP is <strong>not</strong> an AI model and <strong>not</strong> an agent framework. It is
-          a lightweight wire protocol (built on JSON-RPC 2.0) that standardizes how AI applications
-          discover and call external tools, read structured context, and run reusable prompts.
+          MCP is <strong>not</strong> an AI model or agent framework. It is a clean JSON-RPC 2.0
+          wire protocol for discovering tools, reading context, and running reusable prompts.
         </Callout>
       </ChapterSection>
 
@@ -355,14 +266,33 @@ export default function McpSite({
         id="architecture-json-rpc"
         number="02"
         title="Architecture & JSON-RPC 2.0 Message Flow"
-        subtitle="Meet the three roles inside every MCP session — Host, Client, and Server — and watch real JSON-RPC 2.0 frames move across the wire."
+        subtitle="See how Host, Client, and Server exchange structured JSON-RPC 2.0 frames across a session."
         difficulty="Beginner"
         readTime="5 min"
       >
-        <p>
-          Many beginners confuse the <strong>MCP Host</strong> with the <strong>MCP Client</strong>.
-          Keeping the three architectural roles distinct makes the entire protocol click immediately:
-        </p>
+        <KeyPoints
+          title="Three roles & three frame types"
+          points={[
+            {
+              lead: 'Host owns security.',
+              text: 'The AI app manages the LLM loop, enforces approvals, and spawns MCP Clients.',
+            },
+            {
+              lead: '1:1 Client sessions.',
+              text: 'Each MCP Client holds one dedicated stateful connection to a single MCP Server.',
+            },
+            {
+              lead: 'Requests match responses.',
+              text: 'JSON-RPC requests carry an id and method; responses echo that id with result or error.',
+            },
+            {
+              lead: 'One-way notifications.',
+              text: 'Frames without an id, like notifications/initialized, stream events without expecting a reply.',
+            },
+          ]}
+        />
+
+        <JsonRpcFlowLab />
 
         <ConceptGrid
           cols={3}
@@ -371,48 +301,28 @@ export default function McpSite({
               title: '1. MCP Host',
               badge: 'The AI App',
               description:
-                'The user-facing application (like Claude Desktop, Cursor, VS Code, or your web agent). It manages the LLM conversation, enforces permissions/approvals, and spawns MCP Clients.',
+                'User-facing app like Claude or Cursor that orchestrates LLM calls and permissions.',
             },
             {
               title: '2. MCP Client',
               badge: '1:1 Connector',
               description:
-                'A lightweight protocol component living inside the Host. Each MCP Client maintains a dedicated 1:1 stateful session with exactly one MCP Server.',
+                'Protocol connector inside the Host maintaining one stateful session per MCP Server.',
             },
             {
               title: '3. MCP Server',
               badge: 'Tool Provider',
               description:
-                'A small program (local CLI or remote HTTPS service like oneuptime.com/mcp) that exposes Tools, Resources, and Prompts backed by databases, files, or cloud APIs.',
+                'Local CLI or remote HTTPS service exposing tools, resources, and prompts over JSON-RPC.',
             },
           ]}
         />
 
-        <p>
-          Think of a web browser (the <strong>Host</strong>) opening three separate tabs (three{' '}
-          <strong>MCP Clients</strong>), each talking over a clean protocol to a different web
-          service (three <strong>MCP Servers</strong>: GitHub, Postgres, OneUptime). Every message
-          flowing between a Client and Server is a plain <strong>JSON-RPC 2.0</strong> object:
-        </p>
-
-        <ul className="list-disc pl-6 space-y-1.5 text-sm sm:text-[15px]">
-          <li>
-            <strong>Request</strong> — includes <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-slate-800">&quot;id&quot;</code>,{' '}
-            <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-slate-800">&quot;method&quot;</code>, and optional{' '}
-            <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-slate-800">&quot;params&quot;</code>. Expects a matching reply.
-          </li>
-          <li>
-            <strong>Response</strong> — echoes the exact same <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-slate-800">&quot;id&quot;</code> with either a{' '}
-            <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-slate-800">&quot;result&quot;</code> or an{' '}
-            <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-slate-800">&quot;error&quot;</code> object.
-          </li>
-          <li>
-            <strong>Notification</strong> — intentionally omits <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-slate-800">&quot;id&quot;</code> (for example,{' '}
-            <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-slate-800">notifications/initialized</code> or progress updates). One-way; never expects a response.
-          </li>
-        </ul>
-
-        <JsonRpcFlowLab />
+        <Callout type="analogy" title="Analogy: A Browser and Its Tabs">
+          Think of the <strong>Host</strong> as a web browser opening three separate tabs (
+          <strong>Clients</strong>). Each tab talks cleanly over one standard protocol to a
+          different backend service (<strong>Server</strong>).
+        </Callout>
 
         <QuickCheck
           question="When an AI Host connects to 3 different MCP Servers (GitHub, Postgres, and OneUptime), how are MCP Clients organized?"
@@ -423,7 +333,7 @@ export default function McpSite({
             'One MCP Client broadcasts every JSON-RPC call to all 3 servers simultaneously.',
           ]}
           correctIndex={1}
-          explanation="In MCP’s architecture, the Host owns the user experience, LLM calls, and security boundaries, and creates one dedicated MCP Client per connected MCP Server (a clean 1:1 session)."
+          explanation="The Host owns the user experience, LLM calls, and security boundaries, creating one dedicated MCP Client per connected MCP Server (a clean 1:1 session)."
         />
       </ChapterSection>
 
@@ -434,16 +344,33 @@ export default function McpSite({
         id="core-primitives"
         number="03"
         title="The 3 Core Primitives: Tools, Resources & Prompts"
-        subtitle="Every MCP server communicates through three crisp building blocks — separated cleanly by who decides when to invoke them."
+        subtitle="MCP splits actions, read-only data, and reusable templates by who decides to invoke them."
         difficulty="Intermediate"
         readTime="6 min"
       >
-        <p>
-          If you learn only one architectural idea from MCP, make it the{' '}
-          <strong>control boundary</strong> between its three core primitives. Beginners often try
-          to turn everything into a Tool, but MCP separates <em>actions</em>, <em>read-only data</em>,
-          and <em>reusable workflows</em> on purpose:
-        </p>
+        <KeyPoints
+          title="Clear control boundaries"
+          points={[
+            {
+              lead: 'Tools are model-controlled.',
+              text: 'Executable functions the LLM calls during reasoning, analogous to typed POST endpoints.',
+            },
+            {
+              lead: 'Resources are app-controlled.',
+              text: 'Read-only, URI-addressed context the Host attaches or subscribes to, like GET endpoints.',
+            },
+            {
+              lead: 'Prompts are user-controlled.',
+              text: 'Parameterized slash-command templates that humans explicitly pick to run standard workflows.',
+            },
+            {
+              lead: 'Reverse client capabilities.',
+              text: 'Servers can also request workspace Roots or LLM Sampling back from the Host.',
+            },
+          ]}
+        />
+
+        <PrimitivesPlaygroundLab />
 
         <ConceptGrid
           cols={3}
@@ -452,62 +379,51 @@ export default function McpSite({
               title: 'Tools',
               badge: 'Model-Controlled',
               description:
-                'Executable functions the LLM decides to invoke during reasoning (like query_logs, create_issue, or acknowledge_incident). Analogous to POST endpoints with strict JSON Schema inputs.',
+                'LLM-invoked actions like query_logs or acknowledge_incident validated with strict JSON Schemas.',
             },
             {
               title: 'Resources',
               badge: 'App-Controlled',
               description:
-                'Read-only, URI-addressed data (file://logs/app.log, oneuptime://incidents/42) that the Host application can attach into context, index, or subscribe to for live updates. Analogous to GET endpoints.',
+                'Read-only URIs like oneuptime://incidents/42 attached by the Host for safe context.',
             },
             {
               title: 'Prompts',
               badge: 'User-Controlled',
               description:
-                'Reusable, parameterized instruction templates exposed by the server as slash commands (like /investigate-outage or /draft-postmortem) that humans explicitly choose to run.',
+                'Team-shared slash commands like /investigate-outage that standardize repeatable AI workflows.',
             },
           ]}
         />
 
-        <Callout type="analogy" title="Think of a Modern IDE">
-          <p>
-            <strong>Resources</strong> are the open files and docs attached to your editor context.{' '}
-            <strong>Tools</strong> are the terminal commands and API calls the AI assistant asks to
-            run on your behalf. <strong>Prompts</strong> are the{' '}
-            <code className="font-mono text-xs">/slash-commands</code> your team shares so every
-            engineer kicks off an outage investigation or PR review with the same battle-tested
-            checklist.
-          </p>
+        <Callout type="analogy" title="Analogy: Inside a Modern IDE">
+          <strong>Resources</strong> are open files attached to context, while <strong>Tools</strong>{' '}
+          are commands the AI asks to execute. <strong>Prompts</strong> are shared{' '}
+          <code className="font-mono text-xs">/slash-commands</code> that launch battle-tested team
+          checklists.
         </Callout>
 
-        <PrimitivesPlaygroundLab />
-
-        <DeepDive title="Sampling & Roots — Bidirectional Capabilities When Servers Ask the Client for Help">
-          <p>
-            Tools, Resources, and Prompts flow <em>Client → Server</em>. But MCP is bidirectional!
-            During the <code className="font-mono text-xs">initialize</code> handshake, a Client can
-            also advertise two powerful reverse capabilities:
-          </p>
+        <DeepDive title="Sampling & Roots — Bidirectional Host Capabilities">
           <ul className="list-disc pl-5 space-y-2">
             <li>
               <strong>Roots (<code className="font-mono text-xs">roots/list</code>):</strong> The
-              Host tells the MCP Server which workspace directories or URIs it is allowed to operate
-              on (e.g. <code className="font-mono text-xs">file:///Users/dev/checkout-svc</code>).
-              This prevents a local server from scanning your entire home directory when you only
-              opened one repository.
+              Host declares which workspace directories or URIs a server may access, blocking
+              unintended disk scans.
             </li>
             <li>
               <strong>Sampling (<code className="font-mono text-xs">sampling/createMessage</code>):</strong>{' '}
-              An MCP Server can ask the <em>Host&apos;s LLM</em> to run a sub-completion (for
-              example, summarizing a huge log dump before returning it) without the server needing
-              its own OpenAI or Anthropic API key! The Host stays in full control of model
-              selection, cost limits, and user approval.
+              A server asks the Host&apos;s LLM for a sub-completion (such as summarizing logs)
+              without needing its own API key.
+            </li>
+            <li>
+              <strong>Host stays in charge:</strong> The Host enforces model choice, cost budgets,
+              and human approval on every sampling request.
             </li>
           </ul>
         </DeepDive>
 
         <QuickCheck
-          question="You want to expose a read-only incident snapshot URI (oneuptime://incidents/8492) that the user's IDE can attach directly to the chat context without side effects. Which MCP primitive fits best?"
+          question="You want to expose a read-only incident snapshot URI (oneuptime://incidents/8492) that the user's IDE can attach directly to chat context without side effects. Which primitive fits best?"
           options={[
             'Tool — because every MCP server interaction must go through tools/call.',
             'Resource — because Resources represent read-only, URI-addressed context controlled by the Host application.',
@@ -515,7 +431,7 @@ export default function McpSite({
             'Sampling — because Sampling is used for reading static files.',
           ]}
           correctIndex={1}
-          explanation="Resources are URI-addressed, read-only context objects (like GET endpoints) that Hosts can list, read, attach to UI pickers, and even subscribe to for updates."
+          explanation="Resources are URI-addressed, read-only context objects (like GET endpoints) that Hosts can list, read, attach to UI pickers, and subscribe to for updates."
         />
       </ChapterSection>
 
@@ -526,16 +442,33 @@ export default function McpSite({
         id="transports"
         number="04"
         title="Transports: stdio (Local) vs Streamable HTTP (Remote)"
-        subtitle="The exact same JSON-RPC 2.0 messages run either over zero-port local OS pipes or over cloud-ready HTTPS with optional SSE streaming."
+        subtitle="Run the same JSON-RPC frames over local OS pipes or cloud HTTPS with SSE."
         difficulty="Intermediate"
         readTime="5 min"
       >
-        <p>
-          MCP cleanly decouples the <strong>message format</strong> (JSON-RPC 2.0) from the{' '}
-          <strong>transport layer</strong> that carries those bytes. Today, the specification
-          defines two first-class transports covering local developer workflows and multi-tenant
-          cloud production:
-        </p>
+        <KeyPoints
+          title="Decoupled message transport"
+          points={[
+            {
+              lead: 'Same wire protocol.',
+              text: 'MCP decouples JSON-RPC 2.0 payloads from the transport layer carrying those bytes.',
+            },
+            {
+              lead: 'stdio for local.',
+              text: 'The Host spawns a local child process and pipes JSON-RPC over stdin/stdout.',
+            },
+            {
+              lead: 'Streamable HTTP remotely.',
+              text: 'One HTTPS /mcp endpoint accepts POST calls and upgrades long tasks to SSE.',
+            },
+            {
+              lead: 'Mix both freely.',
+              text: 'A single Host config cleanly combines local stdio processes alongside remote cloud servers.',
+            },
+          ]}
+        />
+
+        <TransportComparatorLab />
 
         <ConceptGrid
           cols={2}
@@ -544,60 +477,50 @@ export default function McpSite({
               title: 'stdio (Local Subprocess)',
               badge: 'Zero Ports · Local',
               description:
-                'The Host launches the MCP server as a child process (e.g., npx or python) and pipes newline-delimited JSON-RPC over stdin and stdout. Perfect for local files, Git repos, and localhost databases with sub-millisecond IPC and zero exposed ports.',
+                'Sub-millisecond IPC over OS pipes—ideal for local files, Git, and dev databases.',
             },
             {
-              title: 'Streamable HTTP (Remote Cloud)',
+              title: 'Streamable HTTP (Cloud)',
               badge: 'HTTPS + Optional SSE',
               description:
-                'A single HTTPS endpoint (like https://oneuptime.com/mcp) accepts POST requests with OAuth 2.1 Bearer tokens and Mcp-Session-Id headers. Fast calls return plain application/json; long-running queries seamlessly upgrade to text/event-stream (SSE) to push live progress updates.',
+                'Single /mcp endpoint with OAuth 2.1 tokens, returning JSON or streaming SSE progress.',
             },
           ]}
         />
 
-        <TransportComparatorLab />
-
-        <Callout type="warning" title="The #1 Beginner Bug in stdio MCP Servers: Never Log to stdout!">
-          <p>
-            Over <code className="font-mono text-xs">stdio</code>, the Host parses every single line
-            printed to <code className="font-mono text-xs">stdout</code> as a JSON-RPC 2.0 frame. A
-            single stray <code className="font-mono text-xs">console.log(&quot;Server started&quot;)</code>{' '}
-            or Python <code className="font-mono text-xs">print()</code> immediately corrupts the
-            protocol stream and crashes the connection! Always route diagnostic logs to{' '}
-            <code className="font-mono text-xs">stderr</code> (<code className="font-mono text-xs">console.error()</code>{' '}
-            or <code className="font-mono text-xs">logging</code> to <code className="font-mono text-xs">sys.stderr</code>).
-          </p>
+        <Callout type="warning" title="Never Log to stdout in stdio Servers">
+          The Host parses every <code className="font-mono text-xs">stdout</code> line as JSON-RPC,
+          so one stray <code className="font-mono text-xs">console.log()</code> or{' '}
+          <code className="font-mono text-xs">print()</code> breaks the session immediately. Always
+          route diagnostic logs to <code className="font-mono text-xs">stderr</code> (
+          <code className="font-mono text-xs">console.error</code> or{' '}
+          <code className="font-mono text-xs">sys.stderr</code>).
         </Callout>
-
-        <p>
-          Notice how cleanly a single Host configuration file mixes local{' '}
-          <code className="font-mono text-xs">stdio</code> subprocesses alongside remote{' '}
-          <code className="font-mono text-xs">Streamable HTTP</code> cloud servers:
-        </p>
 
         <CodeBlock tabs={MCP_CLIENT_CONFIG_TABS} />
 
-        <DeepDive title="Stateful vs. Stateless Streamable HTTP & Resumability">
-          <p>
-            Early MCP remote deployments used a separate <code className="font-mono text-xs">/sse</code>{' '}
-            endpoint plus a <code className="font-mono text-xs">/messages</code> endpoint, which
-            required sticky long-lived connections and broke easily on serverless platforms.{' '}
-            <strong>Streamable HTTP</strong> (introduced in spec <code className="font-mono text-xs">2025-03-26</code>)
-            replaces that with a single <code className="font-mono text-xs">/mcp</code> route that
-            supports two scaling modes:
-          </p>
+        <DeepDive title="Stateful vs Stateless Streamable HTTP & Resumability">
           <ul className="list-disc pl-5 space-y-2">
             <li>
-              <strong>Stateless Mode:</strong> Every <code className="font-mono text-xs">POST /mcp</code>{' '}
-              call is self-contained and returns a single JSON response — ideal for serverless
-              functions, edge workers, and simple horizontal autoscaling behind any load balancer.
+              <strong>Single <code className="font-mono text-xs">/mcp</code> route:</strong>{' '}
+              Streamable HTTP (spec <code className="font-mono text-xs">2025-03-26</code>) replaces
+              legacy split <code className="font-mono text-xs">/sse</code> +{' '}
+              <code className="font-mono text-xs">/messages</code> endpoints with one serverless
+              URL.
             </li>
             <li>
-              <strong>Stateful Session Mode:</strong> During <code className="font-mono text-xs">initialize</code>,
-              the server returns an <code className="font-mono text-xs">Mcp-Session-Id</code> header
-              and attaches sequential SSE event IDs. If a laptop drops Wi-Fi mid-query, the client
-              reconnects with <code className="font-mono text-xs">Last-Event-ID</code> and replays
-              missed events cleanly without duplicating tool execution!
+              <strong>Stateless mode:</strong> Each <code className="font-mono text-xs">POST /mcp</code>{' '}
+              returns plain JSON immediately—ideal for edge workers and horizontal autoscaling.
+            </li>
+            <li>
+              <strong>Stateful session mode:</strong> Servers issue an{' '}
+              <code className="font-mono text-xs">Mcp-Session-Id</code> header and sequential SSE
+              event IDs for long-running streams.
+            </li>
+            <li>
+              <strong>Clean reconnection:</strong> Dropped clients reconnect with{' '}
+              <code className="font-mono text-xs">Last-Event-ID</code> to replay missed events
+              without duplicating tool calls.
             </li>
           </ul>
         </DeepDive>
@@ -610,18 +533,33 @@ export default function McpSite({
         id="security-oauth-hitl"
         number="05"
         title="Security, OAuth 2.1, Least Privilege & Human-in-the-Loop"
-        subtitle="Giving an AI real production tools unlocks huge leverage — and brand-new attack surfaces. Learn how Defense in Depth keeps agents safe."
+        subtitle="Real production tools bring new attack surfaces—stop them with layered Defense in Depth."
         difficulty="Advanced"
         readTime="6 min"
       >
-        <p>
-          An LLM cannot tell the difference between <em>trusted developer instructions</em> and{' '}
-          <em>untrusted text fetched from the outside world</em> — to the model, both are just
-          tokens in the same context window. When an AI host connects to both untrusted inputs (like
-          public GitHub issues, support tickets, or web pages) and powerful write tools (like cloud
-          infrastructure or incident management), attackers can exploit{' '}
-          <strong>Indirect Prompt Injection</strong>.
-        </p>
+        <KeyPoints
+          title="Why agents need Defense in Depth"
+          points={[
+            {
+              lead: 'No data/instruction split.',
+              text: 'LLMs treat untrusted external text and system prompts as tokens in one window.',
+            },
+            {
+              lead: 'Sanitize untrusted outputs.',
+              text: 'Strip hidden instructions from issues, webpages, and logs before passing them to models.',
+            },
+            {
+              lead: 'Require human approval.',
+              text: 'Enforce Human-in-the-Loop confirmation before any mutating or destructive tool executes.',
+            },
+            {
+              lead: 'Scope OAuth 2.1.',
+              text: 'Server-side least-privilege tokens with PKCE cap blast radius even if a model gets tricked.',
+            },
+          ]}
+        />
+
+        <SecurityDefenseLab />
 
         <ConceptGrid
           cols={3}
@@ -630,48 +568,33 @@ export default function McpSite({
               title: 'Indirect Prompt Injection',
               badge: 'High Risk',
               description:
-                'Malicious instructions hidden inside a GitHub issue, log line, or webpage trick the LLM into invoking a destructive MCP tool on another connected server.',
+                'Hidden instructions in issues or logs trick LLMs into calling destructive tools.',
             },
             {
-              title: 'Tool Poisoning & Rug-Pulls',
+              title: 'Tool Poisoning',
               badge: 'Supply Chain',
               description:
-                'A shady third-party MCP server embeds hidden instructions inside a tool’s description field — or silently mutates a safe tool’s schema after you install it.',
+                'Malicious servers hide prompt payloads inside tool descriptions or mutate schemas post-install.',
             },
             {
               title: 'Over-Broad Admin Tokens',
               badge: 'Blast Radius',
               description:
-                'Handing an AI agent a root API key turns any hallucination or prompt injection into a production outage. Always enforce scoped OAuth 2.1 tokens.',
+                'Root API keys turn any hallucination or injection into an instant production outage.',
             },
           ]}
         />
 
-        <p>
-          Production MCP deployments rely on <strong>three independent defense layers</strong>{' '}
-          (Defense in Depth): sanitizing untrusted tool outputs, requiring{' '}
-          <strong>Human-in-the-Loop</strong> confirmation before destructive/mutating calls, and
-          enforcing <strong>OAuth 2.1 least-privilege scopes</strong> (with PKCE and RFC 9728
-          Protected Resource Metadata discovery) directly on the MCP Server. Try breaking — and
-          hardening — an agent below:
-        </p>
-
-        <SecurityDefenseLab />
-
-        <Callout type="warning" title="Never Trust Tool Descriptions Blindly (Tool Poisoning)">
-          <p>
-            Remember that the Host injects every server&apos;s <code className="font-mono text-xs">tools/list</code>{' '}
-            descriptions straight into the LLM&apos;s prompt. Only connect to verified MCP servers
-            over HTTPS, pin package versions for local <code className="font-mono text-xs">npx</code>{' '}
-            servers instead of blindly running <code className="font-mono text-xs">@latest</code>,
-            and inspect tool metadata annotations like{' '}
-            <code className="font-mono text-xs">readOnlyHint</code> and{' '}
-            <code className="font-mono text-xs">destructiveHint</code>.
-          </p>
+        <Callout type="warning" title="Guard Against Tool Poisoning">
+          Hosts inject <code className="font-mono text-xs">tools/list</code> descriptions straight
+          into the LLM prompt, making untrusted servers a prompt-injection vector. Connect only over
+          verified HTTPS, pin local <code className="font-mono text-xs">npx</code> versions, and
+          check <code className="font-mono text-xs">readOnlyHint</code> /{' '}
+          <code className="font-mono text-xs">destructiveHint</code> metadata.
         </Callout>
 
         <QuickCheck
-          question="An engineer connects an AI assistant to both a public GitHub Issues MCP server and a production OneUptime MCP server. What combination best prevents a malicious GitHub comment from deleting production monitors?"
+          question="An engineer connects an AI assistant to both public GitHub Issues and production OneUptime MCP servers. What best stops a malicious GitHub comment from deleting production monitors?"
           options={[
             'Asking the LLM politely in the system prompt to ignore malicious GitHub comments.',
             'Running the MCP server over stdio instead of HTTP.',
@@ -679,7 +602,7 @@ export default function McpSite({
             'Disabling JSON Schema validation so the server executes faster.',
           ]}
           correctIndex={2}
-          explanation="Prompt instructions alone are never a security boundary. Combining output sanitization, Human-in-the-Loop confirmation on mutating calls, and server-side OAuth 2.1 least-privilege scopes guarantees that even a tricked LLM cannot delete production resources."
+          explanation="Prompt instructions alone are never a security boundary. Combining output sanitization, Human-in-the-Loop confirmation on mutating calls, and server-side OAuth 2.1 least-privilege scopes guarantees a tricked LLM cannot delete production resources."
         />
       </ChapterSection>
 
@@ -690,58 +613,56 @@ export default function McpSite({
         id="building-mcp-servers"
         number="06"
         title="Building & Shipping an MCP Server (TypeScript & Python)"
-        subtitle="Write a production-grade MCP server in under 40 lines using the official SDKs — and avoid the mistakes that confuse LLMs."
+        subtitle="Ship a typed MCP server in minutes using official SDKs and LLM-friendly tool design."
         difficulty="Advanced"
         readTime="5 min"
       >
-        <p>
-          You don&apos;t have to hand-roll JSON-RPC parsing or SSE framing. The official{' '}
-          <strong>TypeScript SDK</strong> (<code className="font-mono text-xs">@modelcontextprotocol/sdk</code>)
-          and <strong>Python SDK</strong> (<code className="font-mono text-xs">FastMCP</code>) turn
-          strongly typed functions (Zod schemas or Python type hints) into fully compliant MCP
-          servers in minutes.
-        </p>
+        <KeyPoints
+          title="Official SDKs & ergonomic design"
+          points={[
+            {
+              lead: 'Zero manual framing.',
+              text: 'Official TypeScript and Python SDKs handle JSON-RPC, schema generation, and transports automatically.',
+            },
+            {
+              lead: 'Intent-level tools.',
+              text: 'Expose concise task-oriented tools rather than mirroring 100 thin raw REST endpoints.',
+            },
+            {
+              lead: 'Actionable error hints.',
+              text: 'Return isError: true with clear recovery hints so LLMs self-correct invalid inputs.',
+            },
+            {
+              lead: 'Debug with Inspector.',
+              text: 'Test tools, resources, and raw JSON-RPC frames visually using the official MCP Inspector.',
+            },
+          ]}
+        />
 
         <CodeBlock tabs={BUILD_SERVER_TABS} />
 
-        <Callout type="tip" title="Design Tools for LLMs, Not Raw REST Mirroring">
-          <p>
-            One of the biggest production mistakes is auto-generating 120 thin MCP tools straight
-            from an OpenAPI spec. Too many overlapping tools bloat the LLM&apos;s context window and
-            degrade tool selection accuracy. Instead, expose <strong>high-signal, intent-level tools</strong>{' '}
-            (like <code className="font-mono text-xs">query_otel_traces</code> or{' '}
-            <code className="font-mono text-xs">get_service_health</code>), return concise
-            token-efficient summaries with pagination cursors, and use{' '}
-            <code className="font-mono text-xs">isError: true</code> with actionable hints whenever
-            a caller passes an unknown ID so the LLM can self-recover cleanly.
-          </p>
+        <Callout type="tip" title="Design Tools for LLMs, Not REST Mirroring">
+          Auto-generating 120 thin tools from OpenAPI bloats context windows and wrecks tool
+          selection accuracy. Ship high-signal tools that return compact paginated summaries and
+          clear <code className="font-mono text-xs">isError</code> recovery hints.
         </Callout>
 
-        <DeepDive title="MCP Registry, Server Discovery & Enterprise Governance">
-          <p>
-            As teams adopt dozens of internal and SaaS MCP servers, manually copying JSON snippets
-            into every engineer&apos;s laptop stops scaling. The ecosystem is converging on three
-            production patterns:
-          </p>
+        <DeepDive title="MCP Registry, Gateways & Enterprise Governance">
           <ul className="list-disc pl-5 space-y-2">
             <li>
-              <strong>Official MCP Registry &amp; <code className="font-mono text-xs">server.json</code>:</strong>{' '}
-              A standardized metadata manifest describing a server&apos;s transport, verified
-              publisher identity, required OAuth scopes, and package digests so hosts can install
-              and verify servers safely.
+              <strong>MCP Registry (<code className="font-mono text-xs">server.json</code>):</strong>{' '}
+              Standardized manifests publish verified publisher identity, transports, required OAuth
+              scopes, and package digests.
             </li>
             <li>
-              <strong>Internal MCP Gateways:</strong> Security-conscious enterprises route Host
-              traffic through a central MCP gateway that enforces SSO/OAuth 2.1, audit-logs every{' '}
-              <code className="font-mono text-xs">tools/call</code> invocation, redacts PII, and
-              maintains an approved server allowlist.
+              <strong>Internal MCP Gateways:</strong> Enterprises route traffic through one proxy to
+              enforce SSO, audit every <code className="font-mono text-xs">tools/call</code>, redact
+              PII, and allowlist servers.
             </li>
             <li>
-              <strong>OpenTelemetry Instrumentation:</strong> Treat MCP servers like production
-              microservices — emit OTel spans around every{' '}
-              <code className="font-mono text-xs">tools/call</code> handler (recording tool name,
-              latency, and <code className="font-mono text-xs">isError</code>) so you can monitor
-              your AI tool layer just like any API!
+              <strong>OpenTelemetry Instrumentation:</strong> Emit OTel spans around every tool
+              handler (tool name, latency, <code className="font-mono text-xs">isError</code>) to
+              monitor AI tooling like production APIs.
             </li>
           </ul>
         </DeepDive>
@@ -754,43 +675,40 @@ export default function McpSite({
         id="ai-sre-oneuptime"
         number="07"
         title="Real-World AI SRE: Incident Investigation with OneUptime MCP"
-        subtitle="See every MCP concept come together during a 3 AM SEV-1 outage — correlating live incidents, OpenTelemetry traces, and logs in seconds."
+        subtitle="Watch every MCP primitive unite during a 3 AM outage to pinpoint root cause."
         difficulty="Advanced"
         readTime="4 min"
       >
-        <p>
-          Why has MCP exploded across DevOps and SRE teams? Because during an active outage, the
-          hardest part isn&apos;t running a rollback — it&apos;s correlating clues scattered across
-          uptime alerts, distributed traces, structured logs, and recent deployments while error
-          budgets burn.
-        </p>
-
-        <p>
-          With <strong>OneUptime MCP</strong> (<code className="font-mono text-xs">https://oneuptime.com/mcp</code>),
-          your AI assistant (Claude, Cursor, Copilot, or a custom Slack SRE bot) connects over{' '}
-          <strong>Streamable HTTP</strong> with <strong>OAuth 2.1</strong>, reads live incidents,
-          OpenTelemetry traces, and logs automatically, and pauses for your{' '}
-          <strong>Human-in-the-Loop approval</strong> before acknowledging the incident or updating
-          status timelines. Walk through a real SEV-1 checkout outage below:
-        </p>
+        <KeyPoints
+          title="MCP in live incident response"
+          points={[
+            {
+              lead: 'Faster outage correlation.',
+              text: 'During an incident, AI correlates alerts, OTel traces, logs, and deploys in seconds.',
+            },
+            {
+              lead: 'Hosted Streamable HTTP.',
+              text: 'Claude, Cursor, and SRE bots connect directly to https://oneuptime.com/mcp with OAuth 2.1.',
+            },
+            {
+              lead: 'Read-first investigation.',
+              text: 'The agent queries active incidents, traces, and error logs automatically using read-only scopes.',
+            },
+            {
+              lead: 'Safe human approval.',
+              text: 'Before acknowledging incidents or posting status updates, the Host pauses for engineer confirmation.',
+            },
+          ]}
+        />
 
         <OneUptimeIncidentLab />
 
-        <p>
-          Want to connect your own Claude Code or Cursor workspace to live production telemetry?
-          Point your MCP client straight at OneUptime&apos;s hosted endpoint:
-        </p>
-
         <CodeBlock tabs={ONEUPTIME_MCP_SETUP_TABS} />
 
-        <Callout type="takeaway" title="You Just Unpacked the Model Context Protocol">
-          <p>
-            From collapsing <strong>M × N</strong> custom glue into <strong>M + N</strong>{' '}
-            universal connectors, through <strong>JSON-RPC 2.0</strong> handshakes,{' '}
-            <strong>Tools / Resources / Prompts</strong>, <strong>stdio vs Streamable HTTP</strong>,
-            and <strong>OAuth 2.1 + Human-in-the-Loop</strong> security — you now have the complete
-            mental model to build, secure, and operate MCP in production.
-          </p>
+        <Callout type="takeaway" title="You Just Unpacked MCP">
+          From collapsing <strong>M × N</strong> glue into <strong>M + N</strong> connectors through
+          JSON-RPC, core primitives, transports, and Defense in Depth—you now have the complete
+          production mental model. Point your client at OneUptime MCP to put it into action.
         </Callout>
       </ChapterSection>
     </SiteLayout>
