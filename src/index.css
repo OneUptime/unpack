@@ -6,6 +6,7 @@
   :root {
     --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
     --font-display: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-heading: 'Newsreader', Georgia, serif;
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -14,13 +15,14 @@
     --accent-soft: rgba(15, 118, 110, 0.08);
     --accent-border: rgba(15, 118, 110, 0.22);
 
-    /* Warm architectural paper palette — calm, posh, sunlit */
-    --bg-canvas: #ffffff;
-    --bg-paper: #fafaf8;
+    /* Per-domain adaptive paper & architectural surface tokens */
+    --bg-canvas: #faf9f6;
+    --bg-paper: #f3f1ec;
     --bg-surface: #ffffff;
-    --bg-well: #f4f4f1;
-    --border-hairline: rgba(24, 24, 27, 0.085);
-    --text-primary: #111113;
+    --bg-stage: #ffffff;
+    --bg-well: #f2f1ec;
+    --border-hairline: rgba(24, 24, 27, 0.09);
+    --text-primary: #141416;
     --text-secondary: #52525b;
     --text-muted: #71717a;
   }
@@ -29,8 +31,9 @@
     --bg-canvas: #0b0c10;
     --bg-paper: #111319;
     --bg-surface: #151821;
+    --bg-stage: #12151e;
     --bg-well: #0f1117;
-    --border-hairline: rgba(255, 255, 255, 0.085);
+    --border-hairline: rgba(255, 255, 255, 0.09);
     --text-primary: #f4f4f5;
     --text-secondary: #a1a1aa;
     --text-muted: #71717a;
@@ -46,10 +49,17 @@
     text-rendering: optimizeLegibility;
   }
 
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
   [dir='rtl'] {
     font-family: 'Noto Sans Arabic', var(--font-sans);
   }
 
+  [dir='rtl'] .font-site-heading,
   [dir='rtl'] .font-editorial,
   [dir='rtl'] h1,
   [dir='rtl'] h2,
@@ -59,7 +69,7 @@
     letter-spacing: 0;
   }
 
-  /* Keep code blocks, CLI outputs, monospace ports/metrics, and SVG diagrams cleanly LTR in RTL locales */
+  /* Keep code blocks, CLI outputs, monospace values, and SVG diagrams cleanly LTR in RTL locales */
   [dir='rtl'] pre,
   [dir='rtl'] code,
   [dir='rtl'] .font-mono,
@@ -70,6 +80,11 @@
 
   [dir='rtl'] pre {
     text-align: left;
+  }
+
+  .font-site-heading {
+    font-family: var(--font-heading);
+    letter-spacing: -0.025em;
   }
 
   .font-editorial {
@@ -87,79 +102,100 @@
   }
 }
 
-/* Museum-grade soft elevations */
+/* Museum-grade serene surfaces */
+.award-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.02),
+    0 16px 40px -24px rgba(17, 17, 19, 0.09);
+}
+
+.dark .award-surface {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 24px 48px -20px rgba(0, 0, 0, 0.6);
+}
+
+.award-stage {
+  background-color: var(--bg-stage);
+  border: 1px solid var(--border-hairline);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.025),
+    0 32px 72px -34px rgba(17, 17, 19, 0.12);
+}
+
+.dark .award-stage {
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.4),
+    0 32px 76px -24px rgba(0, 0, 0, 0.72);
+}
+
+/* Alias for existing utilities */
 .studio-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.025),
-    0 12px 32px -18px rgba(0, 0, 0, 0.08);
-}
-
-.dark .studio-card {
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.35),
-    0 20px 44px -18px rgba(0, 0, 0, 0.55);
+    0 1px 2px rgba(0, 0, 0, 0.02),
+    0 12px 32px -18px rgba(0, 0, 0, 0.07);
 }
 
 .studio-lab-frame {
-  background-color: var(--bg-surface);
+  background-color: var(--bg-stage);
   border: 1px solid var(--border-hairline);
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.015),
-    0 2px 6px rgba(0, 0, 0, 0.025),
-    0 28px 64px -28px rgba(17, 17, 19, 0.12);
+    0 1px 3px rgba(0, 0, 0, 0.025),
+    0 28px 64px -30px rgba(17, 17, 19, 0.11);
 }
 
-.dark .studio-lab-frame {
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.03),
-    0 28px 68px -22px rgba(0, 0, 0, 0.68);
-}
-
-/* Whisper-subtle architectural canvas grid for interactive visuals */
+/* Whisper-subtle architectural backdrops per site atmosphere */
 .bg-dot-grid {
-  background-color: #fafaf8;
-  background-image: radial-gradient(rgba(17, 17, 19, 0.07) 1px, transparent 1px);
-  background-size: 26px 26px;
+  background-color: var(--bg-paper);
+  background-image: radial-gradient(rgba(20, 20, 22, 0.055) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
 .dark .bg-dot-grid {
   background-color: #0e1016;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.075) 1px, transparent 1px);
-  background-size: 26px 26px;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
-.bg-subtle-paper {
-  background-color: #fafaf8;
+.bg-blueprint-hairline {
+  background-image:
+    linear-gradient(to right, rgba(20, 20, 22, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 20, 22, 0.032) 1px, transparent 1px);
+  background-size: 40px 40px;
 }
 
-.dark .bg-subtle-paper {
-  background-color: #101218;
+.dark .bg-blueprint-hairline {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 40px 40px;
 }
 
 /* Editorial breakout layout:
-   Calm centered reading column (46rem) for prose, callouts, quizzes, and code;
-   FULL spacious stage (64rem / max-w-5xl) for every interactive visualization! */
+   Serene centered reading column (44rem) for prose;
+   Expansive full stage (64rem) for every interactive visualization! */
 .chapter-prose > :not([data-interactive-lab='true']) {
-  max-width: 46rem;
+  max-width: 44rem;
   margin-left: auto;
   margin-right: auto;
 }
 
 .chapter-prose > [data-interactive-lab='true'] {
   width: 100%;
-  max-width: 66rem;
+  max-width: 64rem;
   margin-left: auto;
   margin-right: auto;
 }
 
-/* Subtle readability boost inside wide interactive lab stages */
 .studio-lab-stage svg {
   max-width: 100%;
 }
 
-/* Labs-Only Workbench Mode: cleanly shows lesson label + large interactive visualizations */
+/* Labs-Only Mode: clean sandbox view */
 .labs-only-mode .chapter-prose > :not([data-interactive-lab='true']) {
   display: none;
 }
@@ -182,34 +218,15 @@
   display: none;
 }
 
-/* Subtle SVG flow animations */
+/* Gentle, calm line flow */
 @keyframes dashFlow {
   to {
-    stroke-dashoffset: -36;
+    stroke-dashoffset: -28;
   }
 }
 
 .animate-dash-flow {
-  animation: dashFlow 1.6s linear infinite;
-}
-
-.animate-dash-flow-slow {
-  animation: dashFlow 3s linear infinite;
-}
-
-@keyframes subtlePulse {
-  0%, 100% {
-    opacity: 0.72;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.04);
-  }
-}
-
-.animate-subtle-pulse {
-  animation: subtlePulse 2.8s ease-in-out infinite;
+  animation: dashFlow 2.2s linear infinite;
 }
 
 /* Precision tactile slider */
@@ -225,23 +242,23 @@ input[type='range'].unpack-slider {
 input[type='range'].unpack-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: 999px;
-  background: #111113;
+  background: #141416;
   border: 3px solid #ffffff;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
   cursor: pointer;
   transition: transform 0.16s ease;
 }
 
 .dark input[type='range'].unpack-slider::-webkit-slider-thumb {
   background: #f4f4f5;
-  border-color: #111113;
+  border-color: #141416;
 }
 
 input[type='range'].unpack-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.14);
+  transform: scale(1.12);
 }
 
 ::-webkit-scrollbar {

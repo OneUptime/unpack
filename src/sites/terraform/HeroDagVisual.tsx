@@ -1,178 +1,116 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Play, RotateCcw } from 'lucide-react';
 import { useTheme } from '../../utils/theme';
-
-interface DagNode {
-  id: string;
-  label: string;
-  wave: number;
-  x: number;
-  y: number;
-}
-
-const NODES: DagNode[] = [
-  { id: 'vpc', label: 'VPC Network', wave: 1, x: 130, y: 120 },
-  { id: 'subnet', label: 'Subnet', wave: 2, x: 375, y: 60 },
-  { id: 'sg', label: 'Firewall Rules', wave: 2, x: 375, y: 180 },
-  { id: 'db', label: 'Postgres DB', wave: 3, x: 635, y: 60 },
-  { id: 'app', label: 'App Server', wave: 3, x: 635, y: 180 },
-  { id: 'lb', label: 'Load Balancer', wave: 4, x: 870, y: 120 },
-];
-
-const EDGES: [string, string][] = [
-  ['vpc', 'subnet'],
-  ['vpc', 'sg'],
-  ['subnet', 'db'],
-  ['subnet', 'app'],
-  ['sg', 'app'],
-  ['db', 'lb'],
-  ['app', 'lb'],
-];
-
-const WAVE_TEXT = [
-  'Ready to run. Terraform calculates dependencies automatically so independent resources build in parallel.',
-  'Wave 1: Creating VPC Network first because everything else lives inside it.',
-  'Wave 2: Subnet and Firewall Rules run at the exact same time in parallel.',
-  'Wave 3: Postgres DB and App Server provision in parallel once networking is ready.',
-  'Wave 4: Load Balancer attaches last — all 6 cloud resources are live and recorded in state!',
-];
 
 export default function HeroDagVisual() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
-  const [wave, setWave] = useState(4);
-  const [running, setRunning] = useState(false);
+  const [drifted, setDrifted] = useState(false);
 
-  useEffect(() => {
-    if (!running) return;
-    if (wave >= 4) {
-      setRunning(false);
-      return;
-    }
-    const id = window.setTimeout(() => setWave((w) => w + 1), 950);
-    return () => window.clearTimeout(id);
-  }, [running, wave]);
-
-  const runApply = () => {
-    setWave(1);
-    setRunning(true);
-  };
-
-  const reset = () => {
-    setRunning(false);
-    setWave(0);
-  };
-
-  const accent = isDark ? '#c084fc' : '#7e22ce';
-  const doneGreen = isDark ? '#34d399' : '#059669';
-
-  const getNode = (id: string) => NODES.find((n) => n.id === id)!;
+  const purple = isDark ? '#c084fc' : '#6b21a8';
+  const green = isDark ? '#34d399' : '#059669';
+  const rose = isDark ? '#fb7185' : '#e11d48';
+  const card = isDark ? '#1b1527' : '#ffffff';
+  const ink = isDark ? '#f4f4f5' : '#141416';
+  const muted = '#71717a';
+  const stroke = isDark ? '#2e2442' : '#e3d8f2';
 
   return (
-    <div className="bg-white dark:bg-[#151821]">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200/75 dark:border-zinc-800/80 px-6 sm:px-9 py-5">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="h-2 w-2 rounded-full bg-purple-500" />
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
-              Parallel Dependency Graph (DAG)
-            </span>
-          </div>
-          <h2 className="font-display text-lg sm:text-xl font-semibold text-zinc-950 dark:text-white">
-            Terraform builds cloud infrastructure in parallel waves
-          </h2>
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-900/6 dark:border-white/8 px-6 sm:px-8 py-4">
+        <div className="text-sm sm:text-base font-medium text-zinc-900 dark:text-zinc-100">
+          Write your cloud blueprint once — Terraform builds and heals drift automatically
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={runApply}
-            className="inline-flex items-center gap-1.5 rounded-full bg-purple-700 hover:bg-purple-600 px-5 py-2 text-xs font-medium text-white transition cursor-pointer"
-          >
-            <Play className="h-3.5 w-3.5" />
-            Run terraform apply
-          </button>
-          <button
-            type="button"
-            onClick={reset}
-            aria-label="Reset"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-zinc-200/90 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition cursor-pointer"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setDrifted((d) => !d)}
+          className={`rounded-full px-4 py-1.5 text-xs font-medium transition cursor-pointer ${
+            drifted
+              ? 'bg-purple-700 text-white hover:bg-purple-600'
+              : 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 hover:opacity-90'
+          }`}
+        >
+          {drifted ? 'Run terraform apply (Fix Drift)' : 'Delete Server Manually'}
+        </button>
       </div>
 
-      <div className="bg-dot-grid px-4 py-8 sm:px-10 sm:py-10">
-        <div className="w-full overflow-x-auto no-scrollbar">
-          <svg viewBox="0 0 1000 240" className="w-full min-w-[660px] h-auto select-none">
-            {/* Edges */}
-            {EDGES.map(([fromId, toId]) => {
-              const a = getNode(fromId);
-              const b = getNode(toId);
-              const lit = wave >= b.wave;
-              return (
-                <line
-                  key={`${fromId}-${toId}`}
-                  x1={a.x + 82}
-                  y1={a.y}
-                  x2={b.x - 82}
-                  y2={b.y}
-                  stroke={lit ? accent : isDark ? '#27272a' : '#d4d4d8'}
-                  strokeWidth={lit ? 3 : 2}
-                />
-              );
-            })}
+      <div className="px-4 py-6 sm:px-10 sm:py-8 bg-[var(--bg-paper)]/55 dark:bg-[#120e1b]">
+        <svg
+          viewBox="0 0 920 242"
+          className="w-full h-auto select-none"
+          role="img"
+          aria-label="Simple blueprint to live cloud diagram showing Terraform detecting and fixing a missing server"
+        >
+          {/* Blueprint -> Cloud Connector */}
+          <line x1="295" y1="122" x2="430" y2="122" stroke={drifted ? rose : purple} strokeWidth="3" strokeDasharray="6 6" />
+          <text x="362" y="106" textAnchor="middle" fontSize="12" fontFamily="JetBrains Mono, monospace" fontWeight="600" fill={drifted ? rose : purple}>
+            {drifted ? 'Drift!' : 'Matches ✓'}
+          </text>
 
-            {/* Large Clean Resource Nodes */}
-            {NODES.map((node) => {
-              const isBuilding = running && wave === node.wave;
-              const isDone = wave > node.wave || (!running && wave >= node.wave && wave > 0);
-              const stroke = isDone ? doneGreen : isBuilding ? accent : isDark ? '#3f3f46' : '#d4d4d8';
+          {/* Left: Plain Blueprint File */}
+          <rect x="45" y="38" width="250" height="168" rx="20" fill={card} stroke={purple} strokeWidth="2.2" />
+          <text x="72" y="72" fontSize="12" fontFamily="JetBrains Mono, monospace" fontWeight="600" fill={purple}>
+            main.tf (BLUEPRINT)
+          </text>
+          <text x="72" y="108" fontSize="15.5" fontFamily="JetBrains Mono, monospace" fill={ink}>
+            1. Network
+          </text>
+          <text x="72" y="140" fontSize="15.5" fontFamily="JetBrains Mono, monospace" fill={ink}>
+            2. Database
+          </text>
+          <text x="72" y="172" fontSize="15.5" fontFamily="JetBrains Mono, monospace" fill={drifted ? rose : ink}>
+            3. App Server
+          </text>
 
-              return (
-                <g key={node.id} transform={`translate(${node.x - 82}, ${node.y - 30})`}>
-                  <motion.rect
-                    width="164"
-                    height="60"
-                    rx="16"
-                    fill={isDark ? '#151821' : '#ffffff'}
-                    stroke={stroke}
-                    strokeWidth={isBuilding || isDone ? 2.5 : 1.5}
-                    animate={{ scale: isBuilding ? 1.04 : 1 }}
-                    transition={{ duration: 0.25 }}
-                  />
-                  <text
-                    x="82"
-                    y="26"
-                    textAnchor="middle"
-                    fontSize="14.5"
-                    fontFamily="Inter, sans-serif"
-                    fontWeight="600"
-                    fill={isDark ? '#ffffff' : '#111113'}
-                  >
-                    {node.label}
-                  </text>
-                  <text
-                    x="82"
-                    y="46"
-                    textAnchor="middle"
-                    fontSize="11.5"
-                    fontFamily="JetBrains Mono, monospace"
-                    fontWeight="600"
-                    fill={isDone ? doneGreen : isBuilding ? accent : '#71717a'}
-                  >
-                    {isDone ? '✓ Created' : isBuilding ? 'Creating…' : `Wave ${node.wave}`}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-        </div>
+          {/* Right: Live Cloud Resources */}
+          <line x1="570" y1="122" x2="660" y2="74" stroke={stroke} strokeWidth="2.4" />
+          <line x1="570" y1="122" x2="660" y2="170" stroke={drifted ? rose : stroke} strokeWidth="2.4" />
 
-        <div className="mt-5 rounded-2xl border border-zinc-200/85 dark:border-zinc-800 bg-white dark:bg-[#151821] px-6 py-4 text-center text-[15px] text-zinc-700 dark:text-zinc-300">
-          {WAVE_TEXT[wave]}
+          {/* Cloud Node 1: Network */}
+          <rect x="430" y="92" width="140" height="60" rx="16" fill={card} stroke={green} strokeWidth="2.2" />
+          <text x="500" y="120" textAnchor="middle" fontSize="15" fontFamily="Space Grotesk, Inter, sans-serif" fontWeight="700" fill={ink}>
+            Network
+          </text>
+          <text x="500" y="139" textAnchor="middle" fontSize="11.5" fontFamily="JetBrains Mono, monospace" fill={green}>
+            Live ✓
+          </text>
+
+          {/* Cloud Node 2: Database */}
+          <rect x="660" y="42" width="200" height="64" rx="16" fill={card} stroke={green} strokeWidth="2.2" />
+          <text x="760" y="72" textAnchor="middle" fontSize="15" fontFamily="Space Grotesk, Inter, sans-serif" fontWeight="700" fill={ink}>
+            Database
+          </text>
+          <text x="760" y="92" textAnchor="middle" fontSize="11.5" fontFamily="JetBrains Mono, monospace" fill={green}>
+            Live ✓
+          </text>
+
+          {/* Cloud Node 3: App Server (Drifts & Restores cleanly) */}
+          <motion.g animate={{ opacity: drifted ? 0.72 : 1 }} transition={{ duration: 0.25 }}>
+            <rect
+              x="660"
+              y="138"
+              width="200"
+              height="64"
+              rx="16"
+              fill={drifted ? (isDark ? 'rgba(251,113,133,0.12)' : '#fff1f2') : card}
+              stroke={drifted ? rose : green}
+              strokeWidth="2.4"
+              strokeDasharray={drifted ? '6 5' : undefined}
+            />
+            <text x="760" y="168" textAnchor="middle" fontSize="15" fontFamily="Space Grotesk, Inter, sans-serif" fontWeight="700" fill={ink}>
+              App Server
+            </text>
+            <text x="760" y="188" textAnchor="middle" fontSize="11.5" fontFamily="JetBrains Mono, monospace" fontWeight="600" fill={drifted ? rose : green}>
+              {drifted ? 'Missing — will recreate' : 'Live ✓'}
+            </text>
+          </motion.g>
+        </svg>
+
+        <div className="mt-4 rounded-2xl border border-zinc-900/6 dark:border-white/8 bg-white dark:bg-[#1b1527] px-6 py-3.5 text-center text-sm sm:text-[15px] text-zinc-700 dark:text-zinc-300">
+          {drifted
+            ? 'Terraform compares your blueprint against the live cloud, spots the missing App Server, and offers to rebuild only what drifted.'
+            : 'No manual cloud clicking. Every server, network, and firewall rule lives safely in version-controlled code.'}
         </div>
       </div>
     </div>

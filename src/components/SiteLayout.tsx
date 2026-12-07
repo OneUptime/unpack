@@ -4,13 +4,10 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
   Check,
   ChevronDown,
-  FlaskConical,
   Globe,
   Grid2x2,
-  Layers,
   Moon,
   Sun,
 } from 'lucide-react';
@@ -20,11 +17,12 @@ import {
   type Difficulty,
   type SiteConfig,
 } from '../data/sites';
+import { SITE_IDENTITIES, SitePosterArtwork } from '../data/siteThemes';
 import { LOCALES, useI18n } from '../i18n';
 import { getSiteUrl, isExternalSiteLink } from '../utils/siteRouting';
 import { useTheme } from '../utils/theme';
 import { OneUptimeLogo, SiteIcon, UnpackMark } from './Brand';
-import { DifficultyBadge, GuideViewContext, type StudioViewMode } from './LearningBlocks';
+import { GuideViewContext, type StudioViewMode } from './LearningBlocks';
 
 export function SiteLayout({
   site,
@@ -45,73 +43,63 @@ export function SiteLayout({
   const [viewMode, setViewMode] = useState<StudioViewMode>('guided');
   const [activeChapterId, setActiveChapterId] = useState<string>(chapters?.[0]?.id ?? '');
   const [levelFilter, setLevelFilter] = useState<'All' | Difficulty>('All');
-  const [scrollProgress, setScrollProgress] = useState(0);
-
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
-  const [lessonMenuOpen, setLessonMenuOpen] = useState(false);
 
-  // Sync CSS accent variables & localized SEO title/description
+  const identity = SITE_IDENTITIES[site.slug];
+  const isDark = theme === 'dark';
+  const accentColor = isDark ? site.accentLight : site.accent;
+
+  // Apply this standalone website's bespoke paper tone, typography & accent palette
   useEffect(() => {
     const root = document.documentElement;
-    root.style.setProperty('--accent', theme === 'dark' ? site.accentLight : site.accent);
+    root.style.setProperty('--accent', accentColor);
     root.style.setProperty('--accent-bright', site.accentLight);
     root.style.setProperty('--accent-soft', site.accentSoft);
     root.style.setProperty('--accent-border', site.accentBorder);
+    root.style.setProperty('--bg-canvas', isDark ? identity.canvasDark : identity.canvasLight);
+    root.style.setProperty('--bg-paper', isDark ? identity.paperDark : identity.paperLight);
+    root.style.setProperty('--bg-stage', isDark ? identity.stageDark : identity.stageLight);
+    root.style.setProperty('--font-heading', identity.headingFont);
+
     document.title = t(site.seoTitle);
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) {
       metaDesc.setAttribute('content', t(site.seoDescription));
     }
-  }, [site, theme, t, locale]);
+  }, [site, identity, isDark, accentColor, t, locale]);
 
-  // Reset studio state cleanly when navigating to another site
+  // Reset chapter state when switching standalone websites
   useEffect(() => {
     setViewMode('guided');
     setLevelFilter('All');
     setActiveChapterId(chapters?.[0]?.id ?? '');
-    setLessonMenuOpen(false);
     setSwitcherOpen(false);
     setLangOpen(false);
   }, [site.slug, chapters]);
 
-  // Subtle top hairline reading progress
-  useEffect(() => {
-    const onScroll = () => {
-      const scrollTop = window.scrollY;
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      setScrollProgress(docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0);
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
   const handleSiteClick = (e: React.MouseEvent, target: SiteConfig) => {
     setSwitcherOpen(false);
     setLangOpen(false);
-    setLessonMenuOpen(false);
     if (!isExternalSiteLink(target) && onNavigateSite) {
       e.preventDefault();
       onNavigateSite(target.slug);
     }
   };
 
-  const scrollToWorkspace = () => {
-    document.getElementById('studio-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const scrollToChapters = () => {
+    document.getElementById('chapters-start')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const selectLesson = (chapterId: string, scroll = true) => {
     setActiveChapterId(chapterId);
     setViewMode('guided');
-    setLessonMenuOpen(false);
     if (scroll) {
-      window.requestAnimationFrame(() => scrollToWorkspace());
+      window.requestAnimationFrame(() => scrollToChapters());
     }
   };
 
   const isHub = site.slug === 'hub';
-  const accentColor = theme === 'dark' ? site.accentLight : site.accent;
   const chapterList = chapters ?? [];
   const activeIdx = Math.max(
     0,
@@ -121,17 +109,19 @@ export function SiteLayout({
   const prevChapter = activeIdx > 0 ? chapterList[activeIdx - 1] : null;
   const nextChapter = activeIdx < chapterList.length - 1 ? chapterList[activeIdx + 1] : null;
 
-  const progressWidth =
-    !isHub && viewMode === 'guided' && chapterList.length > 0
-      ? ((activeIdx + 1) / chapterList.length) * 100
-      : scrollProgress;
+  const backdropClass =
+    identity.backdrop === 'blueprint'
+      ? 'bg-blueprint-hairline'
+      : identity.backdrop === 'dots'
+        ? 'bg-dot-grid'
+        : '';
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Ultra-Clean Single 60px Top Bar */}
-      <header className="sticky top-0 z-50 border-b border-zinc-200/75 dark:border-zinc-800/75 bg-white/88 dark:bg-[#0b0c10]/88 backdrop-blur-xl">
-        <div className="mx-auto flex h-[60px] max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          {/* Brand Lockup + Quiet OneUptime Attribution */}
+      {/* Whisper-Clean Standalone Website Top Bar (56px, domain-native) */}
+      <header className="sticky top-0 z-50 border-b border-zinc-900/6 dark:border-white/8 bg-[var(--bg-canvas)]/88 backdrop-blur-xl">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+          {/* Standalone Domain Brand + Quiet OneUptime Credit */}
           <div className="flex items-center gap-3 min-w-0">
             <a
               href={getSiteUrl(site)}
@@ -141,21 +131,20 @@ export function SiteLayout({
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
               }}
-              className="flex items-center gap-2.5 group shrink-0"
+              className="flex items-center gap-2.5 shrink-0"
             >
-              <UnpackMark accent={accentColor} className="h-7 w-7 transition-transform group-hover:scale-105" />
-              <span
-                data-no-translate="true"
-                className="font-display text-[15.5px] font-semibold tracking-tight text-zinc-950 dark:text-white"
-              >
-                Unpack
-                <span style={{ color: accentColor }}>
-                  {site.slug === 'hub' ? 'Dev' : site.shortTitle}
+              <UnpackMark accent={accentColor} className="h-7 w-7" />
+              <div className="flex items-baseline gap-2" data-no-translate="true">
+                <span className="font-site-heading text-[17px] font-semibold tracking-tight text-zinc-950 dark:text-white">
+                  {site.slug === 'hub' ? 'Unpack' : site.name}
                 </span>
-              </span>
+                <span className="hidden md:inline font-mono text-[11px] text-zinc-400">
+                  {site.domain}
+                </span>
+              </div>
             </a>
 
-            <span className="hidden sm:inline-block h-3.5 w-px bg-zinc-200 dark:bg-zinc-800" />
+            <span className="hidden sm:inline-block h-3.5 w-px bg-zinc-300/80 dark:bg-zinc-700" />
 
             <a
               href="https://oneuptime.com?ref=unpack-header"
@@ -168,117 +157,17 @@ export function SiteLayout({
             </a>
           </div>
 
-          {/* Center Lesson Selector Pill (Topic Sites Only) */}
-          {!isHub && chapterList.length > 0 && (
-            <div className="relative hidden md:block">
-              <button
-                type="button"
-                onClick={() => {
-                  setLessonMenuOpen((v) => !v);
-                  setSwitcherOpen(false);
-                  setLangOpen(false);
-                }}
-                className="inline-flex items-center gap-2 rounded-full border border-zinc-200/85 dark:border-zinc-800 bg-[#fafaf8] dark:bg-[#13161e] px-3.5 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:border-zinc-300 dark:hover:border-zinc-700 transition cursor-pointer"
-              >
-                <span
-                  className="h-1.5 w-1.5 rounded-full shrink-0"
-                  style={{ backgroundColor: accentColor }}
-                />
-                {viewMode === 'labs' ? (
-                  <span className="font-mono text-[11px] font-semibold text-zinc-700 dark:text-zinc-200">
-                    {`Labs Only (${site.labCount})`}
-                  </span>
-                ) : viewMode === 'all' ? (
-                  <span className="font-mono text-[11px] font-semibold text-zinc-700 dark:text-zinc-200">
-                    Full Guide
-                  </span>
-                ) : (
-                  <>
-                    <span className="font-mono text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
-                      {`Lesson ${activeIdx + 1} of ${chapterList.length}`}
-                    </span>
-                    {currentChapter && (
-                      <>
-                        <span className="text-zinc-300 dark:text-zinc-700">·</span>
-                        <span className="max-w-[200px] truncate text-zinc-800 dark:text-zinc-200">
-                          {currentChapter.title}
-                        </span>
-                      </>
-                    )}
-                  </>
-                )}
-                <ChevronDown
-                  className={`h-3.5 w-3.5 text-zinc-400 transition-transform ${
-                    lessonMenuOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-
-              <AnimatePresence>
-                {lessonMenuOpen && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setLessonMenuOpen(false)} />
-                    <motion.div
-                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                      transition={{ duration: 0.14 }}
-                      className="absolute left-1/2 -translate-x-1/2 mt-2.5 z-50 w-[390px] rounded-2xl studio-card p-2"
-                    >
-                      <div className="px-3 py-2 text-[11px] font-mono uppercase tracking-[0.12em] text-zinc-400">
-                        Lessons
-                      </div>
-                      <div className="space-y-0.5 max-h-[65vh] overflow-y-auto">
-                        {chapterList.map((ch) => {
-                          const isCur = ch.id === currentChapter?.id && viewMode === 'guided';
-                          return (
-                            <button
-                              key={ch.id}
-                              type="button"
-                              onClick={() => selectLesson(ch.id, true)}
-                              className={`flex w-full items-start justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition cursor-pointer ${
-                                isCur
-                                  ? 'bg-zinc-100 dark:bg-zinc-800/80 text-zinc-950 dark:text-white'
-                                  : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800/40'
-                              }`}
-                            >
-                              <span className="flex items-start gap-2.5 min-w-0">
-                                <span
-                                  className="font-mono text-[11px] font-semibold mt-0.5 shrink-0"
-                                  style={isCur ? { color: accentColor } : undefined}
-                                >
-                                  {ch.number}
-                                </span>
-                                <span className="text-[13px] font-medium leading-snug">
-                                  {ch.title}
-                                </span>
-                              </span>
-                              <span className="shrink-0 pt-0.5">
-                                <DifficultyBadge level={ch.difficulty} />
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </motion.div>
-                  </>
-                )}
-              </AnimatePresence>
-            </div>
-          )}
-
-          {/* Right Minimal Utility Controls (All Sites · Language · Theme) */}
+          {/* ONLY 3 Quiet Right Controls: All Sites · Language · Theme */}
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* All 12 Sites Switcher */}
+            {/* All 12 Unpack Websites Switcher */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => {
                   setSwitcherOpen((v) => !v);
                   setLangOpen(false);
-                  setLessonMenuOpen(false);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/85 dark:border-zinc-800 bg-white dark:bg-[#151821] px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:border-zinc-300 dark:hover:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800/70 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-zinc-900/10 dark:border-white/10 bg-white/75 dark:bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-white dark:hover:bg-white/10 transition cursor-pointer"
               >
                 <Grid2x2 className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
                 <span className="hidden sm:inline">All Sites</span>
@@ -294,26 +183,21 @@ export function SiteLayout({
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setSwitcherOpen(false)} />
                     <motion.div
-                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                      initial={{ opacity: 0, y: 6, scale: 0.98 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                      exit={{ opacity: 0, y: 4, scale: 0.98 }}
                       transition={{ duration: 0.14 }}
-                      className="absolute right-0 mt-2.5 z-50 w-[330px] sm:w-[560px] rounded-2xl studio-card p-3"
+                      className="absolute right-0 mt-2.5 z-50 w-[330px] sm:w-[540px] rounded-2xl award-surface p-3"
                     >
-                      <div className="flex items-center justify-between px-2.5 pb-2.5 mb-2 border-b border-zinc-100 dark:border-zinc-800">
-                        <div>
-                          <div className="text-xs font-semibold text-zinc-950 dark:text-white">
-                            The Unpack Series
-                          </div>
-                          <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                            Free visual engineering guides by OneUptime
-                          </div>
-                        </div>
+                      <div className="flex items-center justify-between px-2.5 pb-2.5 mb-2 border-b border-zinc-200/70 dark:border-zinc-800">
+                        <span className="text-xs font-semibold text-zinc-950 dark:text-white">
+                          The Unpack Series
+                        </span>
                         <a
                           href={getSiteUrl(SITE_LIST[0])}
                           onClick={(e) => handleSiteClick(e, SITE_LIST[0])}
                           data-no-translate="true"
-                          className="text-xs font-medium text-zinc-900 dark:text-white hover:underline flex items-center gap-1"
+                          className="text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white flex items-center gap-1"
                         >
                           unpackdev.com
                           <ArrowRight className="h-3 w-3" />
@@ -337,7 +221,7 @@ export function SiteLayout({
                                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                                 style={{
                                   backgroundColor: item.accentSoft,
-                                  color: theme === 'dark' ? item.accentLight : item.accent,
+                                  color: isDark ? item.accentLight : item.accent,
                                 }}
                               >
                                 <SiteIcon name={item.iconName} className="h-4 w-4" />
@@ -351,7 +235,7 @@ export function SiteLayout({
                                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
                                   )}
                                 </div>
-                                <div className="font-mono text-[10.5px] text-zinc-400 dark:text-zinc-500 truncate">
+                                <div className="font-mono text-[11px] text-zinc-400 truncate">
                                   {item.domain}
                                 </div>
                               </div>
@@ -372,11 +256,10 @@ export function SiteLayout({
                 onClick={() => {
                   setLangOpen((v) => !v);
                   setSwitcherOpen(false);
-                  setLessonMenuOpen(false);
                 }}
                 aria-label="Choose language"
                 data-no-translate="true"
-                className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/85 dark:border-zinc-800 bg-white dark:bg-[#151821] px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:border-zinc-300 dark:hover:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800/70 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-zinc-900/10 dark:border-white/10 bg-white/75 dark:bg-white/5 px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-white dark:hover:bg-white/10 transition cursor-pointer"
               >
                 <Globe
                   className={`h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400 ${
@@ -391,16 +274,13 @@ export function SiteLayout({
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setLangOpen(false)} />
                     <motion.div
-                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                      initial={{ opacity: 0, y: 6, scale: 0.98 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                      exit={{ opacity: 0, y: 4, scale: 0.98 }}
                       transition={{ duration: 0.14 }}
                       data-no-translate="true"
-                      className="absolute right-0 mt-2.5 z-50 w-52 rounded-2xl studio-card p-1.5"
+                      className="absolute right-0 mt-2.5 z-50 w-52 rounded-2xl award-surface p-1.5"
                     >
-                      <div className="px-3 py-1.5 text-[10.5px] font-mono uppercase tracking-[0.12em] text-zinc-400">
-                        Language
-                      </div>
                       <div className="space-y-0.5">
                         {LOCALES.map((item) => {
                           const isSelected = item.code === locale;
@@ -419,7 +299,7 @@ export function SiteLayout({
                               }`}
                             >
                               <span className="flex items-center gap-2.5">
-                                <span className="font-mono text-[10.5px] text-zinc-400 w-5">
+                                <span className="font-mono text-[11px] text-zinc-400 w-5">
                                   {item.shortLabel}
                                 </span>
                                 <span>{item.nativeName}</span>
@@ -437,113 +317,87 @@ export function SiteLayout({
               </AnimatePresence>
             </div>
 
-            {/* Minimal Light / Dark Theme Toggle */}
+            {/* Light / Dark Toggle */}
             <button
               type="button"
               onClick={toggleTheme}
               aria-label="Toggle color theme"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-zinc-200/85 dark:border-zinc-800 bg-white dark:bg-[#151821] text-zinc-600 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800/70 transition cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-zinc-900/10 dark:border-white/10 bg-white/75 dark:bg-white/5 text-zinc-600 dark:text-zinc-300 hover:bg-white dark:hover:bg-white/10 transition cursor-pointer"
             >
-              {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
             </button>
           </div>
         </div>
-
-        {/* Hairline Progress Indicator */}
-        {!isHub && (
-          <div className="h-[2px] w-full bg-zinc-100 dark:bg-zinc-900 overflow-hidden">
-            <div
-              className="h-full transition-[width] duration-300 ease-out"
-              style={{
-                width: `${progressWidth}%`,
-                backgroundColor: accentColor,
-              }}
-            />
-          </div>
-        )}
       </header>
 
-      {/* Editorial Centered Hero + FULL-WIDTH Giant Interactive Visualization (Topic Sites) */}
+      {/* Bespoke Above-the-Fold Hero per Domain (Fits Headline + ENTIRE Simple Visual in First Screen!) */}
       {!isHub && (
-        <section className="relative border-b border-zinc-200/70 dark:border-zinc-800/70 bg-white dark:bg-[#0b0c10]">
-          <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-14 pb-14 sm:pt-20 sm:pb-20">
-            {/* Spacious Centered Editorial Title Block */}
-            <div className="mx-auto max-w-3xl text-center">
-              <div className="inline-flex items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-5">
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: accentColor }}
-                />
-                <span>{`~${site.estimatedMinutes} min · ${site.labCount} Interactive Labs`}</span>
-              </div>
-
-              <h1 className="font-editorial text-5xl sm:text-6xl lg:text-[4.5rem] font-medium tracking-tight text-zinc-950 dark:text-zinc-50 leading-[1.03]">
-                Unpack{' '}
-                <span className="italic" style={{ color: accentColor }}>
-                  {site.topic}
-                </span>
-              </h1>
-
-              <p className="mt-5 text-lg sm:text-[21px] text-zinc-500 dark:text-zinc-400 leading-[1.55] font-normal max-w-2xl mx-auto">
-                {site.tagline}
-              </p>
-
-              {/* Calm Action Row */}
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                {chapterList[0] && (
-                  <button
-                    type="button"
-                    onClick={() => selectLesson(chapterList[0].id, true)}
-                    className="inline-flex items-center gap-2 rounded-full bg-zinc-950 dark:bg-white px-6 py-3 text-sm font-medium text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 transition cursor-pointer"
+        <section className={`relative border-b border-zinc-900/6 dark:border-white/8 ${backdropClass}`}>
+          <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-8 pb-10 sm:pt-11 sm:pb-14">
+            {/* Distinct Editorial Header Composition per Website */}
+            {identity.heroStyle === 'editorial' && (
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 mb-7 border-b border-zinc-900/10 dark:border-white/10">
+                <div className="max-w-2xl">
+                  <div
+                    className="font-mono text-xs font-medium uppercase tracking-[0.14em] mb-2"
+                    style={{ color: accentColor }}
                   >
-                    Start Learning
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewMode('labs');
-                    window.requestAnimationFrame(() => scrollToWorkspace());
-                  }}
-                  className="inline-flex items-center gap-2 rounded-full border border-zinc-200/90 dark:border-zinc-700/80 bg-white dark:bg-[#151821] px-5 py-3 text-sm font-medium text-zinc-700 dark:text-zinc-200 hover:border-zinc-300 dark:hover:border-zinc-600 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition cursor-pointer"
-                >
-                  <FlaskConical className="h-4 w-4" style={{ color: accentColor }} />
-                  <span>{`Explore ${site.labCount} Labs`}</span>
-                </button>
-              </div>
-
-              {/* Whisper-quiet OneUptime Credit */}
-              <div className="mt-7 flex flex-wrap items-center justify-center gap-2 text-xs text-zinc-400 dark:text-zinc-500">
-                <span>Free interactive guide by</span>
-                <a
-                  href="https://oneuptime.com?ref=unpack-hero"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center hover:opacity-80 transition-opacity"
-                >
-                  <OneUptimeLogo className="h-3.5 w-auto" />
-                </a>
-                {site.aliases && site.aliases.length > 0 && (
-                  <span className="font-mono text-[11px] text-zinc-400">
-                    {`· Also reachable at ${site.aliases.join(', ')}`}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* FULL-WIDTH Giant Hero Interactive Stage */}
-            {heroVisual && (
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, ease: 'easeOut' }}
-                className="mt-12 sm:mt-16"
-              >
-                <div className="overflow-hidden rounded-[28px] studio-lab-frame">
-                  {heroVisual}
+                    {identity.editionLabel}
+                  </div>
+                  <h1 className="font-site-heading text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight text-zinc-950 dark:text-white leading-[1.04]">
+                    {`Unpack ${site.topic}`}
+                  </h1>
+                  <p className="mt-2.5 text-base sm:text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                    {identity.simpleHook}
+                  </p>
                 </div>
-              </motion.div>
+                <div className="flex flex-col md:items-end gap-1 shrink-0 text-xs text-zinc-400">
+                  <span className="font-mono text-zinc-600 dark:text-zinc-300" data-no-translate="true">
+                    {site.domain}
+                  </span>
+                  <span>{`${chapterList.length} Chapters · ${site.labCount} Interactive Labs`}</span>
+                </div>
+              </div>
+            )}
+
+            {identity.heroStyle === 'monograph' && (
+              <div className="mx-auto max-w-3xl text-center pb-7">
+                <div className="inline-flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400 mb-3">
+                  <span className="h-px w-6 bg-zinc-300 dark:bg-zinc-700" />
+                  <span className="font-mono uppercase tracking-[0.14em]" style={{ color: accentColor }}>
+                    {identity.editionLabel}
+                  </span>
+                  <span className="h-px w-6 bg-zinc-300 dark:bg-zinc-700" />
+                </div>
+                <h1 className="font-site-heading text-4xl sm:text-5xl lg:text-[3.75rem] font-medium tracking-tight text-zinc-950 dark:text-white leading-[1.04]">
+                  Unpack <span className="italic" style={{ color: accentColor }}>{site.topic}</span>
+                </h1>
+                <p className="mt-3 text-base sm:text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-2xl mx-auto">
+                  {identity.simpleHook}
+                </p>
+              </div>
+            )}
+
+            {identity.heroStyle === 'gallery' && (
+              <div className="mx-auto max-w-3xl text-center pb-7">
+                <div className="inline-flex items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-3">
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: accentColor }} />
+                  <span>{identity.editionLabel}</span>
+                </div>
+                <h1 className="font-site-heading text-4xl sm:text-5xl lg:text-[3.6rem] font-bold tracking-tight text-zinc-950 dark:text-white leading-[1.05]">
+                  Unpack <span style={{ color: accentColor }}>{site.topic}</span>
+                </h1>
+                <p className="mt-3 text-base sm:text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-2xl mx-auto">
+                  {identity.simpleHook}
+                </p>
+              </div>
+            )}
+
+            {/* GIANT, ULTRA-SIMPLE HERO VISUALIZATION — Immediately Visible Above the Fold! */}
+            {heroVisual && (
+              <div className="overflow-hidden rounded-[26px] award-stage">
+                {heroVisual}
+              </div>
             )}
           </div>
         </section>
@@ -562,135 +416,105 @@ export function SiteLayout({
               labsOnly: viewMode === 'labs',
             }}
           >
-            {/* Clean, Non-Intrusive Studio Workspace Bar */}
+            {/* Ultra-Simple Chapter Bar — One Calm Row, Zero Clutter */}
             {chapterList.length > 0 && (
               <div
-                id="studio-workspace"
-                className="scroll-mt-16 border-b border-zinc-200/70 dark:border-zinc-800/70 bg-[#fafaf8] dark:bg-[#101218]"
+                id="chapters-start"
+                className="scroll-mt-14 border-b border-zinc-900/6 dark:border-white/8 bg-[var(--bg-paper)]/65 dark:bg-white/[0.02]"
               >
-                <div className="mx-auto max-w-[66rem] px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  {/* Simple 3-Mode Studio Switcher */}
-                  <div className="inline-flex items-center rounded-full border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-[#151821] p-1 self-start">
+                <div className="mx-auto max-w-[64rem] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+                  {/* Simple Chapter Stepper */}
+                  <nav
+                    aria-label="Chapters"
+                    className="flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+                  >
+                    {chapterList.map((ch) => {
+                      const isCur = viewMode === 'guided' && ch.id === currentChapter?.id;
+                      return (
+                        <button
+                          key={ch.id}
+                          type="button"
+                          onClick={() => selectLesson(ch.id, false)}
+                          title={`${ch.number}. ${ch.title}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition cursor-pointer shrink-0 ${
+                            isCur
+                              ? 'text-white'
+                              : 'text-zinc-600 dark:text-zinc-400 hover:bg-white/80 dark:hover:bg-white/10 hover:text-zinc-950 dark:hover:text-white'
+                          }`}
+                          style={isCur ? { backgroundColor: accentColor } : undefined}
+                        >
+                          <span className="font-mono">{ch.number}</span>
+                          {isCur && (
+                            <span className="max-w-[190px] truncate hidden sm:inline">
+                              {ch.title}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </nav>
+
+                  {/* Quiet View Links (No Heavy Competing Mode Boxes) */}
+                  <div className="flex items-center gap-4 text-xs font-medium shrink-0">
                     <button
                       type="button"
                       onClick={() => setViewMode('guided')}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                      className={`transition cursor-pointer ${
                         viewMode === 'guided'
-                          ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950'
-                          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+                          ? 'text-zinc-950 dark:text-white underline underline-offset-4'
+                          : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                       }`}
                     >
-                      <Layers className="h-3.5 w-3.5" />
                       Guided
                     </button>
                     <button
                       type="button"
                       onClick={() => setViewMode('labs')}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                      className={`transition cursor-pointer ${
                         viewMode === 'labs'
-                          ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950'
-                          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+                          ? 'text-zinc-950 dark:text-white underline underline-offset-4'
+                          : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                       }`}
                     >
-                      <FlaskConical className="h-3.5 w-3.5" />
-                      <span>{`Labs Only (${site.labCount})`}</span>
+                      {`Labs Only (${site.labCount})`}
                     </button>
                     <button
                       type="button"
                       onClick={() => setViewMode('all')}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                      className={`transition cursor-pointer ${
                         viewMode === 'all'
-                          ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950'
-                          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+                          ? 'text-zinc-950 dark:text-white underline underline-offset-4'
+                          : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                       }`}
                     >
-                      <BookOpen className="h-3.5 w-3.5" />
                       Full Guide
                     </button>
                   </div>
-
-                  {/* Right Side: Interactive Lesson Stepper (Guided) OR Level Filter (Full Guide) */}
-                  {viewMode === 'guided' && (
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                      {chapterList.map((ch, idx) => {
-                        const isCur = ch.id === currentChapter?.id;
-                        const isPassed = idx < activeIdx;
-                        return (
-                          <button
-                            key={ch.id}
-                            type="button"
-                            onClick={() => selectLesson(ch.id, false)}
-                            title={`${ch.number}. ${ch.title} (${ch.difficulty})`}
-                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-xs font-medium transition cursor-pointer shrink-0 ${
-                              isCur
-                                ? 'text-white shadow-xs'
-                                : isPassed
-                                  ? 'bg-zinc-200/75 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-300/70 dark:hover:bg-zinc-700'
-                                  : 'bg-white dark:bg-[#151821] border border-zinc-200/80 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-900 dark:hover:text-white'
-                            }`}
-                            style={isCur ? { backgroundColor: accentColor } : undefined}
-                          >
-                            <span>{ch.number}</span>
-                            {isCur && (
-                              <span className="font-sans text-xs font-medium max-w-[140px] truncate hidden sm:inline">
-                                {ch.title}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {viewMode === 'all' && (
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                      {(['All', 'Beginner', 'Intermediate', 'Advanced'] as const).map((lvl) => (
-                        <button
-                          key={lvl}
-                          type="button"
-                          onClick={() => setLevelFilter(lvl)}
-                          className={`rounded-full px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                            levelFilter === lvl
-                              ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950'
-                              : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-white'
-                          }`}
-                        >
-                          {lvl === 'All' ? 'All Levels' : lvl}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {viewMode === 'labs' && (
-                    <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Interactive sandbox mode — all labs in one view
-                    </div>
-                  )}
                 </div>
               </div>
             )}
 
-            {/* Focused Single-Column Studio Canvas — No Cluttered Left Sidebar! */}
-            <div className="mx-auto max-w-[66rem] px-4 sm:px-6">
+            {/* Focused Single-Column Learning Canvas */}
+            <div className="mx-auto max-w-[64rem] px-4 sm:px-6">
               <article className={viewMode === 'labs' ? 'labs-only-mode' : ''}>
                 {children}
               </article>
 
-              {/* Luxurious Previous / Next Lesson Cards in Guided Mode */}
+              {/* Calm Next / Previous Chapter Turn Cards */}
               {viewMode === 'guided' && chapterList.length > 1 && (
-                <div className="mx-auto max-w-[46rem] pt-6 pb-16 border-t border-zinc-200/75 dark:border-zinc-800/75">
+                <div className="mx-auto max-w-[44rem] pt-8 pb-16 border-t border-zinc-900/8 dark:border-white/8">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {prevChapter ? (
                       <button
                         type="button"
                         onClick={() => selectLesson(prevChapter.id, true)}
-                        className="group flex flex-col items-start justify-between rounded-2xl border border-zinc-200/85 dark:border-zinc-800 bg-[#fafaf8] dark:bg-[#13161e] p-5 text-left hover:border-zinc-300 dark:hover:border-zinc-700 hover:bg-white dark:hover:bg-[#171b24] transition cursor-pointer"
+                        className="group flex flex-col items-start justify-between rounded-2xl border border-zinc-900/10 dark:border-white/10 bg-white/80 dark:bg-white/[0.03] p-5 text-left hover:bg-white dark:hover:bg-white/[0.06] transition cursor-pointer"
                       >
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 group-hover:text-zinc-700 dark:group-hover:text-zinc-200 transition">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
                           <ArrowLeft className="h-3.5 w-3.5" />
                           Previous Lesson
                         </span>
-                        <span className="mt-2 font-medium text-[15px] text-zinc-900 dark:text-zinc-100 leading-snug">
+                        <span className="mt-2 font-medium text-[15px] text-zinc-950 dark:text-white leading-snug">
                           {`${prevChapter.number}. ${prevChapter.title}`}
                         </span>
                       </button>
@@ -702,9 +526,9 @@ export function SiteLayout({
                       <button
                         type="button"
                         onClick={() => selectLesson(nextChapter.id, true)}
-                        className="group flex flex-col items-end justify-between rounded-2xl border border-zinc-900/15 dark:border-zinc-700 bg-zinc-950 dark:bg-white p-5 text-right text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 transition cursor-pointer"
+                        className="group flex flex-col items-end justify-between rounded-2xl bg-zinc-950 dark:bg-white p-5 text-right text-white dark:text-zinc-950 hover:opacity-90 transition cursor-pointer"
                       >
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 dark:text-zinc-600">
+                        <span className="inline-flex items-center gap-1.5 text-xs opacity-70">
                           Next Lesson
                           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                         </span>
@@ -715,9 +539,9 @@ export function SiteLayout({
                     ) : (
                       <a
                         href="#all-unpack-sites"
-                        className="group flex flex-col items-end justify-between rounded-2xl border border-zinc-900/15 dark:border-zinc-700 bg-zinc-950 dark:bg-white p-5 text-right text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 transition"
+                        className="group flex flex-col items-end justify-between rounded-2xl bg-zinc-950 dark:bg-white p-5 text-right text-white dark:text-zinc-950 hover:opacity-90 transition"
                       >
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400 dark:text-emerald-700">
+                        <span className="inline-flex items-center gap-1.5 text-xs opacity-75">
                           Guide Complete
                           <ArrowRight className="h-3.5 w-3.5" />
                         </span>
@@ -733,19 +557,19 @@ export function SiteLayout({
           </GuideViewContext.Provider>
         )}
 
-        {/* Sunlit Architectural OneUptime Editorial Card */}
-        <section className="mx-auto max-w-5xl px-4 sm:px-6 pt-10 pb-14">
-          <div className="rounded-[28px] studio-card bg-[#fafaf8] dark:bg-[#13161e] p-8 sm:p-12">
+        {/* Calm Architectural OneUptime Section */}
+        <section className="mx-auto max-w-5xl px-4 sm:px-6 pt-12 pb-16">
+          <div className="rounded-[28px] award-surface p-8 sm:p-12">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
               <div className="max-w-xl">
                 <div className="inline-flex items-center gap-2.5 mb-4">
                   <span className="text-xs font-medium text-zinc-400">Built by</span>
                   <OneUptimeLogo className="h-5 w-auto" />
                 </div>
-                <h2 className="font-editorial text-2xl sm:text-[2rem] font-medium tracking-tight text-zinc-950 dark:text-zinc-50 leading-tight">
+                <h2 className="font-site-heading text-2xl sm:text-[2rem] text-zinc-950 dark:text-white leading-tight">
                   {site.oneUptimeCta.headline}
                 </h2>
-                <p className="mt-3 text-[15px] text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                <p className="mt-3 text-[15.5px] text-zinc-600 dark:text-zinc-400 leading-relaxed">
                   {site.oneUptimeCta.body}
                 </p>
               </div>
@@ -754,7 +578,7 @@ export function SiteLayout({
                   href={site.oneUptimeCta.primaryHref}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-zinc-950 dark:bg-white px-6 py-3 text-sm font-medium text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 transition"
+                  className="inline-flex items-center gap-2 rounded-full bg-zinc-950 dark:bg-white px-6 py-3 text-sm font-medium text-white dark:text-zinc-950 hover:opacity-90 transition"
                 >
                   {site.oneUptimeCta.primaryLabel}
                   <ArrowUpRight className="h-4 w-4" />
@@ -763,11 +587,8 @@ export function SiteLayout({
                   href={site.oneUptimeCta.secondaryHref}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-zinc-200/90 dark:border-zinc-700 bg-white dark:bg-[#151821] px-5 py-3 text-sm font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
+                  className="inline-flex items-center gap-2 rounded-full border border-zinc-900/12 dark:border-white/12 px-5 py-3 text-sm font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-900/5 dark:hover:bg-white/5 transition"
                 >
-                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M12 0.5C5.37 0.5 0 5.87 0 12.5c0 5.3 3.438 9.8 8.205 11.387.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.085 1.84 1.237 1.84 1.237 1.07 1.835 2.807 1.305 3.492.998.108-.776.418-1.305.762-1.605-2.665-.305-5.467-1.332-5.467-5.93 0-1.31.468-2.38 1.236-3.22-.124-.303-.536-1.524.117-3.176 0 0 1.008-.322 3.3 1.23a11.5 11.5 0 0 1 3.004-.404c1.02.005 2.047.138 3.006.404 2.29-1.552 3.297-1.23 3.297-1.23.655 1.653.243 2.874.12 3.176.77.84 1.235 1.91 1.235 3.22 0 4.61-2.807 5.624-5.48 5.92.43.372.823 1.102.823 2.222 0 1.606-.014 2.9-.014 3.293 0 .322.216.694.825.576C20.565 22.295 24 17.798 24 12.5 24 5.87 18.627 0.5 12 0.5Z" />
-                  </svg>
                   {site.oneUptimeCta.secondaryLabel}
                 </a>
               </div>
@@ -775,18 +596,18 @@ export function SiteLayout({
           </div>
         </section>
 
-        {/* Calm Cross-Linking Gallery: ALL 12 Unpack Domains */}
+        {/* Cross-Linking Showcase: All 12 Standalone Unpack Websites with Bespoke Poster Previews */}
         <section
           id="all-unpack-sites"
-          className="border-t border-zinc-200/75 dark:border-zinc-800/75 bg-[#fafaf8] dark:bg-[#0e1015] py-16 sm:py-20"
+          className="border-t border-zinc-900/6 dark:border-white/8 bg-[var(--bg-paper)]/65 dark:bg-white/[0.02] py-16 sm:py-20"
         >
           <div className="mx-auto max-w-5xl px-4 sm:px-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
               <div>
-                <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-400 mb-2">
+                <div className="font-mono text-xs uppercase tracking-[0.14em] text-zinc-400 mb-2">
                   The Unpack Network
                 </div>
-                <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-zinc-950 dark:text-zinc-50">
+                <h2 className="font-site-heading text-3xl sm:text-4xl text-zinc-950 dark:text-white">
                   Explore all 12 Unpack sites
                 </h2>
               </div>
@@ -803,49 +624,56 @@ export function SiteLayout({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {SITE_LIST.map((item) => {
                 const isCurrent = item.slug === site.slug;
+                const itemId = SITE_IDENTITIES[item.slug];
+                const itemAccent = isDark ? item.accentLight : item.accent;
                 return (
                   <a
                     key={item.slug}
                     href={getSiteUrl(item)}
                     onClick={(e) => handleSiteClick(e, item)}
-                    className={`group flex flex-col justify-between rounded-2xl border p-5 transition-all duration-200 ${
+                    className={`group overflow-hidden rounded-2xl border transition-all duration-200 ${
                       isCurrent
-                        ? 'border-zinc-900/25 dark:border-zinc-600 bg-white dark:bg-[#171b24] shadow-xs'
-                        : 'border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#13161e] hover:-translate-y-0.5 hover:border-zinc-300 dark:hover:border-zinc-700'
+                        ? 'border-zinc-900/25 dark:border-white/25 bg-white dark:bg-[#171b24]'
+                        : 'border-zinc-900/8 dark:border-white/8 bg-white dark:bg-[#141720] hover:-translate-y-0.5 hover:border-zinc-900/20 dark:hover:border-white/20'
                     }`}
                   >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-3">
-                        <div
-                          className="flex h-9 w-9 items-center justify-center rounded-xl"
-                          style={{
-                            backgroundColor: item.accentSoft,
-                            color: theme === 'dark' ? item.accentLight : item.accent,
-                          }}
-                        >
-                          <SiteIcon name={item.iconName} className="h-4 w-4" />
+                    {/* Distinct Mini Poster Band Showing Each Site's Own Color World */}
+                    {item.slug !== 'hub' && (
+                      <div
+                        className="h-20 px-4 py-2 flex items-center justify-center border-b border-zinc-900/5 dark:border-white/5"
+                        style={{
+                          backgroundColor: isDark ? itemId.posterBgDark : itemId.posterBgLight,
+                        }}
+                      >
+                        <div className="h-16 w-40">
+                          <SitePosterArtwork slug={item.slug} accent={itemAccent} isDark={isDark} />
                         </div>
+                      </div>
+                    )}
+                    <div className="p-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3
+                          className="text-[15.5px] font-semibold text-zinc-950 dark:text-white"
+                          style={{ fontFamily: itemId.headingFont }}
+                          data-no-translate="true"
+                        >
+                          {item.name}
+                        </h3>
                         {isCurrent && (
-                          <span className="font-mono text-[10.5px] font-medium text-emerald-600 dark:text-emerald-400">
+                          <span className="font-mono text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
                             Viewing
                           </span>
                         )}
                       </div>
-                      <h3
-                        className="font-display text-[15.5px] font-semibold text-zinc-950 dark:text-white"
-                        data-no-translate="true"
-                      >
-                        {item.name}
-                      </h3>
                       <div
-                        className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5"
+                        className="font-mono text-xs text-zinc-400 mt-0.5"
                         data-no-translate="true"
                       >
                         {item.domain}
                         {item.aliases && item.aliases.length > 0 ? ` · ${item.aliases[0]}` : ''}
                       </div>
-                      <p className="mt-2.5 text-[13px] leading-relaxed text-zinc-500 dark:text-zinc-400 line-clamp-2">
-                        {item.tagline}
+                      <p className="mt-2 text-[13px] leading-relaxed text-zinc-500 dark:text-zinc-400 line-clamp-2">
+                        {itemId.simpleHook}
                       </p>
                     </div>
                   </a>
@@ -856,12 +684,12 @@ export function SiteLayout({
         </section>
       </main>
 
-      {/* Whisper-Clean Minimal Footer */}
-      <footer className="border-t border-zinc-200/70 dark:border-zinc-800/70 bg-white dark:bg-[#0b0c10] py-8">
+      {/* Whisper-Clean Standalone Footer */}
+      <footer className="border-t border-zinc-900/6 dark:border-white/8 bg-[var(--bg-canvas)] py-8">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <UnpackMark accent={accentColor} className="h-6 w-6" />
-            <span className="font-display text-sm font-semibold text-zinc-950 dark:text-white" data-no-translate="true">
+            <span className="text-sm font-semibold text-zinc-950 dark:text-white" data-no-translate="true">
               {site.name}
             </span>
             <span className="text-xs text-zinc-400">by</span>

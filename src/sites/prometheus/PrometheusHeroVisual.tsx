@@ -1,152 +1,118 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Flame } from 'lucide-react';
 import { useTheme } from '../../utils/theme';
-
-const INITIAL_SERIES = [38, 42, 40, 46, 44, 48, 45, 43, 47, 45];
 
 export function PrometheusHeroVisual() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
-  const [points, setPoints] = useState<number[]>(INITIAL_SERIES);
-  const [spikeActive, setSpikeActive] = useState(false);
-  const [scrapeCount, setScrapeCount] = useState(12);
+  const [spike, setSpike] = useState(false);
 
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setScrapeCount((c) => c + 1);
-      setPoints((prev) => {
-        const nextVal = spikeActive
-          ? 78 + Math.round(Math.random() * 18)
-          : 36 + Math.round(Math.random() * 16);
-        return [...prev.slice(1), nextVal];
-      });
-    }, 1800);
-    return () => window.clearInterval(id);
-  }, [spikeActive]);
+  const orange = isDark ? '#fb923c' : '#c2410c';
+  const card = isDark ? '#211912' : '#ffffff';
+  const ink = isDark ? '#f4f4f5' : '#141416';
+  const muted = '#71717a';
+  const lineBg = isDark ? '#33261b' : '#eadbc9';
 
-  const latest = points[points.length - 1];
-  const polylinePoints = points
-    .map((v, i) => {
-      const x = 16 + (i * 348) / (points.length - 1);
-      const y = 130 - v * 1.1;
-      return `${x},${y}`;
-    })
-    .join(' ');
-
-  const areaPoints = `16,130 ${polylinePoints} 364,130`;
-  const accent = isDark ? '#fb923c' : '#ea580c';
+  const calmCurve = 'M 490 175 L 550 172 L 610 176 L 670 168 L 730 171 L 790 166 L 850 169';
+  const spikeCurve = 'M 490 175 L 550 172 L 610 168 L 670 96 L 730 62 L 790 78 L 850 68';
 
   return (
-    <div className="bg-white dark:bg-[#151821]">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200/75 dark:border-zinc-800/80 px-6 sm:px-9 py-5">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="h-2 w-2 rounded-full bg-orange-500 animate-pulse" />
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
-              Pull-Based Scraping
-            </span>
-          </div>
-          <h2 className="font-display text-lg sm:text-xl font-semibold text-zinc-950 dark:text-white">
-            Prometheus pulls /metrics on a timer and graphs time-series live
-          </h2>
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-900/6 dark:border-white/8 px-6 sm:px-8 py-4">
+        <div className="text-sm sm:text-base font-medium text-zinc-900 dark:text-zinc-100">
+          Prometheus checks your services every 15 seconds and draws the live curve
         </div>
 
-        <button
-          type="button"
-          onClick={() => setSpikeActive((s) => !s)}
-          className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition cursor-pointer ${
-            spikeActive
-              ? 'bg-rose-600 text-white hover:bg-rose-500'
-              : 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200'
-          }`}
-        >
-          <Flame className="h-3.5 w-3.5" />
-          {spikeActive ? 'Calm Traffic' : 'Trigger Traffic Spike'}
-        </button>
+        <div className="inline-flex rounded-full border border-zinc-900/10 dark:border-white/10 bg-[var(--bg-paper)] p-1">
+          <button
+            type="button"
+            onClick={() => setSpike(false)}
+            className={`rounded-full px-4 py-1.5 text-xs font-medium transition cursor-pointer ${
+              !spike
+                ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950'
+                : 'text-zinc-600 dark:text-zinc-400'
+            }`}
+          >
+            Calm Traffic
+          </button>
+          <button
+            type="button"
+            onClick={() => setSpike(true)}
+            className={`rounded-full px-4 py-1.5 text-xs font-medium transition cursor-pointer ${
+              spike ? 'bg-orange-600 text-white' : 'text-zinc-600 dark:text-zinc-400'
+            }`}
+          >
+            Traffic Spike
+          </button>
+        </div>
       </div>
 
-      <div className="bg-dot-grid px-5 py-8 sm:px-10 sm:py-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          {/* Left: Pull Scrape Flow */}
-          <div className="lg:col-span-5 space-y-3">
-            {[
-              { name: 'api-service', endpoint: ':8080/metrics', rps: spikeActive ? '1,840/s' : '420/s' },
-              { name: 'checkout-worker', endpoint: ':9091/metrics', rps: spikeActive ? '920/s' : '210/s' },
-              { name: 'postgres-exporter', endpoint: ':9187/metrics', rps: spikeActive ? '610/s' : '145/s' },
-            ].map((target, idx) => (
-              <div
-                key={target.name}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200/85 dark:border-zinc-800 bg-white dark:bg-[#151821] px-5 py-4"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <motion.span
-                    animate={{ scale: [1, 1.35, 1], opacity: [0.6, 1, 0.6] }}
-                    transition={{ duration: 1.8, delay: idx * 0.25, repeat: Infinity }}
-                    className="h-2.5 w-2.5 rounded-full bg-orange-500 shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold text-zinc-950 dark:text-white truncate">
-                      {target.name}
-                    </div>
-                    <div className="font-mono text-xs text-zinc-400">{target.endpoint}</div>
-                  </div>
-                </div>
-                <span className="font-mono text-sm font-bold text-orange-600 dark:text-orange-400 shrink-0">
-                  {target.rps}
-                </span>
-              </div>
-            ))}
-          </div>
+      <div className="px-4 py-6 sm:px-10 sm:py-8 bg-[var(--bg-paper)]/55 dark:bg-[#17110c]">
+        <svg
+          viewBox="0 0 920 242"
+          className="w-full h-auto select-none"
+          role="img"
+          aria-label="Simple pull-scraping diagram showing Prometheus collecting numbers from apps and plotting a smooth time-series graph"
+        >
+          {/* Pull lines */}
+          <path d="M 190 72 H 275 M 190 124 H 275 M 190 176 H 275" stroke={orange} strokeWidth="2.2" strokeDasharray="6 5" className="animate-dash-flow" />
+          <line x1="405" y1="124" x2="462" y2="124" stroke={orange} strokeWidth="2.8" />
 
-          {/* Right: Large Live Time-Series Graph */}
-          <div className="lg:col-span-7 rounded-2xl border border-zinc-200/85 dark:border-zinc-800 bg-white dark:bg-[#151821] p-6">
-            <div className="flex items-baseline justify-between gap-2 mb-4">
-              <div>
-                <div className="font-mono text-xs text-zinc-400">
-                  rate(http_requests_total[1m])
-                </div>
-                <div className="font-mono text-3xl font-bold text-zinc-950 dark:text-white mt-0.5">
-                  {`${latest * 24} req/s`}
-                </div>
-              </div>
-              <span className="font-mono text-xs text-zinc-400">
-                {`Scrape #${scrapeCount}`}
-              </span>
-            </div>
+          {/* 3 Clean Targets */}
+          {[
+            { y: 48, label: 'Web App' },
+            { y: 100, label: 'API Server' },
+            { y: 152, label: 'Database' },
+          ].map((item) => (
+            <g key={item.label}>
+              <rect x="40" y={item.y} width="150" height="46" rx="12" fill={card} stroke={lineBg} strokeWidth="1.8" />
+              <text x="115" y={item.y + 28} textAnchor="middle" fontSize="14.5" fontFamily="Space Grotesk, Inter, sans-serif" fontWeight="600" fill={ink}>
+                {item.label}
+              </text>
+            </g>
+          ))}
 
-            <svg viewBox="0 0 380 140" className="w-full h-40 overflow-visible">
-              <defs>
-                <linearGradient id="promAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={accent} stopOpacity="0.22" />
-                  <stop offset="100%" stopColor={accent} stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <line
-                x1="16"
-                y1="130"
-                x2="364"
-                y2="130"
-                stroke={isDark ? '#27272a' : '#e4e4e7'}
-                strokeWidth="1.5"
-              />
-              <polygon points={areaPoints} fill="url(#promAreaGrad)" />
-              <polyline
-                fill="none"
-                stroke={accent}
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                points={polylinePoints}
-              />
-              <circle
-                cx="364"
-                cy={130 - latest * 1.1}
-                r="6"
-                fill={accent}
-              />
-            </svg>
-          </div>
+          {/* Prometheus Collector */}
+          <rect x="275" y="72" width="130" height="104" rx="22" fill={isDark ? 'rgba(251,146,60,0.14)' : '#fff7ed'} stroke={orange} strokeWidth="2.6" />
+          <text x="340" y="118" textAnchor="middle" fontSize="16" fontFamily="Space Grotesk, Inter, sans-serif" fontWeight="700" fill={orange}>
+            Prometheus
+          </text>
+          <text x="340" y="140" textAnchor="middle" fontSize="12" fontFamily="JetBrains Mono, monospace" fill={muted}>
+            GET /metrics
+          </text>
+
+          {/* Giant Clean Time-Series Chart */}
+          <rect x="462" y="34" width="420" height="180" rx="22" fill={card} stroke={lineBg} strokeWidth="1.8" />
+          <text x="490" y="64" fontSize="12" fontFamily="JetBrains Mono, monospace" fill={muted}>
+            REQUESTS PER SECOND
+          </text>
+          <text x="854" y="64" textAnchor="end" fontSize="18" fontFamily="JetBrains Mono, monospace" fontWeight="700" fill={orange}>
+            {spike ? '2,400 / s' : '420 / s'}
+          </text>
+          <line x1="490" y1="188" x2="854" y2="188" stroke={lineBg} strokeWidth="1.5" />
+          <motion.path
+            d={spike ? spikeCurve : calmCurve}
+            animate={{ d: spike ? spikeCurve : calmCurve }}
+            transition={{ duration: 0.45, ease: 'easeInOut' }}
+            fill="none"
+            stroke={orange}
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <motion.circle
+            cx="850"
+            r="6.5"
+            fill={orange}
+            animate={{ cy: spike ? 68 : 169 }}
+            transition={{ duration: 0.45, ease: 'easeInOut' }}
+          />
+        </svg>
+
+        <div className="mt-4 rounded-2xl border border-zinc-900/6 dark:border-white/8 bg-white dark:bg-[#211912] px-6 py-3.5 text-center text-sm sm:text-[15px] text-zinc-700 dark:text-zinc-300">
+          {spike
+            ? 'Every scrape adds a fresh timestamped number — letting PromQL spot traffic surges in seconds.'
+            : 'Apps simply expose plain numbers at /metrics, and Prometheus pulls them cleanly on a steady beat.'}
         </div>
       </div>
     </div>

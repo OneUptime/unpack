@@ -1,287 +1,221 @@
 import { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Plus, Power, RotateCcw } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useTheme } from '../../utils/theme';
-
-interface AppUnit {
-  id: string;
-  name: string;
-  runtime: string;
-  ramMb: number;
-  running: boolean;
-  tone: string;
-}
-
-const INITIAL_APPS: AppUnit[] = [
-  { id: 'api', name: 'API Server', runtime: 'node:20', ramMb: 24, running: true, tone: '#0284c7' },
-  { id: 'worker', name: 'Job Worker', runtime: 'go:1.22', ramMb: 14, running: true, tone: '#0891b2' },
-  { id: 'cache', name: 'Redis Cache', runtime: 'redis:7', ramMb: 10, running: true, tone: '#059669' },
-];
-
-const EXTRA_APPS: Omit<AppUnit, 'id' | 'running'>[] = [
-  { name: 'Web Proxy', runtime: 'nginx', ramMb: 8, tone: '#4f46e5' },
-  { name: 'Telemetry', runtime: 'otel', ramMb: 18, tone: '#d97706' },
-];
 
 export function DockerHeroVisual() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const [mode, setMode] = useState<'containers' | 'vms'>('containers');
-  const [apps, setApps] = useState<AppUnit[]>(INITIAL_APPS);
-  const [extraIdx, setExtraIdx] = useState(0);
 
-  const runningApps = apps.filter((a) => a.running);
-  const containerRam = runningApps.reduce((sum, a) => sum + a.ramMb, 0);
-  const vmRam = runningApps.length * 1024 + containerRam;
-  const totalRam = mode === 'containers' ? containerRam : vmRam;
-  const bootTime = mode === 'containers' ? '35 ms' : '22 sec';
+  const ink = isDark ? '#f4f4f5' : '#141416';
+  const muted = isDark ? '#71717a' : '#71717a';
+  const card = isDark ? '#141d29' : '#ffffff';
+  const blue = isDark ? '#38bdf8' : '#0284c7';
+  const amber = isDark ? '#fbbf24' : '#d97706';
+  const border = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(20,20,22,0.12)';
 
-  const handleAdd = () => {
-    const stopped = apps.find((a) => !a.running);
-    if (stopped) {
-      setApps((prev) => prev.map((a) => (a.id === stopped.id ? { ...a, running: true } : a)));
-      return;
-    }
-    if (apps.length >= 5) return;
-    const tpl = EXTRA_APPS[extraIdx % EXTRA_APPS.length];
-    setApps((prev) => [...prev, { ...tpl, id: `app-${Date.now()}`, running: true }]);
-    setExtraIdx((i) => i + 1);
-  };
-
-  const handleToggle = (id: string) => {
-    setApps((prev) => prev.map((a) => (a.id === id ? { ...a, running: !a.running } : a)));
-  };
-
-  const handleReset = () => {
-    setApps(INITIAL_APPS);
-    setMode('containers');
-    setExtraIdx(0);
-  };
+  const apps = [
+    { name: 'Web App', x: 220 },
+    { name: 'Worker', x: 460 },
+    { name: 'Cache', x: 700 },
+  ];
 
   return (
-    <div className="bg-white dark:bg-[#151821]">
-      {/* Clean Instrument Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200/75 dark:border-zinc-800/80 px-6 sm:px-9 py-5">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="h-2 w-2 rounded-full bg-sky-500" />
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
-              Visual Mental Model
-            </span>
-          </div>
-          <h2 className="font-display text-lg sm:text-xl font-semibold text-zinc-950 dark:text-white">
-            Containers vs. Virtual Machines
-          </h2>
+    <div>
+      {/* Minimal Single-Toggle Top Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-900/6 dark:border-white/8 px-6 sm:px-8 py-4">
+        <div className="text-sm sm:text-base font-medium text-zinc-900 dark:text-zinc-100">
+          {mode === 'containers'
+            ? 'Docker: 3 apps sharing 1 single engine'
+            : 'Virtual Machines: every app carries its own heavy computer'}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-full border border-zinc-200/90 dark:border-zinc-800 bg-[#fafaf8] dark:bg-[#0f1117] p-1">
-            <button
-              type="button"
-              onClick={() => setMode('containers')}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
-                mode === 'containers'
-                  ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
-              }`}
-            >
-              Docker Containers
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('vms')}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
-                mode === 'vms'
-                  ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
-              }`}
-            >
-              Virtual Machines
-            </button>
-          </div>
-
+        <div className="inline-flex rounded-full border border-zinc-900/10 dark:border-white/10 bg-[var(--bg-paper)] p-1">
           <button
             type="button"
-            onClick={handleAdd}
-            disabled={apps.length >= 5 && apps.every((a) => a.running)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-sky-600 hover:bg-sky-500 disabled:opacity-40 px-4 py-2 text-xs font-medium text-white transition cursor-pointer"
+            onClick={() => setMode('containers')}
+            className={`rounded-full px-4 py-1.5 text-xs font-medium transition cursor-pointer ${
+              mode === 'containers'
+                ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950'
+                : 'text-zinc-600 dark:text-zinc-400'
+            }`}
           >
-            <Plus className="h-3.5 w-3.5" />
-            Add App
+            Docker Containers
           </button>
-
           <button
             type="button"
-            onClick={handleReset}
-            aria-label="Reset"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-zinc-200/90 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition cursor-pointer"
+            onClick={() => setMode('vms')}
+            className={`rounded-full px-4 py-1.5 text-xs font-medium transition cursor-pointer ${
+              mode === 'vms'
+                ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950'
+                : 'text-zinc-600 dark:text-zinc-400'
+            }`}
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            Virtual Machines
           </button>
         </div>
       </div>
 
-      {/* Spacious Visual Stage */}
-      <div className="bg-dot-grid px-5 py-8 sm:px-10 sm:py-10">
-        {/* Large App Blocks */}
-        <div
-          className={`grid gap-4 ${
-            apps.length <= 3
-              ? 'grid-cols-1 sm:grid-cols-3'
-              : apps.length === 4
-                ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
-                : 'grid-cols-1 sm:grid-cols-3 lg:grid-cols-5'
-          }`}
+      {/* Pure, Dead-Simple Illustrated SVG Diagram */}
+      <div className="px-4 py-6 sm:px-10 sm:py-8 bg-[var(--bg-paper)]/45 dark:bg-[#0d141d]">
+        <svg
+          viewBox="0 0 920 268"
+          className="w-full h-auto select-none"
+          role="img"
+          aria-label="Simple visual comparing 3 Docker containers sharing one Linux kernel versus 3 heavy Virtual Machines each booting a full Guest OS"
         >
-          <AnimatePresence mode="popLayout">
-            {apps.map((app) => (
-              <motion.button
-                key={app.id}
-                type="button"
-                layout
-                initial={{ opacity: 0, scale: 0.92, y: -10 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-                onClick={() => handleToggle(app.id)}
-                className={`group flex flex-col justify-between rounded-2xl border p-5 text-left transition cursor-pointer ${
-                  app.running
-                    ? 'bg-white dark:bg-[#151821] border-zinc-200/90 dark:border-zinc-700/80 shadow-xs hover:border-sky-400 dark:hover:border-sky-500'
-                    : 'bg-zinc-100/70 dark:bg-zinc-900/40 border-dashed border-zinc-300 dark:border-zinc-700 opacity-55'
-                }`}
+          {/* 3 Clean App Shipping Containers */}
+          {apps.map((app, i) => (
+            <motion.g
+              key={app.name}
+              animate={{ y: mode === 'containers' ? 42 : 12 }}
+              transition={{ duration: 0.4, ease: 'easeInOut' }}
+            >
+              {/* Shipping Container Box */}
+              <rect
+                x={app.x - 86}
+                y="24"
+                width="172"
+                height="72"
+                rx="14"
+                fill={card}
+                stroke={mode === 'containers' ? blue : border}
+                strokeWidth="2.2"
+              />
+              {/* Subtle corrugated container stripes */}
+              <line x1={app.x - 54} y1="38" x2={app.x - 54} y2="82" stroke={blue} strokeOpacity="0.16" strokeWidth="2" />
+              <line x1={app.x + 54} y1="38" x2={app.x + 54} y2="82" stroke={blue} strokeOpacity="0.16" strokeWidth="2" />
+              <text
+                x={app.x}
+                y="56"
+                textAnchor="middle"
+                fontSize="17"
+                fontFamily="Space Grotesk, Inter, sans-serif"
+                fontWeight="700"
+                fill={ink}
               >
-                <div className="w-full">
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: app.running ? app.tone : '#a1a1aa' }}
-                    />
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400 group-hover:text-zinc-800 dark:group-hover:text-zinc-200 transition">
-                      <Power className="h-3 w-3" />
-                      {app.running ? 'Running' : 'Stopped'}
-                    </span>
-                  </div>
+                {app.name}
+              </text>
+              <text
+                x={app.x}
+                y="78"
+                textAnchor="middle"
+                fontSize="12.5"
+                fontFamily="JetBrains Mono, monospace"
+                fill={muted}
+              >
+                {i === 0 ? '24 MB' : i === 1 ? '14 MB' : '10 MB'}
+              </text>
 
-                  <div className="text-base font-semibold text-zinc-950 dark:text-white">
-                    {app.name}
-                  </div>
-                  <div className="font-mono text-xs text-zinc-400 mt-0.5">{app.runtime}</div>
-                </div>
-
-                {/* VM Mode: Heavy Guest OS inside EVERY app box! */}
-                <AnimatePresence initial={false}>
-                  {mode === 'vms' && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                      animate={{ opacity: 1, height: 'auto', marginTop: 16 }}
-                      exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                      className="overflow-hidden w-full"
-                    >
-                      <div className="rounded-xl border border-amber-300/80 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/10 px-3 py-3 text-center">
-                        <div className="text-xs font-semibold text-amber-900 dark:text-amber-300">
-                          Full Guest OS
-                        </div>
-                        <div className="font-mono text-[11px] text-amber-700/80 dark:text-amber-400/80 mt-0.5">
-                          +1,024 MB RAM
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                <div className="mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between font-mono text-xs text-zinc-500 dark:text-zinc-400 w-full">
-                  <span>Memory</span>
-                  <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-                    {app.running ? `${mode === 'containers' ? app.ramMb : app.ramMb + 1024} MB` : '0 MB'}
-                  </span>
-                </div>
-              </motion.button>
-            ))}
-          </AnimatePresence>
-        </div>
-
-        {/* Clean Animated SVG Flow Connectors */}
-        <div className="my-2 flex items-center justify-center">
-          <svg viewBox="0 0 900 44" className="w-full h-11 overflow-visible" aria-hidden="true">
-            {[150, 450, 750].map((x, idx) => (
-              <g key={x}>
-                <line
-                  x1={x}
-                  y1={2}
-                  x2={x}
-                  y2={42}
-                  stroke={mode === 'containers' ? '#0284c7' : '#d97706'}
-                  strokeOpacity={isDark ? 0.45 : 0.35}
-                  strokeWidth="2.5"
-                  strokeDasharray="5 6"
+              {/* Heavy Duplicate Guest OS (only appears in VM mode) */}
+              <motion.g
+                initial={false}
+                animate={{
+                  opacity: mode === 'vms' ? 1 : 0,
+                  scaleY: mode === 'vms' ? 1 : 0.6,
+                }}
+                transition={{ duration: 0.35, ease: 'easeInOut' }}
+                style={{ transformOrigin: `${app.x}px 104px` }}
+              >
+                <rect
+                  x={app.x - 94}
+                  y="104"
+                  width="188"
+                  height="64"
+                  rx="14"
+                  fill={isDark ? 'rgba(251,191,36,0.14)' : '#fef3c7'}
+                  stroke={amber}
+                  strokeWidth="2"
                 />
-                {runningApps.length > 0 && (
-                  <motion.circle
-                    cx={x}
-                    r="4"
-                    fill={mode === 'containers' ? '#0284c7' : '#d97706'}
-                    animate={{ cy: [5, 39, 5] }}
-                    transition={{
-                      duration: mode === 'containers' ? 1.5 : 3.2,
-                      delay: idx * 0.3,
-                      repeat: Infinity,
-                      ease: 'easeInOut',
-                    }}
-                  />
-                )}
-              </g>
-            ))}
-          </svg>
+                <text
+                  x={app.x}
+                  y="133"
+                  textAnchor="middle"
+                  fontSize="14.5"
+                  fontFamily="Inter, sans-serif"
+                  fontWeight="600"
+                  fill={isDark ? '#fcd34d' : '#92400e'}
+                >
+                  Full Guest OS
+                </text>
+                <text
+                  x={app.x}
+                  y="153"
+                  textAnchor="middle"
+                  fontSize="12"
+                  fontFamily="JetBrains Mono, monospace"
+                  fill={isDark ? '#fbbf24' : '#b45309'}
+                >
+                  +1,024 MB extra
+                </text>
+              </motion.g>
+            </motion.g>
+          ))}
+
+          {/* Foundation Hull / Shared Kernel */}
+          <motion.g
+            animate={{ y: mode === 'containers' ? 0 : 28 }}
+            transition={{ duration: 0.4, ease: 'easeInOut' }}
+          >
+            <path
+              d="M 105 162 H 815 L 785 224 H 135 Z"
+              fill={
+                mode === 'containers'
+                  ? isDark
+                    ? 'rgba(56,189,248,0.14)'
+                    : '#e0f2fe'
+                  : isDark
+                    ? 'rgba(255,255,255,0.05)'
+                    : '#f4f4f5'
+              }
+              stroke={mode === 'containers' ? blue : border}
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+            />
+            <text
+              x="460"
+              y="191"
+              textAnchor="middle"
+              fontSize="18"
+              fontFamily="Space Grotesk, Inter, sans-serif"
+              fontWeight="700"
+              fill={mode === 'containers' ? (isDark ? '#e0f2fe' : '#0c4a6e') : ink}
+            >
+              {mode === 'containers'
+                ? 'One Shared Linux Kernel'
+                : 'Physical Server + Hypervisor'}
+            </text>
+            <text
+              x="460"
+              y="212"
+              textAnchor="middle"
+              fontSize="13"
+              fontFamily="Inter, sans-serif"
+              fill={muted}
+            >
+              {mode === 'containers'
+                ? 'No duplicate operating systems — just 3 lightweight isolated apps'
+                : '3 complete copies of Linux running side by side for 3 small apps'}
+            </text>
+          </motion.g>
+        </svg>
+
+        {/* Single Crystal-Clear Bottom Takeaway */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-900/6 dark:border-white/8 bg-white dark:bg-[#141d29] px-6 py-3.5">
+          <div className="text-sm sm:text-[15px] text-zinc-600 dark:text-zinc-300">
+            {mode === 'containers'
+              ? 'Because containers share one kernel, they boot almost instantly and use 60× less memory.'
+              : 'Virtual machines isolate well, but every single VM boots a whole operating system from scratch.'}
+          </div>
+          <div className="flex items-center gap-5 font-mono text-sm font-bold shrink-0">
+            <span style={{ color: mode === 'containers' ? blue : amber }}>
+              {mode === 'containers' ? '48 MB RAM' : '3,120 MB RAM'}
+            </span>
+            <span className="text-zinc-900 dark:text-white">
+              {mode === 'containers' ? '0.04s start' : '22s start'}
+            </span>
+          </div>
         </div>
-
-        {/* Shared Foundation Bar */}
-        <motion.div
-          layout
-          className={`rounded-2xl border px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${
-            mode === 'containers'
-              ? 'border-sky-200/90 dark:border-sky-500/30 bg-sky-50/70 dark:bg-sky-500/10'
-              : 'border-amber-200/90 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/10'
-          }`}
-        >
-          <div>
-            <div className="text-base font-semibold text-zinc-950 dark:text-white">
-              {mode === 'containers'
-                ? 'One Shared Linux Kernel (Docker Engine)'
-                : 'Hypervisor + Separate Guest OS per App'}
-            </div>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">
-              {mode === 'containers'
-                ? 'Every container shares the host kernel directly — zero duplicate operating systems.'
-                : 'Every virtual machine boots a complete copy of Linux, burning gigabytes of RAM.'}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-6 shrink-0">
-            <div>
-              <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                Total RAM
-              </div>
-              <div
-                className={`font-mono text-2xl font-bold ${
-                  mode === 'containers'
-                    ? 'text-sky-700 dark:text-sky-300'
-                    : 'text-amber-700 dark:text-amber-300'
-                }`}
-              >
-                {`${totalRam.toLocaleString()} MB`}
-              </div>
-            </div>
-            <div className="h-9 w-px bg-zinc-200 dark:bg-zinc-700" />
-            <div>
-              <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                Startup
-              </div>
-              <div className="font-mono text-2xl font-bold text-zinc-950 dark:text-white">
-                {bootTime}
-              </div>
-            </div>
-          </div>
-        </motion.div>
       </div>
     </div>
   );

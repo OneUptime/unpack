@@ -1,182 +1,161 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Cpu, HardDrive, Network } from 'lucide-react';
 import { useTheme } from '../../utils/theme';
 
-type SyscallKey = 'read' | 'socket' | 'fork';
+type ActionId = 'disk' | 'net' | 'cpu';
 
-const SYSCALLS: Record<
-  SyscallKey,
-  {
-    label: string;
-    syscall: string;
-    target: 'disk' | 'net' | 'cpu';
-    summary: string;
-  }
+const ACTIONS: Record<
+  ActionId,
+  { label: string; targetX: number; syscall: string; caption: string }
 > = {
-  read: {
-    label: 'Read File',
-    syscall: 'read(fd, buf, 4096)',
-    target: 'disk',
-    summary: 'Your app cannot touch the SSD directly. It asks the Linux Kernel via read(), checks file permissions, and returns bytes from Page Cache.',
+  disk: {
+    label: 'Save a File',
+    targetX: 210,
+    syscall: 'write()',
+    caption: 'Apps never touch your hard drive directly. They ask the Linux Kernel, which checks permissions and writes safely.',
   },
-  socket: {
-    label: 'Send Network Packet',
-    syscall: 'sendto(sock, data)',
-    target: 'net',
-    summary: 'The kernel wraps your payload in TCP/IP headers and hands it to the network card driver safely.',
+  net: {
+    label: 'Send Data',
+    targetX: 460,
+    syscall: 'sendto()',
+    caption: 'The Kernel packages your data into network packets and hands them safely to your Wi-Fi or Ethernet card.',
   },
-  fork: {
-    label: 'Start New Process',
-    syscall: 'clone() + execve()',
-    target: 'cpu',
-    summary: 'The kernel allocates a new PID, isolated virtual memory table, and schedules the process onto a CPU core.',
+  cpu: {
+    label: 'Start an App',
+    targetX: 710,
+    syscall: 'execve()',
+    caption: 'The Kernel gives the new program its own private memory space and schedules time on your CPU.',
   },
 };
 
 export function LinuxHeroMonitor() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
-  const [active, setActive] = useState<SyscallKey>('read');
-  const [pulseId, setPulseId] = useState(0);
+  const [selected, setSelected] = useState<ActionId>('disk');
 
-  const info = SYSCALLS[active];
-  const accent = isDark ? '#fbbf24' : '#d97706';
+  const info = ACTIONS[selected];
+  const amber = isDark ? '#fbbf24' : '#b45309';
+  const card = isDark ? '#1e1c14' : '#ffffff';
+  const ink = isDark ? '#f4f4f5' : '#141416';
+  const muted = '#71717a';
+  const stroke = isDark ? '#332f22' : '#e6dec8';
 
-  const trigger = (key: SyscallKey) => {
-    setActive(key);
-    setPulseId((p) => p + 1);
-  };
+  const pillars: { id: ActionId; title: string; x: number }[] = [
+    { id: 'disk', title: 'Storage (SSD)', x: 210 },
+    { id: 'net', title: 'Network Card', x: 460 },
+    { id: 'cpu', title: 'CPU & Memory', x: 710 },
+  ];
 
   return (
-    <div className="bg-white dark:bg-[#151821]">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200/75 dark:border-zinc-800/80 px-6 sm:px-9 py-5">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="h-2 w-2 rounded-full bg-amber-500" />
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
-              User Space → Kernel Space
-            </span>
-          </div>
-          <h2 className="font-display text-lg sm:text-xl font-semibold text-zinc-950 dark:text-white">
-            How every Linux app talks to hardware through syscalls
-          </h2>
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-900/6 dark:border-white/8 px-6 sm:px-8 py-4">
+        <div className="text-sm sm:text-base font-medium text-zinc-900 dark:text-zinc-100">
+          The Linux Kernel sits safely between your apps and your hardware
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {(['read', 'socket', 'fork'] as SyscallKey[]).map((key) => (
+        <div className="inline-flex rounded-full border border-zinc-900/10 dark:border-white/10 bg-[var(--bg-paper)] p-1">
+          {(['disk', 'net', 'cpu'] as ActionId[]).map((key) => (
             <button
               key={key}
               type="button"
-              onClick={() => trigger(key)}
-              className={`rounded-full px-4 py-1.5 text-xs font-medium transition cursor-pointer ${
-                active === key
+              onClick={() => setSelected(key)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                selected === key
                   ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950'
-                  : 'border border-zinc-200/90 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:border-zinc-400'
+                  : 'text-zinc-600 dark:text-zinc-400'
               }`}
             >
-              {SYSCALLS[key].label}
+              {ACTIONS[key].label}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="bg-dot-grid px-5 py-8 sm:px-10 sm:py-10">
-        {/* Top: User Space */}
-        <div className="mx-auto max-w-2xl rounded-2xl border border-zinc-200/90 dark:border-zinc-700/80 bg-white dark:bg-[#151821] px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
-              User Space (Ring 3 · Restricted)
-            </div>
-            <div className="text-base font-semibold text-zinc-950 dark:text-white mt-0.5">
-              Your Application (Node.js / Python / Nginx)
-            </div>
-          </div>
-          <code className="rounded-xl border border-amber-200 dark:border-amber-500/35 bg-amber-50/75 dark:bg-amber-500/10 px-3.5 py-1.5 font-mono text-xs font-semibold text-amber-800 dark:text-amber-300">
+      <div className="px-4 py-6 sm:px-10 sm:py-8 bg-[var(--bg-paper)]/55 dark:bg-[#15130d]">
+        <svg
+          viewBox="0 0 920 250"
+          className="w-full h-auto select-none"
+          role="img"
+          aria-label="Simple diagram showing Your App talking through the Linux Kernel gatekeeper to Storage, Network, and CPU"
+        >
+          {/* Base connectors */}
+          {pillars.map((p) => (
+            <line
+              key={p.id}
+              x1="460"
+              y1="146"
+              x2={p.x}
+              y2="180"
+              stroke={selected === p.id ? amber : stroke}
+              strokeWidth={selected === p.id ? 3.5 : 1.8}
+            />
+          ))}
+          <line x1="460" y1="74" x2="460" y2="108" stroke={amber} strokeWidth="3.5" />
+
+          {/* Top: Your App */}
+          <rect x="310" y="18" width="300" height="56" rx="16" fill={card} stroke={stroke} strokeWidth="2" />
+          <text x="460" y="51" textAnchor="middle" fontSize="17" fontFamily="IBM Plex Sans, Inter, sans-serif" fontWeight="700" fill={ink}>
+            Your App (User Space)
+          </text>
+
+          {/* Middle: Linux Kernel Gatekeeper */}
+          <rect
+            x="160"
+            y="104"
+            width="600"
+            height="48"
+            rx="14"
+            fill={isDark ? 'rgba(251,191,36,0.14)' : '#fef3c7'}
+            stroke={amber}
+            strokeWidth="2.4"
+          />
+          <text x="380" y="133" textAnchor="middle" fontSize="16" fontFamily="IBM Plex Sans, Inter, sans-serif" fontWeight="700" fill={isDark ? '#fde68a' : '#78350f'}>
+            Linux Kernel Gatekeeper
+          </text>
+          <text x="640" y="133" textAnchor="middle" fontSize="13" fontFamily="JetBrains Mono, monospace" fontWeight="700" fill={amber}>
             {info.syscall}
-          </code>
-        </div>
+          </text>
 
-        {/* Syscall Gate Crossing SVG */}
-        <div className="mx-auto max-w-2xl relative py-2 flex items-center justify-center">
-          <svg viewBox="0 0 600 58" className="w-full h-14 overflow-visible" aria-hidden="true">
-            <line
-              x1="40"
-              y1="29"
-              x2="560"
-              y2="29"
-              stroke={accent}
-              strokeOpacity="0.45"
-              strokeWidth="2"
-              strokeDasharray="6 6"
-            />
-            <line
-              x1="300"
-              y1="0"
-              x2="300"
-              y2="58"
-              stroke={accent}
-              strokeWidth="3"
-            />
-            <motion.circle
-              key={pulseId}
-              cx="300"
-              r="7"
-              fill={accent}
-              initial={{ cy: 4 }}
-              animate={{ cy: [4, 54, 4] }}
-              transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-            />
-          </svg>
-          <span className="absolute rounded-full border border-amber-300/80 dark:border-amber-500/40 bg-white dark:bg-[#151821] px-3.5 py-1 font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-            Syscall Gate
-          </span>
-        </div>
-
-        {/* Bottom: Linux Kernel + 3 Hardware Pillars */}
-        <div className="rounded-2xl border border-amber-200/85 dark:border-amber-500/30 bg-amber-50/45 dark:bg-amber-500/8 p-5 sm:p-6">
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-base font-semibold text-zinc-950 dark:text-white">
-              Linux Kernel (Ring 0 · Full Hardware Control)
-            </span>
-            <span className="font-mono text-xs text-amber-700 dark:text-amber-300">
-              Permissions checked ✓
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {[
-              { id: 'disk', title: 'Storage & Page Cache', sub: 'ext4 · NVMe SSD', icon: HardDrive },
-              { id: 'net', title: 'Network Stack', sub: 'TCP/IP · NIC Driver', icon: Network },
-              { id: 'cpu', title: 'CPU Scheduler & RAM', sub: 'PIDs · Virtual Memory', icon: Cpu },
-            ].map((hw) => {
-              const Icon = hw.icon;
-              const isLit = info.target === hw.id;
-              return (
-                <div
-                  key={hw.id}
-                  className={`rounded-xl border p-4 transition-all ${
-                    isLit
-                      ? 'border-amber-500 bg-white dark:bg-[#151821] shadow-xs scale-[1.02]'
-                      : 'border-zinc-200/80 dark:border-zinc-800 bg-white/60 dark:bg-[#151821]/60 opacity-65'
-                  }`}
+          {/* Bottom: 3 Hardware Pillars */}
+          {pillars.map((p) => {
+            const lit = selected === p.id;
+            return (
+              <motion.g
+                key={p.id}
+                onClick={() => setSelected(p.id)}
+                className="cursor-pointer"
+                animate={{ opacity: lit ? 1 : 0.55 }}
+                transition={{ duration: 0.25 }}
+              >
+                <rect
+                  x={p.x - 95}
+                  y="180"
+                  width="190"
+                  height="54"
+                  rx="15"
+                  fill={card}
+                  stroke={lit ? amber : stroke}
+                  strokeWidth={lit ? 2.8 : 1.8}
+                />
+                <text
+                  x={p.x}
+                  y="212"
+                  textAnchor="middle"
+                  fontSize="15.5"
+                  fontFamily="IBM Plex Sans, Inter, sans-serif"
+                  fontWeight={lit ? '700' : '500'}
+                  fill={ink}
                 >
-                  <div className="flex items-center gap-2.5 mb-1.5">
-                    <Icon className={`h-5 w-5 ${isLit ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-400'}`} />
-                    <span className="text-sm font-semibold text-zinc-950 dark:text-white">
-                      {hw.title}
-                    </span>
-                  </div>
-                  <div className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{hw.sub}</div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+                  {p.title}
+                </text>
+              </motion.g>
+            );
+          })}
+        </svg>
 
-        <p className="mt-5 text-center text-[15px] text-zinc-600 dark:text-zinc-300 max-w-3xl mx-auto">
-          {info.summary}
-        </p>
+        <div className="mt-4 rounded-2xl border border-zinc-900/6 dark:border-white/8 bg-white dark:bg-[#1e1c14] px-6 py-3.5 text-center text-sm sm:text-[15px] text-zinc-700 dark:text-zinc-300">
+          {info.caption}
+        </div>
       </div>
     </div>
   );
