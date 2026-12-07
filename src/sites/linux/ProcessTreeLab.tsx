@@ -421,11 +421,11 @@ export function ProcessTreeLab() {
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400 hidden sm:inline">
+                    <span className="font-mono text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">
                       PPID {proc.ppid} · CPU {proc.cpu}
                     </span>
                     <span
-                      className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${badge.className}`}
+                      className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-xs font-bold ${badge.className}`}
                     >
                       {badge.short} · {badge.label}
                     </span>
@@ -527,11 +527,11 @@ export function ProcessTreeLab() {
           {selectedProc && (
             <div className="rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-4">
               <div className="flex items-center justify-between gap-2 mb-2.5">
-                <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">
                   Selected Target
                 </span>
                 <span
-                  className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${
+                  className={`rounded-full border px-2 py-0.5 font-mono text-xs font-bold ${
                     STATE_BADGE[selectedProc.state].className
                   }`}
                 >
@@ -561,12 +561,12 @@ export function ProcessTreeLab() {
           )}
 
           {/* Live Kernel Event Log */}
-          <div className="rounded-2xl border border-slate-800 bg-[#0d1117] p-4 flex-1">
+          <div className="rounded-2xl border border-slate-800 bg-[#14161c] p-4 flex-1">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-2.5">
               <span className="font-mono text-[11px] font-bold text-amber-400">
                 Kernel Signal & Lifecycle Log
               </span>
-              <span className="font-mono text-[10px] text-slate-500">live</span>
+              <span className="font-mono text-xs text-slate-500">live</span>
             </div>
             <div className="space-y-2 font-mono text-[11px] leading-relaxed">
               <AnimatePresence initial={false}>

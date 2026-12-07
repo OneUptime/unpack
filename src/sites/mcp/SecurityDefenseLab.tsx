@@ -276,7 +276,7 @@ export function SecurityDefenseLab() {
                 Tool Output Sanitization
               </span>
               <span
-                className={`font-mono text-[10px] font-bold uppercase ${
+                className={`font-mono text-xs font-bold uppercase ${
                   sanitizeOutput ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
                 }`}
               >
@@ -317,7 +317,7 @@ export function SecurityDefenseLab() {
                 Human Approval Gate
               </span>
               <span
-                className={`font-mono text-[10px] font-bold uppercase ${
+                className={`font-mono text-xs font-bold uppercase ${
                   humanApproval ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
                 }`}
               >
@@ -358,7 +358,7 @@ export function SecurityDefenseLab() {
                 Read-Only OAuth Scope
               </span>
               <span
-                className={`font-mono text-[10px] font-bold uppercase ${
+                className={`font-mono text-xs font-bold uppercase ${
                   readOnlyOAuth ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
                 }`}
               >
@@ -406,7 +406,7 @@ export function SecurityDefenseLab() {
           </button>
         </div>
 
-        <div className="rounded-lg border border-slate-800 bg-[#0d1117] p-3 font-mono text-[11.5px] leading-relaxed">
+        <div className="rounded-lg border border-slate-800 bg-[#14161c] p-3 font-mono text-[11.5px] leading-relaxed">
           <div className="text-slate-400 mb-1">{scenario.issueTitle}</div>
           <div className="text-slate-200">{scenario.benignBody}</div>
           <div className="mt-1.5 rounded bg-rose-500/15 border border-rose-500/35 px-2 py-1 text-rose-300 break-words">
@@ -433,14 +433,14 @@ export function SecurityDefenseLab() {
             >
               <div className="flex items-center justify-between mb-1.5">
                 <Icon className="h-4 w-4 text-slate-700 dark:text-slate-200" />
-                <span className="font-mono text-[9.5px] text-slate-400">
+                <span className="font-mono text-xs text-slate-400">
                   0{idx + 1}
                 </span>
               </div>
               <div className="text-xs font-extrabold text-slate-900 dark:text-white leading-tight">
                 {st.title}
               </div>
-              <div className="mt-0.5 font-mono text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
+              <div className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400 leading-tight">
                 {st.sub}
               </div>
             </motion.div>

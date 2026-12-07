@@ -321,7 +321,7 @@ export function InstrumentationExplorerLab() {
       <div className="flex flex-col gap-3 mb-5">
         {/* Language Tabs */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+          <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">
             Runtime:
           </span>
           {(Object.keys(LANGUAGES) as LangId[]).map((id) => {
@@ -369,7 +369,7 @@ export function InstrumentationExplorerLab() {
                   Zero-Code Auto
                 </span>
                 <span
-                  className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+                  className={`rounded px-1.5 py-0.5 font-mono text-xs font-bold ${
                     autoEnabled
                       ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300'
                       : 'bg-zinc-200 dark:bg-slate-800 text-slate-500'
@@ -408,7 +408,7 @@ export function InstrumentationExplorerLab() {
                   Business Attributes
                 </span>
                 <span
-                  className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+                  className={`rounded px-1.5 py-0.5 font-mono text-xs font-bold ${
                     customAttrs
                       ? 'bg-violet-500/20 text-violet-700 dark:text-violet-300'
                       : 'bg-zinc-200 dark:bg-slate-800 text-slate-500'
@@ -447,7 +447,7 @@ export function InstrumentationExplorerLab() {
                   Record Exception
                 </span>
                 <span
-                  className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+                  className={`rounded px-1.5 py-0.5 font-mono text-xs font-bold ${
                     recordException
                       ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
                       : 'bg-zinc-200 dark:bg-slate-800 text-slate-500'
@@ -480,7 +480,7 @@ export function InstrumentationExplorerLab() {
       {/* Side-by-side Code & Live Emitted OTLP Span JSON */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Code Panel */}
-        <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#0d1117] text-slate-100 flex flex-col">
+        <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#14161c] text-slate-100 flex flex-col">
           <div className="flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
             <div className="flex items-center gap-2">
               <Code2 className="h-3.5 w-3.5 text-violet-400" />
@@ -511,7 +511,7 @@ export function InstrumentationExplorerLab() {
         </div>
 
         {/* Emitted OTLP Span JSON Panel */}
-        <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#0d1117] text-slate-100 flex flex-col">
+        <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#14161c] text-slate-100 flex flex-col">
           <div className="flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
             <div className="flex items-center gap-2">
               <FileJson2 className="h-3.5 w-3.5 text-emerald-400" />
@@ -533,21 +533,21 @@ export function InstrumentationExplorerLab() {
 
           {/* Active attribute origin badges */}
           <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-800/80 bg-slate-950/60 px-3.5 py-2">
-            <span className="rounded-full bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-slate-300">
+            <span className="rounded-full bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-300">
               Resource Metadata
             </span>
             {autoEnabled && (
-              <span className="rounded-full bg-sky-500/20 px-2 py-0.5 font-mono text-[10px] text-sky-300">
+              <span className="rounded-full bg-sky-500/20 px-2 py-0.5 font-mono text-xs text-sky-300">
                 + SemConv HTTP/DB
               </span>
             )}
             {customAttrs && (
-              <span className="rounded-full bg-violet-500/20 px-2 py-0.5 font-mono text-[10px] text-violet-300">
+              <span className="rounded-full bg-violet-500/20 px-2 py-0.5 font-mono text-xs text-violet-300">
                 + Business Context
               </span>
             )}
             {recordException && (
-              <span className="rounded-full bg-rose-500/20 px-2 py-0.5 font-mono text-[10px] text-rose-300">
+              <span className="rounded-full bg-rose-500/20 px-2 py-0.5 font-mono text-xs text-rose-300">
                 + Exception Event &amp; ERROR
               </span>
             )}

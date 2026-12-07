@@ -315,7 +315,7 @@ export function RequestJourneyLab() {
         {/* Left: Animated Sequence Diagram */}
         <div className="xl:col-span-7 rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/90 p-3.5">
           <div className="flex items-center justify-between mb-2">
-            <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Packet Sequence Diagram
             </span>
             <span className="font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
@@ -356,7 +356,7 @@ export function RequestJourneyLab() {
                   x={col.x}
                   y={35}
                   textAnchor="middle"
-                  className="font-mono text-[9px] fill-slate-500 dark:fill-slate-400"
+                  className="font-mono text-xs fill-slate-500 dark:fill-slate-400"
                 >
                   {col.sub}
                 </text>
@@ -423,7 +423,7 @@ export function RequestJourneyLab() {
                         x={x1 + 131}
                         y={y + 4}
                         textAnchor="middle"
-                        className="font-mono text-[9.5px] font-bold fill-emerald-700 dark:fill-emerald-300"
+                        className="font-mono text-xs font-bold fill-emerald-700 dark:fill-emerald-300"
                       >
                         ⚡ {row.shortLabel} SKIPPED (0ms cache/reuse)
                       </text>
@@ -445,7 +445,7 @@ export function RequestJourneyLab() {
                       <text
                         x={x1 + 22}
                         y={y + 3.5}
-                        className="font-mono text-[9.5px] font-bold fill-slate-700 dark:fill-slate-200"
+                        className="font-mono text-xs font-bold fill-slate-700 dark:fill-slate-200"
                       >
                         {row.shortLabel} ({row.duration}ms)
                       </text>
@@ -526,7 +526,7 @@ export function RequestJourneyLab() {
                         y={y - 2}
                         textAnchor="middle"
                         fill={row.color}
-                        className="font-mono text-[9px] font-bold"
+                        className="font-mono text-xs font-bold"
                       >
                         {row.shortLabel} · {row.duration}ms
                       </text>
@@ -542,10 +542,10 @@ export function RequestJourneyLab() {
         <div className="xl:col-span-5 rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/90 p-3.5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Latency Waterfall (0–{coldTotal}ms scale)
               </span>
-              <span className="font-mono text-[10.5px] font-bold text-slate-700 dark:text-slate-300">
+              <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
                 Total: {mode === 'cold' ? coldTotal : warmTotal}ms
               </span>
             </div>
@@ -580,7 +580,7 @@ export function RequestJourneyLab() {
                         {row.shortLabel}
                       </span>
                       <span
-                        className={`font-mono text-[10.5px] font-bold ${
+                        className={`font-mono text-xs font-bold ${
                           row.skipped
                             ? 'text-emerald-600 dark:text-emerald-400'
                             : 'text-slate-600 dark:text-slate-300'
@@ -619,7 +619,7 @@ export function RequestJourneyLab() {
                 -{savedMs}ms saved
               </span>
             </div>
-            <div className="space-y-1.5 font-mono text-[10px]">
+            <div className="space-y-1.5 font-mono text-xs">
               <div className="flex items-center gap-2">
                 <span className="w-10 text-slate-400">Cold</span>
                 <div className="flex-1 h-2 rounded-full bg-zinc-100 dark:bg-slate-800 overflow-hidden">
@@ -661,7 +661,7 @@ export function RequestJourneyLab() {
               {currentStep.label}
             </h4>
             <span
-              className="rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-bold"
+              className="rounded-full px-2.5 py-0.5 font-mono text-xs font-bold"
               style={{
                 backgroundColor: `${currentStep.color}20`,
                 color: currentStep.color,

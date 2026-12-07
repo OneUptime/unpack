@@ -519,7 +519,7 @@ export function HttpLoadBalancerLab() {
                       <div className="text-sm font-extrabold text-slate-900 dark:text-white">
                         {proto.title}
                       </div>
-                      <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                      <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                         {proto.transport}
                       </div>
                     </div>
@@ -541,7 +541,7 @@ export function HttpLoadBalancerLab() {
                       const stalled = proto.state.stalledStreams.includes(idx);
                       return (
                         <div key={asset.id}>
-                          <div className="flex items-center justify-between font-mono text-[10.5px] mb-0.5">
+                          <div className="flex items-center justify-between font-mono text-xs mb-0.5">
                             <span className="text-slate-700 dark:text-slate-300">{asset.name}</span>
                             <span
                               className={
@@ -672,7 +672,7 @@ export function HttpLoadBalancerLab() {
           {/* Interactive Topology: LB Node + Animated Lines + 4 Clickable Backend Servers */}
           <div className="rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/90 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 L7 Load Balancer → Click Any Backend Server to Toggle Healthy / Unhealthy (503)
               </span>
               <span className="font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
@@ -688,7 +688,7 @@ export function HttpLoadBalancerLab() {
                   <div className="text-xs font-extrabold text-slate-900 dark:text-white">
                     L7 Load Balancer (NGINX / Envoy)
                   </div>
-                  <div className="font-mono text-[10px] text-emerald-700 dark:text-emerald-300">
+                  <div className="font-mono text-xs text-emerald-700 dark:text-emerald-300">
                     Policy: {algo} · Health probe: GET /healthz every 2s
                   </div>
                 </div>
@@ -749,25 +749,25 @@ export function HttpLoadBalancerLab() {
                         {node.name}
                       </span>
                       {node.healthy ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[9.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
                           <CheckCircle2 className="h-3 w-3" />
                           200 OK
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 px-2 py-0.5 font-mono text-[9.5px] font-bold text-rose-700 dark:text-rose-300">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 px-2 py-0.5 font-mono text-xs font-bold text-rose-700 dark:text-rose-300">
                           <AlertOctagon className="h-3 w-3" />
                           503 DOWN
                         </span>
                       )}
                     </div>
 
-                    <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400 mb-2">
+                    <div className="font-mono text-xs text-slate-500 dark:text-slate-400 mb-2">
                       {node.zone} · Ring {node.hashRange}
                     </div>
 
                     {/* Active Connections Meter */}
                     <div className="mb-2">
-                      <div className="flex items-center justify-between text-[10.5px] mb-1">
+                      <div className="flex items-center justify-between text-xs mb-1">
                         <span className="text-slate-600 dark:text-slate-400">Active Conns</span>
                         <span className="font-mono font-bold text-slate-900 dark:text-white">
                           {node.activeConns}
@@ -787,14 +787,14 @@ export function HttpLoadBalancerLab() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between font-mono text-[10.5px] pt-1.5 border-t border-zinc-200/70 dark:border-slate-800">
+                    <div className="flex items-center justify-between font-mono text-xs pt-1.5 border-t border-zinc-200/70 dark:border-slate-800">
                       <span className="text-slate-500 dark:text-slate-400">Served:</span>
                       <span className="font-bold text-slate-800 dark:text-slate-200">
                         {node.totalReqs} reqs
                       </span>
                     </div>
 
-                    <div className="mt-1.5 text-[10px] font-semibold text-slate-400">
+                    <div className="mt-1.5 text-xs font-semibold text-slate-400">
                       {node.healthy ? 'Click to inject failure' : 'Ejected · Click to recover'}
                     </div>
                   </motion.button>
@@ -806,7 +806,7 @@ export function HttpLoadBalancerLab() {
           {/* Live LB Routing Decision Log */}
           <div className="rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/90 p-4">
             <div className="flex items-center justify-between mb-2">
-              <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Live Load Balancer Routing Decisions
               </span>
               {backends.some((b) => !b.healthy) && (

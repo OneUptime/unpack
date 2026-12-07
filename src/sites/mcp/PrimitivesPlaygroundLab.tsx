@@ -426,7 +426,7 @@ export function PrimitivesPlaygroundLab() {
                     {item.label}
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs font-semibold text-slate-600 dark:text-slate-300">
                   <ControllerIcon className="h-3 w-3 text-teal-500" />
                   {item.controller}
                 </span>
@@ -602,17 +602,17 @@ export function PrimitivesPlaygroundLab() {
           key={`req-${runKey}`}
           initial={{ opacity: 0.7, scale: 0.99 }}
           animate={{ opacity: 1, scale: 1 }}
-          className={`lg:col-span-4 flex flex-col rounded-xl border overflow-hidden bg-[#0d1117] transition ${
+          className={`lg:col-span-4 flex flex-col rounded-xl border overflow-hidden bg-[#14161c] transition ${
             stage === 'request'
               ? 'border-teal-400 ring-2 ring-teal-500/30'
               : 'border-slate-800'
           }`}
         >
           <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-3 py-2">
-            <span className="font-mono text-[10.5px] font-bold text-teal-400">
+            <span className="font-mono text-xs font-bold text-teal-400">
               1. {activeMeta.method}
             </span>
-            <span className="font-mono text-[10px] text-slate-400">Request</span>
+            <span className="font-mono text-xs text-slate-400">Request</span>
           </div>
           <pre className="flex-1 overflow-x-auto p-3 font-mono text-[11px] leading-relaxed text-slate-200">
             <code>{getRequestJson()}</code>
@@ -636,7 +636,7 @@ export function PrimitivesPlaygroundLab() {
               ) : (
                 <ShieldCheck className="h-4 w-4 text-teal-500" />
               )}
-              <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                 2. Schema Check
               </span>
             </div>
@@ -664,11 +664,11 @@ export function PrimitivesPlaygroundLab() {
                       ) : (
                         <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-500" />
                       )}
-                      <span className="font-mono text-[10.5px] font-bold text-slate-800 dark:text-slate-100 truncate">
+                      <span className="font-mono text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
                         {chk.label}
                       </span>
                     </div>
-                    <p className="mt-0.5 pl-5 text-[10.5px] leading-snug text-slate-500 dark:text-slate-400">
+                    <p className="mt-0.5 pl-5 text-xs leading-snug text-slate-500 dark:text-slate-400">
                       {chk.detail}
                     </p>
                   </motion.div>
@@ -677,7 +677,7 @@ export function PrimitivesPlaygroundLab() {
             </div>
           </div>
 
-          <div className="mt-3 pt-2.5 border-t border-zinc-200/80 dark:border-slate-800 font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+          <div className="mt-3 pt-2.5 border-t border-zinc-200/80 dark:border-slate-800 font-mono text-xs text-slate-500 dark:text-slate-400">
             {stage === 'request'
               ? 'Sending frame...'
               : stage === 'validating'
@@ -709,7 +709,7 @@ export function PrimitivesPlaygroundLab() {
               }`}
             >
               <span
-                className={`font-mono text-[10.5px] font-bold ${
+                className={`font-mono text-xs font-bold ${
                   isValidationError && stage === 'complete'
                     ? 'text-rose-400'
                     : 'text-emerald-400'
@@ -717,7 +717,7 @@ export function PrimitivesPlaygroundLab() {
               >
                 3. {isValidationError ? 'JSON-RPC Error' : 'Structured Response'}
               </span>
-              <span className="font-mono text-[10px] text-slate-400">
+              <span className="font-mono text-xs text-slate-400">
                 {stage === 'complete' ? (isValidationError ? 'Blocked' : '200 OK') : 'Waiting...'}
               </span>
             </div>

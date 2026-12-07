@@ -238,7 +238,7 @@ export function IndexRaceLab() {
                     <div className="text-xs font-extrabold text-slate-900 dark:text-white">
                       Sequential Scan (No Index)
                     </div>
-                    <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                    <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                       O(N) · Reads every 8 KB page on disk
                     </div>
                   </div>
@@ -282,19 +282,19 @@ export function IndexRaceLab() {
 
             <div className="grid grid-cols-3 gap-2 pt-3 border-t border-zinc-100 dark:border-slate-800 font-mono text-[11px]">
               <div>
-                <div className="text-[10px] text-slate-400">Pages Read</div>
+                <div className="text-xs text-slate-400">Pages Read</div>
                 <div className="font-bold text-slate-900 dark:text-white">
                   {seqPagesRead.toLocaleString()}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">Rows Checked</div>
+                <div className="text-xs text-slate-400">Rows Checked</div>
                 <div className="font-bold text-slate-900 dark:text-white">
                   {seqRowsChecked.toLocaleString()}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">Disk I/O</div>
+                <div className="text-xs text-slate-400">Disk I/O</div>
                 <div className="font-bold text-amber-600 dark:text-amber-400">
                   {(seqProgress * 114.3).toFixed(1)} MB
                 </div>
@@ -314,7 +314,7 @@ export function IndexRaceLab() {
                     <div className="text-xs font-extrabold text-slate-900 dark:text-white">
                       B-Tree Index (idx_users_id)
                     </div>
-                    <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                    <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                       O(log N) · 3 Tree Hops + 1 Heap Fetch
                     </div>
                   </div>
@@ -357,7 +357,7 @@ export function IndexRaceLab() {
                         scale: btreeHop === node.hop ? 1.02 : 1,
                         opacity: raceState === 'idle' ? 0.65 : active ? 1 : 0.35,
                       }}
-                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 font-mono text-[10.5px] transition-colors ${
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 font-mono text-xs transition-colors ${
                         active && isHeap
                           ? 'border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
                           : active
@@ -378,13 +378,13 @@ export function IndexRaceLab() {
             <div className="flex items-center justify-between gap-2 pt-3 border-t border-zinc-100 dark:border-slate-800">
               <div className="flex items-center gap-4 font-mono text-[11px]">
                 <div>
-                  <div className="text-[10px] text-slate-400">Pages Read</div>
+                  <div className="text-xs text-slate-400">Pages Read</div>
                   <div className="font-bold text-slate-900 dark:text-white">
                     {btreeHop > 0 ? btreeHop : 0}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-slate-400">Disk I/O</div>
+                  <div className="text-xs text-slate-400">Disk I/O</div>
                   <div className="font-bold text-emerald-600 dark:text-emerald-400">
                     {btreeHop > 0 ? `${btreeHop * 8} KB` : '0 KB'}
                   </div>
@@ -449,7 +449,7 @@ export function IndexRaceLab() {
                 </div>
 
                 {/* Mini Architecture Visual per Index Type */}
-                <div className="rounded-xl border border-zinc-200/80 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900/70 p-3 font-mono text-[10.5px]">
+                <div className="rounded-xl border border-zinc-200/80 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900/70 p-3 font-mono text-xs">
                   {activeTab === 'btree' && (
                     <div className="space-y-1.5 text-center">
                       <div className="inline-block rounded bg-blue-500/15 text-blue-700 dark:text-blue-300 px-3 py-1 font-bold">
@@ -471,7 +471,7 @@ export function IndexRaceLab() {
                   )}
                   {activeTab === 'gin' && (
                     <div className="space-y-1.5">
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400 mb-1">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">
                         Inverted Key → Matching Row Posting Lists:
                       </div>
                       <div className="flex items-center justify-between rounded bg-white dark:bg-slate-950 px-2.5 py-1 border border-violet-500/30">
@@ -494,35 +494,35 @@ export function IndexRaceLab() {
                   )}
                   {activeTab === 'brin' && (
                     <div className="space-y-1.5">
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400 mb-1">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">
                         1 Tiny Summary Entry per 128 Heap Pages:
                       </div>
                       <div className="grid grid-cols-3 gap-1.5 text-center">
                         <div className="rounded border border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-950 p-1.5 text-slate-400 line-through">
                           Pg 0..127
-                          <div className="text-[9px]">Nov 1–10 (Skip)</div>
+                          <div className="text-xs">Nov 1–10 (Skip)</div>
                         </div>
                         <div className="rounded border border-emerald-500 bg-emerald-500/15 p-1.5 text-emerald-700 dark:text-emerald-300 font-bold">
                           Pg 128..255
-                          <div className="text-[9px]">Dec 1–10 (Scan!)</div>
+                          <div className="text-xs">Dec 1–10 (Scan!)</div>
                         </div>
                         <div className="rounded border border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-950 p-1.5 text-slate-400 line-through">
                           Pg 256..383
-                          <div className="text-[9px]">Dec 11–20 (Skip)</div>
+                          <div className="text-xs">Dec 11–20 (Skip)</div>
                         </div>
                       </div>
                     </div>
                   )}
                   {activeTab === 'gist' && (
                     <div className="space-y-1.5">
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400 mb-1">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">
                         Overlapping Bounding Boxes / Time Intervals:
                       </div>
                       <div className="relative h-12 rounded-lg bg-white dark:bg-slate-950 border border-zinc-200 dark:border-slate-800 p-1.5">
-                        <div className="absolute left-3 top-2 h-3.5 w-24 rounded bg-blue-500/25 border border-blue-500/60 text-[9px] px-1 text-blue-700 dark:text-blue-300">
+                        <div className="absolute left-3 top-2 h-3.5 w-24 rounded bg-blue-500/25 border border-blue-500/60 text-xs px-1 text-blue-700 dark:text-blue-300">
                           13:00–14:30
                         </div>
-                        <div className="absolute left-20 bottom-1.5 h-3.5 w-28 rounded bg-emerald-500/25 border border-emerald-500/60 text-[9px] px-1 text-emerald-700 dark:text-emerald-300">
+                        <div className="absolute left-20 bottom-1.5 h-3.5 w-28 rounded bg-emerald-500/25 border border-emerald-500/60 text-xs px-1 text-emerald-700 dark:text-emerald-300">
                           14:00–15:00 (Match)
                         </div>
                       </div>
@@ -553,7 +553,7 @@ export function IndexRaceLab() {
                         style={{ width: `${activeSpec.sizePct}%` }}
                       />
                     </div>
-                    <div className="font-mono text-[10px] text-slate-600 dark:text-slate-300">
+                    <div className="font-mono text-xs text-slate-600 dark:text-slate-300">
                       {activeSpec.sizeLabel}
                     </div>
                   </div>
@@ -569,7 +569,7 @@ export function IndexRaceLab() {
                         style={{ width: `${activeSpec.writePct}%` }}
                       />
                     </div>
-                    <div className="font-mono text-[10px] text-slate-600 dark:text-slate-300">
+                    <div className="font-mono text-xs text-slate-600 dark:text-slate-300">
                       {activeSpec.writeCostLabel}
                     </div>
                   </div>
@@ -578,9 +578,9 @@ export function IndexRaceLab() {
 
               {/* Live SQL Example */}
               <div className="lg:col-span-6 space-y-2.5 flex flex-col justify-between">
-                <div className="rounded-xl border border-slate-800 bg-[#0d1117] p-3.5 font-mono text-xs text-slate-200 space-y-3">
+                <div className="rounded-xl border border-slate-800 bg-[#14161c] p-3.5 font-mono text-xs text-slate-200 space-y-3">
                   <div>
-                    <div className="text-[10px] uppercase tracking-wider text-sky-400 mb-1">
+                    <div className="text-xs uppercase tracking-wider text-sky-400 mb-1">
                       -- Create Index
                     </div>
                     <pre className="whitespace-pre-wrap text-[11.5px] leading-relaxed">
@@ -588,7 +588,7 @@ export function IndexRaceLab() {
                     </pre>
                   </div>
                   <div className="border-t border-slate-800 pt-2.5">
-                    <div className="text-[10px] uppercase tracking-wider text-emerald-400 mb-1">
+                    <div className="text-xs uppercase tracking-wider text-emerald-400 mb-1">
                       -- Query Accelerated by {activeSpec.name}
                     </div>
                     <pre className="whitespace-pre-wrap text-[11.5px] leading-relaxed">
@@ -639,7 +639,7 @@ export function IndexRaceLab() {
                 >
                   <div className="flex items-center justify-between gap-1 mb-1">
                     <span
-                      className={`inline-flex items-center gap-1 text-[10.5px] font-bold ${
+                      className={`inline-flex items-center gap-1 text-xs font-bold ${
                         item.usesIndex
                           ? 'text-emerald-700 dark:text-emerald-300'
                           : 'text-rose-700 dark:text-rose-300'
@@ -653,7 +653,7 @@ export function IndexRaceLab() {
                       {item.verdict}
                     </span>
                   </div>
-                  <div className="font-mono text-[10.5px] text-slate-800 dark:text-slate-200">
+                  <div className="font-mono text-xs text-slate-800 dark:text-slate-200">
                     {item.sql}
                   </div>
                 </button>

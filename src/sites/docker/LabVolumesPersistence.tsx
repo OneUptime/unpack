@@ -272,13 +272,13 @@ export function LabVolumesPersistence() {
                   <div className="text-xs font-bold text-slate-900 dark:text-white">
                     Postgres Container
                   </div>
-                  <div className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+                  <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                     ID: <span className="font-bold text-sky-600 dark:text-sky-400">{containerId}</span>
                   </div>
                 </div>
               </div>
               <span
-                className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                className={`rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
                   recreatePhase === 'destroying'
                     ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
                     : recreatePhase === 'spawning'
@@ -296,10 +296,10 @@ export function LabVolumesPersistence() {
 
             <div className="rounded-xl border border-dashed border-zinc-300 dark:border-slate-700 bg-zinc-50/80 dark:bg-slate-950/60 p-3">
               <div className="flex items-center justify-between mb-2">
-                <span className="font-mono text-[10.5px] font-bold text-slate-700 dark:text-slate-300">
+                <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
                   /var/lib/postgresql/data
                 </span>
-                <span className="font-mono text-[9.5px] px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                   {mode === 'ephemeral' ? 'Inside Container R/W' : 'Mounted → Host'}
                 </span>
               </div>
@@ -362,7 +362,7 @@ export function LabVolumesPersistence() {
         <div className="lg:col-span-1 flex items-center justify-center py-2">
           <div className="flex lg:flex-col items-center justify-center gap-1.5">
             {mode === 'ephemeral' ? (
-              <div className="rounded-lg border border-dashed border-amber-400/70 bg-amber-50 dark:bg-amber-950/30 px-2 py-1 text-center font-mono text-[9.5px] font-bold text-amber-700 dark:text-amber-300">
+              <div className="rounded-lg border border-dashed border-amber-400/70 bg-amber-50 dark:bg-amber-950/30 px-2 py-1 text-center font-mono text-xs font-bold text-amber-700 dark:text-amber-300">
                 NO MOUNT
               </div>
             ) : (
@@ -394,7 +394,7 @@ export function LabVolumesPersistence() {
                   )}
                 </svg>
                 <span
-                  className={`rounded-md px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-center ${
+                  className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-bold text-center ${
                     mode === 'volume'
                       ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                       : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
@@ -431,12 +431,12 @@ export function LabVolumesPersistence() {
                   <div className="text-xs font-bold text-slate-900 dark:text-white">
                     Host Machine Storage (Persistent)
                   </div>
-                  <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[230px]">
+                  <div className="font-mono text-xs text-slate-500 dark:text-slate-400 truncate max-w-[230px]">
                     {meta.hostPath}
                   </div>
                 </div>
               </div>
-              <span className="rounded-full bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-600 dark:text-slate-300">
+              <span className="rounded-full bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs font-bold text-slate-600 dark:text-slate-300">
                 OUTSIDE CONTAINER
               </span>
             </div>
@@ -464,7 +464,7 @@ export function LabVolumesPersistence() {
                             #{r.id} · {r.customer}
                           </span>
                           {r.source === 'host' && (
-                            <span className="rounded bg-sky-500/20 px-1 py-0.5 text-[9px] font-bold text-sky-700 dark:text-sky-300">
+                            <span className="rounded bg-sky-500/20 px-1 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-300">
                               FROM HOST
                             </span>
                           )}

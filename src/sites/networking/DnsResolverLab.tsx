@@ -430,7 +430,7 @@ export function DnsResolverLab() {
                 }`}
               >
                 <span>{p.domain}</span>
-                <span className="text-[9.5px] opacity-65">{p.recordType}</span>
+                <span className="text-xs opacity-65">{p.recordType}</span>
                 {isCached && (
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" title="Currently cached" />
                 )}
@@ -443,7 +443,7 @@ export function DnsResolverLab() {
       {/* Animated SVG DNS Topology */}
       <div className="rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/90 p-3.5 sm:p-4 mb-4">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             DNS Resolution Path ({wasCacheHit ? 'Cache Hit — Fast Path' : 'Recursive Hierarchy'})
           </span>
           <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
@@ -570,7 +570,7 @@ export function DnsResolverLab() {
             <text x={54} y={25} textAnchor="middle" className="font-sans text-[11px] font-bold fill-slate-900 dark:fill-white">
               Stub Resolver
             </text>
-            <text x={54} y={40} textAnchor="middle" className="font-mono text-[9.5px] fill-slate-500 dark:fill-slate-400">
+            <text x={54} y={40} textAnchor="middle" className="font-mono text-xs fill-slate-500 dark:fill-slate-400">
               Browser / OS
             </text>
             <text x={54} y={53} textAnchor="middle" className="font-mono text-[8.5px] fill-emerald-600 dark:fill-emerald-400">
@@ -594,7 +594,7 @@ export function DnsResolverLab() {
             <text x={54} y={25} textAnchor="middle" className="font-sans text-[11px] font-bold fill-slate-900 dark:fill-white">
               Recursive DNS
             </text>
-            <text x={54} y={40} textAnchor="middle" className="font-mono text-[9.5px] fill-slate-500 dark:fill-slate-400">
+            <text x={54} y={40} textAnchor="middle" className="font-mono text-xs fill-slate-500 dark:fill-slate-400">
               1.1.1.1 / ISP
             </text>
             <rect
@@ -613,7 +613,7 @@ export function DnsResolverLab() {
               x={54}
               y={63}
               textAnchor="middle"
-              className={`font-mono text-[9px] font-bold ${
+              className={`font-mono text-xs font-bold ${
                 cachedEntry
                   ? 'fill-emerald-700 dark:fill-emerald-300'
                   : 'fill-slate-500 dark:fill-slate-400'
@@ -639,7 +639,7 @@ export function DnsResolverLab() {
             <text x={74} y={22} textAnchor="middle" className="font-sans text-[11px] font-bold fill-slate-900 dark:fill-white">
               Root Server (.)
             </text>
-            <text x={74} y={37} textAnchor="middle" className="font-mono text-[9px] fill-slate-500 dark:fill-slate-400">
+            <text x={74} y={37} textAnchor="middle" className="font-mono text-xs fill-slate-500 dark:fill-slate-400">
               a.root-servers.net
             </text>
             <text x={74} y={49} textAnchor="middle" className="font-mono text-[8.5px] fill-amber-600 dark:fill-amber-400">
@@ -663,7 +663,7 @@ export function DnsResolverLab() {
             <text x={74} y={22} textAnchor="middle" className="font-sans text-[11px] font-bold fill-slate-900 dark:fill-white">
               TLD Server ({meta.tld})
             </text>
-            <text x={74} y={37} textAnchor="middle" className="font-mono text-[9px] fill-slate-500 dark:fill-slate-400">
+            <text x={74} y={37} textAnchor="middle" className="font-mono text-xs fill-slate-500 dark:fill-slate-400">
               gtld-servers.net
             </text>
             <text x={74} y={49} textAnchor="middle" className="font-mono text-[8.5px] fill-violet-600 dark:fill-violet-400">
@@ -687,7 +687,7 @@ export function DnsResolverLab() {
             <text x={74} y={22} textAnchor="middle" className="font-sans text-[11px] font-bold fill-slate-900 dark:fill-white">
               Authoritative NS
             </text>
-            <text x={74} y={37} textAnchor="middle" className="font-mono text-[9px] fill-slate-500 dark:fill-slate-400">
+            <text x={74} y={37} textAnchor="middle" className="font-mono text-xs fill-slate-500 dark:fill-slate-400">
               {meta.authNs.slice(0, 22)}
             </text>
             <text x={74} y={49} textAnchor="middle" className="font-mono text-[8.5px] fill-emerald-600 dark:fill-emerald-400">
@@ -701,7 +701,7 @@ export function DnsResolverLab() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Step-by-step trace */}
         <div className="lg:col-span-7 rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/90 p-4">
-          <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">
+          <div className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">
             Live Resolution Trace
           </div>
           {hopLogs.length === 0 ? (
@@ -722,7 +722,7 @@ export function DnsResolverLab() {
                       <span className="text-xs font-bold text-slate-900 dark:text-white">
                         {log.stepLabel}
                       </span>
-                      <span className="font-mono text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
+                      <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
                         +{log.ms}ms
                       </span>
                     </div>
@@ -742,7 +742,7 @@ export function DnsResolverLab() {
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-1.5">
                 <Database className="h-3.5 w-3.5 text-emerald-500" />
-                <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                   Resolver Cache (Live TTL)
                 </span>
               </div>
@@ -751,7 +751,7 @@ export function DnsResolverLab() {
                   type="button"
                   onClick={fastForwardTtl}
                   title="Skip 5 seconds of TTL"
-                  className="inline-flex items-center gap-1 rounded-md border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-900 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-md border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-900 px-2 py-0.5 font-mono text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <FastForward className="h-3 w-3" />
                   -5s
@@ -763,7 +763,7 @@ export function DnsResolverLab() {
                     setCacheMode('cold');
                   }}
                   title="Flush entire cache"
-                  className="inline-flex items-center gap-1 rounded-md border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-900 px-2 py-0.5 font-mono text-[10px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-md border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-900 px-2 py-0.5 font-mono text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
                 >
                   <Trash2 className="h-3 w-3" />
                   Flush
@@ -793,7 +793,7 @@ export function DnsResolverLab() {
                           {entry.remainingTtl}s
                         </span>
                       </div>
-                      <div className="font-mono text-[10.5px] text-slate-600 dark:text-slate-300 truncate mt-0.5">
+                      <div className="font-mono text-xs text-slate-600 dark:text-slate-300 truncate mt-0.5">
                         {entry.recordType} → {entry.answer}
                       </div>
                       <div className="mt-2 h-1.5 w-full rounded-full bg-zinc-200 dark:bg-slate-800 overflow-hidden">

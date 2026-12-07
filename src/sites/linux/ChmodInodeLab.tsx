@@ -317,7 +317,7 @@ export function ChmodInodeLab() {
                           }`}
                         >
                           <div className="font-mono text-xs leading-none">{b.bit}</div>
-                          <div className="font-mono text-[9.5px] mt-1 opacity-80">
+                          <div className="font-mono text-xs mt-1 opacity-80">
                             {on ? `+${b.val}` : '0'}
                           </div>
                         </button>
@@ -325,7 +325,7 @@ export function ChmodInodeLab() {
                     })}
                   </div>
 
-                  <div className="mt-2.5 flex items-center justify-between font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+                  <div className="mt-2.5 flex items-center justify-between font-mono text-xs text-slate-500 dark:text-slate-400">
                     <span>
                       bits: {t.r ? '1' : '0'}
                       {t.w ? '1' : '0'}
@@ -341,7 +341,7 @@ export function ChmodInodeLab() {
           </div>
 
           {/* Live Symbolic & Octal Command Bar */}
-          <div className="rounded-xl border border-slate-800 bg-[#0d1117] p-3.5 text-slate-100">
+          <div className="rounded-xl border border-slate-800 bg-[#14161c] p-3.5 text-slate-100">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="font-mono text-sm sm:text-base font-extrabold tracking-wide">
                 <span className="text-slate-500">$ </span>
@@ -429,7 +429,7 @@ export function ChmodInodeLab() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
             {/* Column 1: Directory Entries */}
             <div className="rounded-xl border border-zinc-200/90 dark:border-slate-800 bg-zinc-50/70 dark:bg-slate-950/60 p-3.5 space-y-2.5">
-              <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <div className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 1. Directory Entries (Names)
               </div>
 
@@ -449,7 +449,7 @@ export function ChmodInodeLab() {
                     <FileText className="h-3.5 w-3.5 text-amber-500" />
                     <span className={appLogMode === 'deleted' ? 'line-through' : ''}>app.log</span>
                   </span>
-                  <span className="font-mono text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                  <span className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
                     {appLogMode === 'deleted'
                       ? 'unlinked'
                       : appLogMode === 'recreated'
@@ -457,7 +457,7 @@ export function ChmodInodeLab() {
                         : '→ #4821'}
                   </span>
                 </div>
-                <div className="mt-1 text-[10.5px] text-slate-500 dark:text-slate-400">
+                <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {appLogMode === 'deleted'
                     ? 'Removed from directory table'
                     : appLogMode === 'recreated'
@@ -480,18 +480,18 @@ export function ChmodInodeLab() {
                     <Link2 className="h-3.5 w-3.5 text-emerald-500" />
                     <span className={!hardLinkExists ? 'line-through' : ''}>app-hard.log</span>
                   </span>
-                  <span className="font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                  <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
                     {hardLinkExists ? '→ #4821' : 'unlinked'}
                   </span>
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2">
-                  <span className="text-[10.5px] text-slate-600 dark:text-slate-300">
+                  <span className="text-xs text-slate-600 dark:text-slate-300">
                     Hard Link (direct inode ptr)
                   </span>
                   <button
                     type="button"
                     onClick={() => handleCat('hard')}
-                    className="rounded bg-emerald-600/15 hover:bg-emerald-600/25 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300 cursor-pointer"
+                    className="rounded bg-emerald-600/15 hover:bg-emerald-600/25 px-1.5 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300 cursor-pointer"
                   >
                     cat
                   </button>
@@ -517,7 +517,7 @@ export function ChmodInodeLab() {
                     app-sym.log
                   </span>
                   <span
-                    className={`font-mono text-[10px] font-bold ${
+                    className={`font-mono text-xs font-bold ${
                       symlinkBroken
                         ? 'text-rose-600 dark:text-rose-400'
                         : 'text-sky-700 dark:text-sky-300'
@@ -527,13 +527,13 @@ export function ChmodInodeLab() {
                   </span>
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2">
-                  <span className="text-[10.5px] text-slate-600 dark:text-slate-300">
+                  <span className="text-xs text-slate-600 dark:text-slate-300">
                     Symlink (stores path string)
                   </span>
                   <button
                     type="button"
                     onClick={() => handleCat('sym')}
-                    className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold cursor-pointer ${
+                    className={`rounded px-1.5 py-0.5 font-mono text-xs font-bold cursor-pointer ${
                       symlinkBroken
                         ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
                         : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
@@ -547,7 +547,7 @@ export function ChmodInodeLab() {
 
             {/* Column 2: Kernel Inodes */}
             <div className="rounded-xl border border-zinc-200/90 dark:border-slate-800 bg-zinc-50/70 dark:bg-slate-950/60 p-3.5 space-y-2.5">
-              <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <div className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 2. Kernel Inode Table
               </div>
 
@@ -568,7 +568,7 @@ export function ChmodInodeLab() {
                     key={inode4821RefCount}
                     initial={{ scale: 1.3 }}
                     animate={{ scale: 1 }}
-                    className={`rounded-full px-2 py-0.5 font-mono text-[10.5px] font-extrabold ${
+                    className={`rounded-full px-2 py-0.5 font-mono text-xs font-extrabold ${
                       inode4821RefCount === 0
                         ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
                         : 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300'
@@ -577,7 +577,7 @@ export function ChmodInodeLab() {
                     refcount = {inode4821RefCount}
                   </motion.span>
                 </div>
-                <div className="space-y-0.5 font-mono text-[10.5px] text-slate-600 dark:text-slate-300">
+                <div className="space-y-0.5 font-mono text-xs text-slate-600 dark:text-slate-300">
                   <div>mode: -rw-r--r-- · uid: 0</div>
                   <div>size: 4,218 bytes</div>
                   <div>ptr: Data Block #901</div>
@@ -597,7 +597,7 @@ export function ChmodInodeLab() {
                     Inode #4822 (symlink)
                   </span>
                   <span
-                    className={`font-mono text-[10px] font-bold ${
+                    className={`font-mono text-xs font-bold ${
                       symlinkBroken
                         ? 'text-rose-600 dark:text-rose-400'
                         : 'text-emerald-600 dark:text-emerald-400'
@@ -606,7 +606,7 @@ export function ChmodInodeLab() {
                     {symlinkBroken ? 'BROKEN' : 'VALID'}
                   </span>
                 </div>
-                <div className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+                <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                   target string: <code className="text-sky-600 dark:text-sky-300">&quot;app.log&quot;</code>
                 </div>
               </div>
@@ -622,11 +622,11 @@ export function ChmodInodeLab() {
                     <span className="font-mono text-[11px] font-bold text-sky-900 dark:text-sky-200">
                       Inode #4905 (NEW)
                     </span>
-                    <span className="rounded-full bg-sky-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                    <span className="rounded-full bg-sky-500/20 px-2 py-0.5 font-mono text-xs font-bold text-sky-700 dark:text-sky-300">
                       refcount = 1
                     </span>
                   </div>
-                  <div className="font-mono text-[10px] text-slate-600 dark:text-slate-300 mt-1">
+                  <div className="font-mono text-xs text-slate-600 dark:text-slate-300 mt-1">
                     ptr: Data Block #944 (&quot;v2 fresh log&quot;)
                   </div>
                 </motion.div>
@@ -635,7 +635,7 @@ export function ChmodInodeLab() {
 
             {/* Column 3: Physical Disk Data Blocks */}
             <div className="rounded-xl border border-zinc-200/90 dark:border-slate-800 bg-zinc-50/70 dark:bg-slate-950/60 p-3.5 space-y-2.5">
-              <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <div className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 3. Disk Data Blocks
               </div>
 
@@ -652,17 +652,17 @@ export function ChmodInodeLab() {
                     Block #901
                   </span>
                   {inode4821Alive ? (
-                    <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                    <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
                       <CheckCircle2 className="h-3 w-3" />
                       INTACT
                     </span>
                   ) : (
-                    <span className="font-mono text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                    <span className="font-mono text-xs font-bold text-rose-600 dark:text-rose-400">
                       FREED BY KERNEL
                     </span>
                   )}
                 </div>
-                <div className="rounded bg-white/90 dark:bg-slate-900/90 border border-zinc-200 dark:border-slate-800 p-2 font-mono text-[10.5px] text-slate-700 dark:text-slate-300">
+                <div className="rounded bg-white/90 dark:bg-slate-900/90 border border-zinc-200 dark:border-slate-800 p-2 font-mono text-xs text-slate-700 dark:text-slate-300">
                   {inode4821Alive
                     ? '"2026-12-07 INFO server ready"'
                     : '<unallocated free disk sectors>'}
@@ -682,7 +682,7 @@ export function ChmodInodeLab() {
                   <div className="font-mono text-[11px] font-bold text-sky-800 dark:text-sky-300 mb-1">
                     Block #944 (New)
                   </div>
-                  <div className="rounded bg-white/90 dark:bg-slate-900/90 border border-zinc-200 dark:border-slate-800 p-1.5 font-mono text-[10.5px] text-slate-700 dark:text-slate-300">
+                  <div className="rounded bg-white/90 dark:bg-slate-900/90 border border-zinc-200 dark:border-slate-800 p-1.5 font-mono text-xs text-slate-700 dark:text-slate-300">
                     &quot;v2 fresh log&quot;
                   </div>
                 </motion.div>
@@ -691,7 +691,7 @@ export function ChmodInodeLab() {
           </div>
 
           {/* Terminal Result Box */}
-          <div className="mt-4 rounded-xl border border-slate-800 bg-[#0d1117] px-3.5 py-2.5 font-mono text-xs">
+          <div className="mt-4 rounded-xl border border-slate-800 bg-[#14161c] px-3.5 py-2.5 font-mono text-xs">
             <div className="flex items-center gap-1.5 text-slate-400 mb-1">
               <Terminal className="h-3.5 w-3.5 text-amber-400" />
               <span>$ {catOutput.cmd}</span>

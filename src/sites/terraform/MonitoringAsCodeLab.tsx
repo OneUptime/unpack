@@ -242,7 +242,7 @@ resource "oneuptime_alert_rule" "p1_trigger" {
                   <Icon className="h-3.5 w-3.5" />
                 </div>
                 <span
-                  className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                  className={`rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
                     item.checked
                       ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                       : 'bg-zinc-200 dark:bg-slate-800 text-slate-500'
@@ -271,7 +271,7 @@ resource "oneuptime_alert_rule" "p1_trigger" {
               <div className="text-xs font-bold text-slate-900 dark:text-white">
                 Live Observability Topology
               </div>
-              <div className="font-mono text-[10.5px] text-slate-500">
+              <div className="font-mono text-xs text-slate-500">
                 {resourceCount} OneUptime Terraform resource{resourceCount === 1 ? '' : 's'} wired
               </div>
             </div>
@@ -379,7 +379,7 @@ resource "oneuptime_alert_rule" "p1_trigger" {
                         outageActive ? 'text-rose-500' : 'text-purple-500'
                       }`}
                     />
-                    <span className="truncate text-[10.5px] font-bold text-slate-900 dark:text-white">
+                    <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
                       {preset.slug}
                     </span>
                   </div>
@@ -421,7 +421,7 @@ resource "oneuptime_alert_rule" "p1_trigger" {
                 <div className="flex h-full flex-col justify-between p-2.5">
                   <div className="flex items-center gap-1.5">
                     <Activity className="h-3.5 w-3.5 shrink-0 text-purple-600 dark:text-purple-400" />
-                    <span className="truncate text-[10px] font-bold text-slate-900 dark:text-white">
+                    <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
                       API Monitor
                     </span>
                   </div>
@@ -459,7 +459,7 @@ resource "oneuptime_alert_rule" "p1_trigger" {
                 <div className="flex h-full flex-col justify-between p-2.5">
                   <div className="flex items-center gap-1.5">
                     <Lock className="h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
-                    <span className="truncate text-[10px] font-bold text-slate-900 dark:text-white">
+                    <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
                       SSL Expiry
                     </span>
                   </div>
@@ -495,7 +495,7 @@ resource "oneuptime_alert_rule" "p1_trigger" {
                 <div className="flex h-full flex-col justify-between p-2">
                   <div className="flex items-center gap-1">
                     <Globe className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                    <span className="truncate text-[9.5px] font-bold text-slate-900 dark:text-white">
+                    <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
                       Status Page
                     </span>
                   </div>
@@ -538,7 +538,7 @@ resource "oneuptime_alert_rule" "p1_trigger" {
                 <div className="flex h-full flex-col justify-between p-2">
                   <div className="flex items-center gap-1">
                     <Bell className="h-3 w-3 shrink-0 text-rose-500" />
-                    <span className="truncate text-[9.5px] font-bold text-slate-900 dark:text-white">
+                    <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
                       P1 On-Call
                     </span>
                   </div>
@@ -606,7 +606,7 @@ resource "oneuptime_alert_rule" "p1_trigger" {
           <div className="flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
             <div className="flex items-center gap-2">
               <span className="font-mono text-xs font-bold text-purple-300">monitoring.tf</span>
-              <span className="rounded bg-purple-500/20 px-1.5 py-0.5 font-mono text-[10px] text-purple-200">
+              <span className="rounded bg-purple-500/20 px-1.5 py-0.5 font-mono text-xs text-purple-200">
                 {generatedHcl.split('\n').length} lines
               </span>
             </div>

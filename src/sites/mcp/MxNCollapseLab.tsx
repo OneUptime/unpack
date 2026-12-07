@@ -193,7 +193,7 @@ export function MxNCollapseLab() {
             x="100"
             y="16"
             textAnchor="middle"
-            className="fill-slate-400 dark:fill-slate-500 font-mono text-[10px] font-bold uppercase tracking-wider"
+            className="fill-slate-400 dark:fill-slate-500 font-mono text-xs font-bold uppercase tracking-wider"
           >
             AI APPS (M = {appCount})
           </text>
@@ -201,7 +201,7 @@ export function MxNCollapseLab() {
             x="380"
             y="16"
             textAnchor="middle"
-            className={`font-mono text-[10px] font-bold uppercase tracking-wider ${
+            className={`font-mono text-xs font-bold uppercase tracking-wider ${
               useMcp
                 ? 'fill-teal-600 dark:fill-teal-400'
                 : 'fill-rose-500 dark:fill-rose-400'
@@ -215,7 +215,7 @@ export function MxNCollapseLab() {
             x="658"
             y="16"
             textAnchor="middle"
-            className="fill-slate-400 dark:fill-slate-500 font-mono text-[10px] font-bold uppercase tracking-wider"
+            className="fill-slate-400 dark:fill-slate-500 font-mono text-xs font-bold uppercase tracking-wider"
           >
             TOOLS & DATA (N = {toolCount})
           </text>
@@ -350,7 +350,7 @@ export function MxNCollapseLab() {
                     x="380"
                     y="209"
                     textAnchor="middle"
-                    className="fill-slate-500 dark:fill-slate-400 font-mono text-[9.5px]"
+                    className="fill-slate-500 dark:fill-slate-400 font-mono text-xs"
                   >
                     JSON-RPC 2.0 Spec
                   </text>
@@ -358,7 +358,7 @@ export function MxNCollapseLab() {
                     x="380"
                     y="225"
                     textAnchor="middle"
-                    className="fill-teal-600 dark:fill-teal-400 font-mono text-[9.5px] font-bold"
+                    className="fill-teal-600 dark:fill-teal-400 font-mono text-xs font-bold"
                   >
                     Write once, plug anywhere
                   </text>
@@ -403,7 +403,7 @@ export function MxNCollapseLab() {
                 <text
                   x="53"
                   y={cy + 11}
-                  className="fill-slate-500 dark:fill-slate-400 font-mono text-[9.5px]"
+                  className="fill-slate-500 dark:fill-slate-400 font-mono text-xs"
                 >
                   {app.sub}
                 </text>
@@ -461,7 +461,7 @@ export function MxNCollapseLab() {
                 <text
                   x="592"
                   y={cy + 11}
-                  className="fill-slate-500 dark:fill-slate-400 font-mono text-[9.5px]"
+                  className="fill-slate-500 dark:fill-slate-400 font-mono text-xs"
                 >
                   {tool.sub}
                 </text>

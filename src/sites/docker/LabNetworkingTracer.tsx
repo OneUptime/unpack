@@ -300,7 +300,7 @@ export function LabNetworkingTracer() {
               <div className="text-xs font-bold text-slate-900 dark:text-white">
                 {MODE_CONFIG[m].short}
               </div>
-              <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+              <div className="font-mono text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                 {MODE_CONFIG[m].badge}
               </div>
             </button>
@@ -376,7 +376,7 @@ export function LabNetworkingTracer() {
             x={POS.host.x}
             y={94}
             textAnchor="middle"
-            className="font-mono text-[9.5px] font-semibold fill-slate-600 dark:fill-slate-300"
+            className="font-mono text-xs font-semibold fill-slate-600 dark:fill-slate-300"
           >
             {mode === 'host'
               ? 'direct host NIC'
@@ -427,7 +427,7 @@ export function LabNetworkingTracer() {
                   x={(POS.bridge.x + pos.x) / 2 + (pos.x < 350 ? -16 : pos.x > 350 ? 16 : 22)}
                   y={204}
                   textAnchor="middle"
-                  className="font-mono text-[9px] fill-slate-500 dark:fill-slate-400"
+                  className="font-mono text-xs fill-slate-500 dark:fill-slate-400"
                 >
                   {mode === 'none' ? 'air-gapped' : veth}
                 </text>
@@ -456,7 +456,7 @@ export function LabNetworkingTracer() {
               x={105}
               y={37}
               textAnchor="middle"
-              className="font-mono text-[9.5px] fill-sky-300"
+              className="font-mono text-xs fill-sky-300"
             >
               eth0 · External Traffic Entry
             </text>
@@ -496,7 +496,7 @@ export function LabNetworkingTracer() {
               x={88}
               y={39}
               textAnchor="middle"
-              className="font-mono text-[9.5px] fill-slate-600 dark:fill-slate-300"
+              className="font-mono text-xs fill-slate-600 dark:fill-slate-300"
             >
               {mode === 'custom'
                 ? 'gw 172.18.0.1 · L2 Switch'
@@ -536,7 +536,7 @@ export function LabNetworkingTracer() {
               x={74}
               y={36}
               textAnchor="middle"
-              className="font-mono text-[9.5px] fill-slate-600 dark:fill-slate-400"
+              className="font-mono text-xs fill-slate-600 dark:fill-slate-400"
             >
               {cfg.dnsEnabled ? '127.0.0.11 · ACTIVE' : 'DISABLED'}
             </text>
@@ -586,14 +586,14 @@ export function LabNetworkingTracer() {
                 x={124}
                 y={22}
                 textAnchor="end"
-                className="font-mono text-[9.5px] fill-sky-600 dark:fill-sky-400 font-semibold"
+                className="font-mono text-xs fill-sky-600 dark:fill-sky-400 font-semibold"
               >
                 {c.port}
               </text>
               <text
                 x={14}
                 y={40}
-                className={`font-mono text-[9.5px] ${
+                className={`font-mono text-xs ${
                   c.ip.includes('CONFLICT')
                     ? 'fill-rose-500 font-bold'
                     : 'fill-slate-500 dark:fill-slate-400'
@@ -604,7 +604,7 @@ export function LabNetworkingTracer() {
               <text
                 x={14}
                 y={52}
-                className="font-sans text-[9px] fill-slate-400 dark:fill-slate-500"
+                className="font-sans text-xs fill-slate-400 dark:fill-slate-500"
               >
                 {c.tag}
               </text>
@@ -644,7 +644,7 @@ export function LabNetworkingTracer() {
           </p>
         </div>
 
-        <div className="lg:col-span-7 rounded-xl border border-slate-800 bg-[#0d1117] text-slate-100 p-3.5 font-mono text-xs">
+        <div className="lg:col-span-7 rounded-xl border border-slate-800 bg-[#14161c] text-slate-100 p-3.5 font-mono text-xs">
           <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
             <span className="text-slate-300 font-bold">Live Packet Trace</span>
             {isTracing ? (

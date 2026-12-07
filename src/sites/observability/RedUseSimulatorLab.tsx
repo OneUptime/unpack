@@ -533,7 +533,7 @@ export function RedUseSimulatorLab() {
                 </div>
               );
             })}
-            <div className="pt-1 flex items-center justify-between text-[10px] font-mono text-slate-400">
+            <div className="pt-1 flex items-center justify-between text-xs font-mono text-slate-400">
               <span>Left bar: Utilization (How busy?)</span>
               <span>Right bar: Saturation (How backed up?)</span>
             </div>

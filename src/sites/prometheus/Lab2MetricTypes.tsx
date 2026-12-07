@@ -259,7 +259,7 @@ http_request_latency_summary_count ${histogramData.total}`;
             onChange={(e) => handleConnectionsChange(Number(e.target.value))}
             className="unpack-slider flex-1"
           />
-          <span className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400 shrink-0">
+          <span className="font-mono text-xs text-slate-500 dark:text-slate-400 shrink-0">
             0 → 100 in-flight
           </span>
         </div>
@@ -284,7 +284,7 @@ http_request_latency_summary_count ${histogramData.total}`;
             >
               <span>{lastEvent.label}</span>
               {lastEvent.tone === 'reset' && (
-                <span className="text-[10px] uppercase">Restarts: {restartCount}</span>
+                <span className="text-xs uppercase">Restarts: {restartCount}</span>
               )}
             </motion.div>
           )}
@@ -304,19 +304,19 @@ http_request_latency_summary_count ${histogramData.total}`;
                 <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">
                   1. Counter
                 </h4>
-                <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                   http_requests_total
                 </div>
               </div>
             </div>
-            <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-500/12 text-orange-700 dark:text-orange-300">
+            <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-orange-500/12 text-orange-700 dark:text-orange-300">
               Only increases / resets
             </span>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5 my-3">
             <div className="rounded-lg border border-zinc-200/80 dark:border-slate-800 bg-zinc-50 dark:bg-slate-950/70 p-2.5">
-              <div className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
+              <div className="font-mono text-xs text-emerald-600 dark:text-emerald-400">
                 status=&quot;200&quot;
               </div>
               <motion.div
@@ -329,7 +329,7 @@ http_request_latency_summary_count ${histogramData.total}`;
               </motion.div>
             </div>
             <div className="rounded-lg border border-zinc-200/80 dark:border-slate-800 bg-zinc-50 dark:bg-slate-950/70 p-2.5">
-              <div className="font-mono text-[10px] text-rose-600 dark:text-rose-400">
+              <div className="font-mono text-xs text-rose-600 dark:text-rose-400">
                 status=&quot;500&quot;
               </div>
               <motion.div
@@ -344,7 +344,7 @@ http_request_latency_summary_count ${histogramData.total}`;
           </div>
 
           <div className="rounded-lg bg-zinc-50 dark:bg-slate-950/70 border border-zinc-200/70 dark:border-slate-800 p-2">
-            <div className="flex justify-between font-mono text-[10px] text-slate-500 dark:text-slate-400 mb-1">
+            <div className="flex justify-between font-mono text-xs text-slate-500 dark:text-slate-400 mb-1">
               <span>Monotonic Odometer Curve</span>
               <span>total={totalRequests}</span>
             </div>
@@ -372,12 +372,12 @@ http_request_latency_summary_count ${histogramData.total}`;
                 <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">
                   2. Gauge
                 </h4>
-                <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                   in_flight_requests
                 </div>
               </div>
             </div>
-            <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/12 text-sky-700 dark:text-sky-300">
+            <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-sky-500/12 text-sky-700 dark:text-sky-300">
               Goes up &amp; down
             </span>
           </div>
@@ -454,7 +454,7 @@ http_request_latency_summary_count ${histogramData.total}`;
                 <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">
                   3. Histogram
                 </h4>
-                <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                   _bucket · _sum · _count
                 </div>
               </div>
@@ -462,7 +462,7 @@ http_request_latency_summary_count ${histogramData.total}`;
             <button
               type="button"
               onClick={() => setCumulativeView((v) => !v)}
-              className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-lg border border-violet-300 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 cursor-pointer"
+              className="font-mono text-xs font-bold px-2 py-0.5 rounded-lg border border-violet-300 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 cursor-pointer"
             >
               {cumulativeView ? 'Cumulative (Prom)' : 'Per-Bucket'}
             </button>
@@ -500,7 +500,7 @@ http_request_latency_summary_count ${histogramData.total}`;
               {histogramData.total === 0 ? 'NaN' : `${Math.round(histogramData.histP95 * 1000)} ms`}
             </span>
           </div>
-          <div className="mt-2 font-mono text-[10px] text-emerald-700 dark:text-emerald-400">
+          <div className="mt-2 font-mono text-xs text-emerald-700 dark:text-emerald-400">
             ✓ Aggregatable across pods via sum by (le) (...)
           </div>
         </div>
@@ -517,12 +517,12 @@ http_request_latency_summary_count ${histogramData.total}`;
                   <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">
                     4. Summary
                   </h4>
-                  <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                  <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                     Client-side quantiles
                   </div>
                 </div>
               </div>
-              <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-300">
+              <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-300">
                 Single-pod only
               </span>
             </div>
@@ -537,7 +537,7 @@ http_request_latency_summary_count ${histogramData.total}`;
                   key={q.label}
                   className="rounded-lg border border-zinc-200 dark:border-slate-800 bg-zinc-50 dark:bg-slate-950/70 p-2.5 text-center"
                 >
-                  <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                  <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                     quantile=&quot;{q.label === 'p50' ? '0.5' : q.label === 'p95' ? '0.95' : '0.99'}&quot;
                   </div>
                   <div className="font-mono text-base font-extrabold text-slate-900 dark:text-white mt-0.5">
@@ -555,7 +555,7 @@ http_request_latency_summary_count ${histogramData.total}`;
       </div>
 
       {/* Live Synchronized /metrics Raw Exposition Text */}
-      <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#0d1117] text-slate-100">
+      <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#14161c] text-slate-100">
         <div className="flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
           <div className="flex items-center gap-2 font-mono text-xs">
             <Terminal className="h-3.5 w-3.5 text-orange-400" />
@@ -563,7 +563,7 @@ http_request_latency_summary_count ${histogramData.total}`;
               Live Prometheus Exposition Text (/metrics)
             </span>
           </div>
-          <span className="font-mono text-[10px] text-emerald-400">
+          <span className="font-mono text-xs text-emerald-400">
             Synced live · {observations.length} observations
           </span>
         </div>

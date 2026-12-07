@@ -276,15 +276,15 @@ export default function StateDriftLab() {
                 <div className="text-xs font-bold text-slate-900 dark:text-white">
                   1. Your HCL Code
                 </div>
-                <div className="font-mono text-[10px] text-slate-500">main.tf (Desired)</div>
+                <div className="font-mono text-xs text-slate-500">main.tf (Desired)</div>
               </div>
             </div>
-            <span className="rounded-full bg-purple-500/12 px-2 py-0.5 font-mono text-[10px] font-bold text-purple-700 dark:text-purple-300">
+            <span className="rounded-full bg-purple-500/12 px-2 py-0.5 font-mono text-xs font-bold text-purple-700 dark:text-purple-300">
               Git Source
             </span>
           </div>
 
-          <div className="p-3.5 font-mono text-[11.5px] leading-6 bg-[#0d1117] text-slate-300 flex-1 space-y-2.5">
+          <div className="p-3.5 font-mono text-[11.5px] leading-6 bg-[#14161c] text-slate-300 flex-1 space-y-2.5">
             <div>
               <div className="text-slate-500"># aws_lb_listener.api</div>
               <div
@@ -340,28 +340,28 @@ export default function StateDriftLab() {
                 <div className="text-xs font-bold text-slate-900 dark:text-white">
                   2. terraform.tfstate
                 </div>
-                <div className="font-mono text-[10px] text-slate-500">
+                <div className="font-mono text-xs text-slate-500">
                   serial: {serial} (Last Known)
                 </div>
               </div>
             </div>
             {isRefreshing ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-purple-700 dark:text-purple-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/15 px-2 py-0.5 font-mono text-xs font-bold text-purple-700 dark:text-purple-300">
                 <RefreshCw className="h-3 w-3 animate-spin" />
                 Refreshing
               </span>
             ) : hasCloudDrift ? (
-              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-700 dark:text-amber-300">
+              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-mono text-xs font-bold text-amber-700 dark:text-amber-300">
                 Stale vs Cloud!
               </span>
             ) : (
-              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
                 Mapped
               </span>
             )}
           </div>
 
-          <div className="p-3.5 font-mono text-[11.5px] leading-6 bg-[#0d1117] text-slate-300 flex-1 space-y-2.5">
+          <div className="p-3.5 font-mono text-[11.5px] leading-6 bg-[#14161c] text-slate-300 flex-1 space-y-2.5">
             <div>
               <div className="text-slate-500">{"\"id\": \"lbl-08f2a9c\""}</div>
               <div
@@ -406,21 +406,21 @@ export default function StateDriftLab() {
                 <div className="text-xs font-bold text-slate-900 dark:text-white">
                   3. Live Cloud (AWS)
                 </div>
-                <div className="font-mono text-[10px] text-slate-500">Actual Running Infra</div>
+                <div className="font-mono text-xs text-slate-500">Actual Running Infra</div>
               </div>
             </div>
             {hasCloudDrift ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-700 dark:text-rose-300 animate-pulse">
+              <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2 py-0.5 font-mono text-xs font-bold text-rose-700 dark:text-rose-300 animate-pulse">
                 <AlertTriangle className="h-3 w-3" />
                 DRIFTED
               </span>
             ) : isSynced ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
                 <CheckCircle2 className="h-3 w-3" />
                 In Sync
               </span>
             ) : (
-              <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
+              <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 font-mono text-xs font-bold text-indigo-700 dark:text-indigo-300">
                 Behind HCL
               </span>
             )}
@@ -438,7 +438,7 @@ export default function StateDriftLab() {
                 <span className="font-semibold text-slate-800 dark:text-slate-200">
                   ALB Listener
                 </span>
-                <span className="font-mono text-[10px] text-slate-500">lbl-08f2a9c</span>
+                <span className="font-mono text-xs text-slate-500">lbl-08f2a9c</span>
               </div>
               <div className="mt-1 flex items-center justify-between font-mono text-xs">
                 <span className="text-slate-600 dark:text-slate-400">Listening Port:</span>
@@ -459,7 +459,7 @@ export default function StateDriftLab() {
                 <span className="font-semibold text-slate-800 dark:text-slate-200">
                   ECS Web Service
                 </span>
-                <span className="font-mono text-[10px] text-slate-500">ecs-svc-web</span>
+                <span className="font-mono text-xs text-slate-500">ecs-svc-web</span>
               </div>
               <div className="mt-1.5 flex items-center justify-between">
                 <div className="flex items-center gap-1">
@@ -481,7 +481,7 @@ export default function StateDriftLab() {
                 <span className="font-semibold text-slate-800 dark:text-slate-200">
                   RDS Postgres Primary
                 </span>
-                <span className="font-mono text-[10px] text-slate-500">{dbCloudId}</span>
+                <span className="font-mono text-xs text-slate-500">{dbCloudId}</span>
               </div>
               <div className="mt-1 flex items-center justify-between font-mono text-xs">
                 <span className="text-slate-600 dark:text-slate-400">Zone:</span>
@@ -566,7 +566,7 @@ export default function StateDriftLab() {
                           : `  ~ ${diff.resource} will be updated in-place`}
                       </span>
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                        className={`rounded px-1.5 py-0.5 text-xs font-bold ${
                           diff.action === 'replace'
                             ? 'bg-rose-500/20 text-rose-300'
                             : 'bg-amber-500/20 text-amber-300'

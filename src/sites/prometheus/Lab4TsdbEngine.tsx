@@ -276,7 +276,7 @@ export function Lab4TsdbEngine() {
                 1. WAL Segments
               </span>
             </div>
-            <span className="font-mono text-[9.5px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold">
+            <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold">
               DISK
             </span>
           </div>
@@ -287,7 +287,7 @@ export function Lab4TsdbEngine() {
           <div className="space-y-1.5 min-h-[84px]">
             <AnimatePresence>
               {walSegments.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-zinc-300 dark:border-slate-700 p-3 text-center font-mono text-[10.5px] text-slate-400">
+                <div className="rounded-lg border border-dashed border-zinc-300 dark:border-slate-700 p-3 text-center font-mono text-xs text-slate-400">
                   Checkpointed (clean)
                 </div>
               ) : (
@@ -297,7 +297,7 @@ export function Lab4TsdbEngine() {
                     initial={{ opacity: 0, x: -8 }}
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, scale: 0.9 }}
-                    className="flex items-center justify-between rounded-lg border border-amber-200/80 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 px-2.5 py-1.5 font-mono text-[10.5px]"
+                    className="flex items-center justify-between rounded-lg border border-amber-200/80 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 px-2.5 py-1.5 font-mono text-xs"
                   >
                     <span className="text-amber-800 dark:text-amber-300 font-bold">
                       00000{idx + 1}
@@ -310,7 +310,7 @@ export function Lab4TsdbEngine() {
               )}
             </AnimatePresence>
           </div>
-          <div className="mt-2.5 pt-2 border-t border-zinc-100 dark:border-slate-800 flex justify-between font-mono text-[10px] text-slate-500 dark:text-slate-400">
+          <div className="mt-2.5 pt-2 border-t border-zinc-100 dark:border-slate-800 flex justify-between font-mono text-xs text-slate-500 dark:text-slate-400">
             <span>WAL durable</span>
             <span className="font-bold text-slate-900 dark:text-white">
               {(walTotalSamples / 1000).toFixed(0)}k pts
@@ -342,7 +342,7 @@ export function Lab4TsdbEngine() {
                 2. Head Block
               </span>
             </div>
-            <span className="font-mono text-[9.5px] px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-700 dark:text-orange-300 font-bold">
+            <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-700 dark:text-orange-300 font-bold">
               RAM
             </span>
           </div>
@@ -378,13 +378,13 @@ export function Lab4TsdbEngine() {
               </div>
             </div>
 
-            <div className="flex justify-between font-mono text-[10px] text-slate-500 dark:text-slate-400">
+            <div className="flex justify-between font-mono text-xs text-slate-500 dark:text-slate-400">
               <span>Chunks: {Math.ceil(headSamples / 120)}</span>
               <span>{headRamPct}% flush threshold</span>
             </div>
           </div>
 
-          <div className="mt-2.5 pt-2 border-t border-zinc-100 dark:border-slate-800 flex justify-between font-mono text-[10px] text-slate-500 dark:text-slate-400">
+          <div className="mt-2.5 pt-2 border-t border-zinc-100 dark:border-slate-800 flex justify-between font-mono text-xs text-slate-500 dark:text-slate-400">
             <span>Volatile Memory</span>
             <span className="font-bold text-slate-900 dark:text-white">
               {((headSamples * 1.46) / 1024).toFixed(0)} KB
@@ -408,7 +408,7 @@ export function Lab4TsdbEngine() {
                 3. 2h Disk Blocks
               </span>
             </div>
-            <span className="font-mono text-[9.5px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold">
+            <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold">
               IMMUTABLE
             </span>
           </div>
@@ -419,7 +419,7 @@ export function Lab4TsdbEngine() {
           <div className="space-y-1.5 min-h-[84px]">
             <AnimatePresence>
               {twoHourBlocks.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-zinc-300 dark:border-slate-700 p-3 text-center font-mono text-[10.5px] text-slate-400">
+                <div className="rounded-lg border border-dashed border-zinc-300 dark:border-slate-700 p-3 text-center font-mono text-xs text-slate-400">
                   All 2h blocks compacted!
                 </div>
               ) : (
@@ -430,7 +430,7 @@ export function Lab4TsdbEngine() {
                     initial={{ opacity: 0, scale: 0.88 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, x: 20 }}
-                    className="flex items-center justify-between rounded-lg border border-sky-200/80 dark:border-sky-900/60 bg-sky-50/70 dark:bg-sky-950/30 px-2.5 py-1.5 font-mono text-[10.5px]"
+                    className="flex items-center justify-between rounded-lg border border-sky-200/80 dark:border-sky-900/60 bg-sky-50/70 dark:bg-sky-950/30 px-2.5 py-1.5 font-mono text-xs"
                   >
                     <span className="text-sky-800 dark:text-sky-300 font-bold">{b.ulid}</span>
                     <span className="text-slate-700 dark:text-slate-300">
@@ -441,7 +441,7 @@ export function Lab4TsdbEngine() {
               )}
             </AnimatePresence>
           </div>
-          <div className="mt-2.5 pt-2 border-t border-zinc-100 dark:border-slate-800 flex justify-between font-mono text-[10px] text-slate-500 dark:text-slate-400">
+          <div className="mt-2.5 pt-2 border-t border-zinc-100 dark:border-slate-800 flex justify-between font-mono text-xs text-slate-500 dark:text-slate-400">
             <span>Pending merge</span>
             <span className="font-bold text-slate-900 dark:text-white">
               {twoHourBlocks.length} block(s)
@@ -465,7 +465,7 @@ export function Lab4TsdbEngine() {
                 4. Compacted Blocks
               </span>
             </div>
-            <span className="font-mono text-[9.5px] px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-700 dark:text-violet-300 font-bold">
+            <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-700 dark:text-violet-300 font-bold">
               LONG-TERM
             </span>
           </div>
@@ -481,7 +481,7 @@ export function Lab4TsdbEngine() {
                   layout
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="flex items-center justify-between rounded-lg border border-violet-200/80 dark:border-violet-900/60 bg-violet-50/70 dark:bg-violet-950/30 px-2.5 py-1.5 font-mono text-[10.5px]"
+                  className="flex items-center justify-between rounded-lg border border-violet-200/80 dark:border-violet-900/60 bg-violet-50/70 dark:bg-violet-950/30 px-2.5 py-1.5 font-mono text-xs"
                 >
                   <span className="text-violet-800 dark:text-violet-300 font-bold">{b.ulid}</span>
                   <span className="text-slate-700 dark:text-slate-300">
@@ -491,7 +491,7 @@ export function Lab4TsdbEngine() {
               ))}
             </AnimatePresence>
           </div>
-          <div className="mt-2.5 pt-2 border-t border-zinc-100 dark:border-slate-800 flex justify-between font-mono text-[10px] text-slate-500 dark:text-slate-400">
+          <div className="mt-2.5 pt-2 border-t border-zinc-100 dark:border-slate-800 flex justify-between font-mono text-xs text-slate-500 dark:text-slate-400">
             <span>Retention (default)</span>
             <span className="font-bold text-slate-900 dark:text-white">15 days</span>
           </div>

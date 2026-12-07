@@ -211,7 +211,7 @@ export function LabVmVsContainer() {
                   <Timer className="h-3.5 w-3.5" />
                   {phase === 'idle' ? '18.4 s' : `${vmSimulatedSec} s`}
                 </div>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                <div className="text-xs text-slate-500 dark:text-slate-400">
                   {vmRamTotal.toLocaleString()} MB RAM
                 </div>
               </div>
@@ -225,7 +225,7 @@ export function LabVmVsContainer() {
                     ? 'Waiting to boot Guest OS...'
                     : currentVmStep.label}
                 </span>
-                <span className="font-mono text-[10.5px] font-bold text-amber-600 dark:text-amber-400 shrink-0 ml-2">
+                <span className="font-mono text-xs font-bold text-amber-600 dark:text-amber-400 shrink-0 ml-2">
                   {Math.round(vmProgress)}%
                 </span>
               </div>
@@ -260,7 +260,7 @@ export function LabVmVsContainer() {
                         }`}
                       >
                         <div className="font-mono text-[11px] font-bold">{app.name}</div>
-                        <div className="text-[9.5px] opacity-80">Bins/Libs</div>
+                        <div className="text-xs opacity-80">Bins/Libs</div>
                       </button>
                       <button
                         type="button"
@@ -275,10 +275,10 @@ export function LabVmVsContainer() {
                             : 'border-zinc-200 dark:border-slate-700 bg-zinc-100 dark:bg-slate-800 text-slate-400'
                         }`}
                       >
-                        <div className="font-mono text-[10px] font-bold leading-tight">
+                        <div className="font-mono text-xs font-bold leading-tight">
                           Guest OS
                         </div>
-                        <div className="text-[9px] opacity-80 mt-0.5">~1.1 GB</div>
+                        <div className="text-xs opacity-80 mt-0.5">~1.1 GB</div>
                       </button>
                     </div>
                   );
@@ -297,7 +297,7 @@ export function LabVmVsContainer() {
                 <span className="font-mono text-xs font-bold text-slate-800 dark:text-slate-100">
                   Hypervisor (KVM / ESXi)
                 </span>
-                <span className="font-mono text-[10px] text-amber-700 dark:text-amber-300">
+                <span className="font-mono text-xs text-amber-700 dark:text-amber-300">
                   Emulates Hardware
                 </span>
               </button>
@@ -336,7 +336,7 @@ export function LabVmVsContainer() {
                   <Zap className="h-3.5 w-3.5" />
                   {phase === 'idle' ? '42 ms' : `${dockerSimulatedMs} ms`}
                 </div>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                <div className="text-xs text-slate-500 dark:text-slate-400">
                   {dockerRamTotal} MB RAM
                 </div>
               </div>
@@ -352,7 +352,7 @@ export function LabVmVsContainer() {
                       ? `All ${appScale} container${appScale === 3 ? 's' : ''} RUNNING! (438× faster than VM)`
                       : 'Creating namespaces & spawning PID 1...'}
                 </span>
-                <span className="font-mono text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0 ml-2">
+                <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400 shrink-0 ml-2">
                   {Math.round(dockerProgress)}%
                 </span>
               </div>
@@ -398,10 +398,10 @@ export function LabVmVsContainer() {
                           {app.name}
                         </span>
                       </div>
-                      <div className="font-mono text-[10px] text-sky-700 dark:text-sky-300">
+                      <div className="font-mono text-xs text-sky-700 dark:text-sky-300">
                         {app.ram} MB · {app.ms}ms
                       </div>
-                      <div className="mt-1 rounded bg-white/80 dark:bg-slate-900/70 px-1.5 py-0.5 text-[9.5px] font-mono text-slate-500 dark:text-slate-400">
+                      <div className="mt-1 rounded bg-white/80 dark:bg-slate-900/70 px-1.5 py-0.5 text-xs font-mono text-slate-500 dark:text-slate-400">
                         Bins/Libs only
                       </div>
                     </motion.button>
@@ -421,7 +421,7 @@ export function LabVmVsContainer() {
                 <span className="font-mono text-xs font-bold text-sky-950 dark:text-sky-200">
                   Docker Engine (containerd)
                 </span>
-                <span className="font-mono text-[10px] text-sky-700 dark:text-sky-300">
+                <span className="font-mono text-xs text-sky-700 dark:text-sky-300">
                   Zero Guest OS
                 </span>
               </button>
@@ -439,11 +439,11 @@ export function LabVmVsContainer() {
                   <div className="font-mono text-xs font-bold text-emerald-950 dark:text-emerald-200">
                     Shared Host Linux Kernel
                   </div>
-                  <div className="text-[10px] text-emerald-700 dark:text-emerald-400">
+                  <div className="text-xs text-emerald-700 dark:text-emerald-400">
                     1 kernel serves all containers simultaneously
                   </div>
                 </div>
-                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
                   SHARED
                 </span>
               </button>
@@ -520,7 +520,7 @@ export function LabVmVsContainer() {
       <div className="mt-4 rounded-xl border border-sky-200/80 dark:border-sky-800/50 bg-sky-50/60 dark:bg-sky-950/25 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300">
+            <span className="font-mono text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300">
               Layer Inspector
             </span>
             <span className="text-xs font-bold text-slate-900 dark:text-white">

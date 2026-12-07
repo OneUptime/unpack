@@ -313,7 +313,7 @@ export function MemoryOomLab() {
             className="h-full bg-indigo-600 flex items-center justify-center overflow-hidden"
             title={`Kernel: ${KERNEL_GB} GB`}
           >
-            <span className="font-mono text-[10px] font-bold text-white px-1 truncate">
+            <span className="font-mono text-xs font-bold text-white px-1 truncate">
               Kern {KERNEL_GB}G
             </span>
           </motion.div>
@@ -356,7 +356,7 @@ export function MemoryOomLab() {
             title={`Free: ${freeGb} GB`}
           >
             {freeGb >= 1.4 && (
-              <span className="font-mono text-[10.5px] font-bold text-slate-600 dark:text-slate-300 px-1 truncate">
+              <span className="font-mono text-xs font-bold text-slate-600 dark:text-slate-300 px-1 truncate">
                 Free {freeGb.toFixed(1)}G
               </span>
             )}
@@ -416,7 +416,7 @@ export function MemoryOomLab() {
                   <span className="text-sm font-extrabold text-white">
                     OOM Killer Terminated {oomBanner.victimName} (PID {oomBanner.victimPid})
                   </span>
-                  <span className="rounded-full bg-rose-500 px-2 py-0.5 font-mono text-[10.5px] font-extrabold text-white">
+                  <span className="rounded-full bg-rose-500 px-2 py-0.5 font-mono text-xs font-extrabold text-white">
                     Exit Code 137 (128 + SIGKILL)
                   </span>
                 </div>
@@ -437,7 +437,7 @@ export function MemoryOomLab() {
       {/* Bottom Split: free -h Live Output + OOM Score Process Table */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Live free -h Preview */}
-        <div className="lg:col-span-5 rounded-2xl border border-slate-800 bg-[#0d1117] p-4 text-slate-200">
+        <div className="lg:col-span-5 rounded-2xl border border-slate-800 bg-[#14161c] p-4 text-slate-200">
           <div className="font-mono text-[11px] font-bold text-amber-400 mb-2.5">
             $ free -h (Live Output)
           </div>
@@ -467,7 +467,7 @@ Swap:          2.0Gi  ${swapUsedGb.toFixed(1).padStart(4)}Gi  ${(2.0 - swapUsedG
             <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               OOM Killer Scoring Table (click adj to protect/expose)
             </span>
-            <span className="font-mono text-[10px] text-slate-400">
+            <span className="font-mono text-xs text-slate-400">
               score = (RSS/16G)×1000 + adj
             </span>
           </div>
@@ -502,19 +502,19 @@ Swap:          2.0Gi  ${swapUsedGb.toFixed(1).padStart(4)}Gi  ${(2.0 - swapUsedG
                         <span className={!proc.alive ? 'line-through text-rose-600 dark:text-rose-400' : ''}>
                           {proc.name}
                         </span>
-                        <span className="text-[10px] text-slate-400">PID {proc.pid}</span>
+                        <span className="text-xs text-slate-400">PID {proc.pid}</span>
                         {!proc.alive && (
-                          <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9.5px] font-bold text-rose-700 dark:text-rose-300">
+                          <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-xs font-bold text-rose-700 dark:text-rose-300">
                             Exit 137
                           </span>
                         )}
                         {isNextVictim && (
-                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-800 dark:text-amber-300">
+                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300">
                             #1 OOM Target
                           </span>
                         )}
                       </div>
-                      <div className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+                      <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                         RSS: {proc.rssGb.toFixed(1)} GB
                       </div>
                     </div>
@@ -525,7 +525,7 @@ Swap:          2.0Gi  ${swapUsedGb.toFixed(1).padStart(4)}Gi  ${(2.0 - swapUsedG
                       type="button"
                       onClick={() => cycleOomAdj(proc.pid)}
                       disabled={!proc.alive}
-                      className="rounded-lg border border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 font-mono text-[10.5px] font-bold text-slate-700 dark:text-slate-200 hover:border-amber-500 disabled:opacity-45 cursor-pointer"
+                      className="rounded-lg border border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 font-mono text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-amber-500 disabled:opacity-45 cursor-pointer"
                       title="Click to cycle oom_score_adj (-300 / 0 / +300)"
                     >
                       adj: {proc.oomAdj > 0 ? `+${proc.oomAdj}` : proc.oomAdj}

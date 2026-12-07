@@ -255,11 +255,11 @@ export function CardinalityLab() {
                     {item.key}
                   </span>
                 </div>
-                <span className={`font-mono text-[10.5px] font-bold px-1.5 py-0.5 rounded shrink-0 ${tierPill}`}>
+                <span className={`font-mono text-xs font-bold px-1.5 py-0.5 rounded shrink-0 ${tierPill}`}>
                   ×{item.uniqueValues.toLocaleString()}
                 </span>
               </div>
-              <div className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400 truncate mb-1.5">
+              <div className="font-mono text-xs text-slate-500 dark:text-slate-400 truncate mb-1.5">
                 {item.examples}
               </div>
               <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
@@ -306,7 +306,7 @@ export function CardinalityLab() {
             </strong>
           </div>
           <span
-            className={`font-mono text-[10.5px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${status.badgeClass}`}
+            className={`font-mono text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${status.badgeClass}`}
           >
             {status.level}
           </span>
@@ -331,7 +331,7 @@ export function CardinalityLab() {
               className={`h-full rounded-full bg-gradient-to-r ${status.barClass}`}
             />
           </div>
-          <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-slate-400">
+          <div className="mt-1.5 flex items-center justify-between font-mono text-xs text-slate-400">
             <span>1</span>
             <span>100</span>
             <span>10K</span>
@@ -350,7 +350,7 @@ export function CardinalityLab() {
             <div className="mt-1 font-mono text-xl font-extrabold text-slate-900 dark:text-white">
               {formatSeriesCount(totalSeries)}
             </div>
-            <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
               For a single metric name!
             </div>
           </div>
@@ -371,7 +371,7 @@ export function CardinalityLab() {
             >
               {formatRamBytes(totalSeries)}
             </div>
-            <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
               ~3.5 KB RAM per active series
             </div>
           </div>
@@ -390,7 +390,7 @@ export function CardinalityLab() {
             >
               {formatMonthlyCost(totalSeries)}
             </div>
-            <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
               At ~$0.05/custom series/mo
             </div>
           </div>

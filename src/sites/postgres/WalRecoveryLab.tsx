@@ -340,7 +340,7 @@ export function WalRecoveryLab() {
                   <Cpu className="h-4 w-4 text-blue-500" />
                   1. Client App
                 </span>
-                <span className="font-mono text-[10px] text-slate-400">ACID</span>
+                <span className="font-mono text-xs text-slate-400">ACID</span>
               </div>
               <p className="text-[11.5px] text-slate-600 dark:text-slate-400 leading-relaxed mb-3">
                 Receives <code className="font-mono font-bold text-emerald-600 dark:text-emerald-400">COMMIT OK</code> the
@@ -348,13 +348,13 @@ export function WalRecoveryLab() {
               </p>
             </div>
             <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900 p-2.5 font-mono text-[11px]">
-              <div className="text-slate-500 dark:text-slate-400 text-[10px]">
+              <div className="text-slate-500 dark:text-slate-400 text-xs">
                 Committed Txs Acked:
               </div>
               <div className="text-lg font-extrabold text-slate-900 dark:text-white">
                 {wal.length}
               </div>
-              <div className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5">
+              <div className="text-xs text-emerald-600 dark:text-emerald-400 mt-0.5">
                 {wal.length > 0
                   ? `Latest: ${wal[wal.length - 1].account} = $${wal[wal.length - 1].newBalance}`
                   : 'Waiting for first write'}
@@ -387,7 +387,7 @@ export function WalRecoveryLab() {
                   2. Shared Buffers
                 </span>
                 <span
-                  className={`font-mono text-[9.5px] font-bold px-1.5 py-0.5 rounded ${
+                  className={`font-mono text-xs font-bold px-1.5 py-0.5 rounded ${
                     status === 'crashed'
                       ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
                       : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
@@ -413,7 +413,7 @@ export function WalRecoveryLab() {
                       Pg#1 Maya: <strong>${ram.maya}</strong>
                     </span>
                     <span
-                      className={`text-[9.5px] font-bold px-1.5 py-0.5 rounded ${
+                      className={`text-xs font-bold px-1.5 py-0.5 rounded ${
                         ram.mayaDirty
                           ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
                           : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
@@ -427,7 +427,7 @@ export function WalRecoveryLab() {
                       Pg#2 Liam: <strong>${ram.liam}</strong>
                     </span>
                     <span
-                      className={`text-[9.5px] font-bold px-1.5 py-0.5 rounded ${
+                      className={`text-xs font-bold px-1.5 py-0.5 rounded ${
                         ram.liamDirty
                           ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
                           : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
@@ -439,7 +439,7 @@ export function WalRecoveryLab() {
                 </div>
               )}
             </div>
-            <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
               Fast in-memory page mutations; flushed lazily later.
             </div>
           </motion.div>
@@ -455,7 +455,7 @@ export function WalRecoveryLab() {
                   <FileText className="h-4 w-4 text-blue-500" />
                   3. WAL (pg_wal)
                 </span>
-                <span className="font-mono text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-700 dark:text-blue-300">
+                <span className="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-700 dark:text-blue-300">
                   SEQ DISK · SAFE
                 </span>
               </div>
@@ -474,7 +474,7 @@ export function WalRecoveryLab() {
                           key={rec.id}
                           initial={{ opacity: 0, x: -8 }}
                           animate={{ opacity: 1, x: 0 }}
-                          className={`flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[10.5px] ${
+                          className={`flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-xs ${
                             isReplaying
                               ? 'border-emerald-500 bg-emerald-500/20 text-emerald-900 dark:text-emerald-100 ring-2 ring-emerald-500/30'
                               : rec.checkpointed
@@ -488,7 +488,7 @@ export function WalRecoveryLab() {
                           <span>
                             {rec.account}→${rec.newBalance}
                           </span>
-                          <span className="text-[9px] uppercase font-bold">
+                          <span className="text-xs uppercase font-bold">
                             {isReplaying ? 'REPLAY' : rec.checkpointed ? 'CKPT' : 'FSYNC'}
                           </span>
                         </motion.div>
@@ -498,7 +498,7 @@ export function WalRecoveryLab() {
                 )}
               </div>
             </div>
-            <div className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-1">
+            <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               Append-only log survives power crashes intact!
             </div>
           </motion.div>
@@ -514,7 +514,7 @@ export function WalRecoveryLab() {
                   <HardDrive className="h-4 w-4 text-violet-500" />
                   4. Data Files
                 </span>
-                <span className="font-mono text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-700 dark:text-violet-300">
+                <span className="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-700 dark:text-violet-300">
                   HEAP ON DISK
                 </span>
               </div>
@@ -526,11 +526,11 @@ export function WalRecoveryLab() {
                   </span>
                   {uncheckpointedCount > 0 &&
                   wal.some((w) => !w.checkpointed && w.account === 'Maya') ? (
-                    <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                    <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300">
                       STALE
                     </span>
                   ) : (
-                    <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                    <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                       SYNCED
                     </span>
                   )}
@@ -541,26 +541,26 @@ export function WalRecoveryLab() {
                   </span>
                   {uncheckpointedCount > 0 &&
                   wal.some((w) => !w.checkpointed && w.account === 'Liam') ? (
-                    <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                    <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300">
                       STALE
                     </span>
                   ) : (
-                    <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                    <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                       SYNCED
                     </span>
                   )}
                 </div>
               </div>
             </div>
-            <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
               Random-access heap files updated in batches during Checkpoints.
             </div>
           </motion.div>
         </div>
 
         {/* Live Timeline Log */}
-        <div className="rounded-xl border border-slate-800 bg-[#0d1117] p-3.5 font-mono text-[11.5px] space-y-1.5">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+        <div className="rounded-xl border border-slate-800 bg-[#14161c] p-3.5 font-mono text-[11.5px] space-y-1.5">
+          <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
             PostgreSQL Engine Log
           </div>
           {log.map((line, i) => (

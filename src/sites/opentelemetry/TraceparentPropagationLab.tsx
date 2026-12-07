@@ -305,12 +305,12 @@ export function TraceparentPropagationLab() {
                   <div className="text-xs font-bold text-slate-900 dark:text-white text-center leading-tight">
                     {node.name}
                   </div>
-                  <div className="font-mono text-[9.5px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  <div className="font-mono text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     span:{node.spanId.slice(0, 4)}…
                   </div>
                   {visited && (
                     <span
-                      className={`mt-1.5 rounded-full px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+                      className={`mt-1.5 rounded-full px-1.5 py-0.5 font-mono text-xs font-bold ${
                         ctx.isOrphaned
                           ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
                           : 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
@@ -336,11 +336,11 @@ export function TraceparentPropagationLab() {
                       }`}
                     />
                     {showDropAfter ? (
-                      <span className="mt-1 rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-rose-600 dark:text-rose-400 whitespace-nowrap">
+                      <span className="mt-1 rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-xs font-bold text-rose-600 dark:text-rose-400 whitespace-nowrap">
                         DROPPED!
                       </span>
                     ) : (
-                      <span className="mt-1 font-mono text-[9px] text-slate-400 dark:text-slate-500">
+                      <span className="mt-1 font-mono text-xs text-slate-400 dark:text-slate-500">
                         {idx === activeStep - 1 ? 'header ✓' : 'HTTP'}
                       </span>
                     )}
@@ -362,13 +362,13 @@ export function TraceparentPropagationLab() {
       </div>
 
       {/* Live W3C traceparent Wire Header Inspector */}
-      <div className="mb-4 rounded-xl border border-slate-800 bg-[#0d1117] p-4 text-slate-100">
+      <div className="mb-4 rounded-xl border border-slate-800 bg-[#14161c] p-4 text-slate-100">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400">
             Step {activeStep + 1} of 5 · Inspecting{' '}
             <span className="text-white">{currentNode.name}</span>
           </span>
-          <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
             <span className="text-slate-400">00=ver</span>
             <span className="text-violet-400">■ trace-id (32 hex)</span>
             <span className="text-sky-400">■ parent-span-id (16 hex)</span>
@@ -379,7 +379,7 @@ export function TraceparentPropagationLab() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {/* Inbound Header */}
           <div className="rounded-lg border border-slate-800 bg-slate-900/90 p-3">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">
+            <div className="font-mono text-xs uppercase tracking-wider text-slate-400 mb-1.5">
               Inbound HTTP Header Received
             </div>
             {activeStep === 0 ? (
@@ -415,7 +415,7 @@ export function TraceparentPropagationLab() {
 
           {/* Outbound Header */}
           <div className="rounded-lg border border-slate-800 bg-slate-900/90 p-3">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">
+            <div className="font-mono text-xs uppercase tracking-wider text-slate-400 mb-1.5">
               Outbound HTTP Header Injected
             </div>
             {!outgoingHeader ? (
@@ -470,7 +470,7 @@ export function TraceparentPropagationLab() {
             Resulting Trace Tree in Backend (OneUptime / Jaeger)
           </span>
           <span
-            className={`rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-bold ${
+            className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-bold ${
               brokenPropagation && activeStep >= 3
                 ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
                 : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
@@ -486,10 +486,10 @@ export function TraceparentPropagationLab() {
           {/* Trace Group 1 */}
           <div className="rounded-xl border border-violet-200/80 dark:border-violet-800/60 bg-violet-50/40 dark:bg-violet-950/20 p-3">
             <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="font-mono text-[10.5px] font-bold text-violet-700 dark:text-violet-300">
+              <span className="font-mono text-xs font-bold text-violet-700 dark:text-violet-300">
                 Trace A · {TRACE_ID_MAIN.slice(0, 14)}…
               </span>
-              <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+              <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                 {NODES.filter((_, i) => i <= activeStep && !(brokenPropagation && i >= 3)).length}{' '}
                 spans
               </span>
@@ -508,9 +508,9 @@ export function TraceparentPropagationLab() {
                     <div className="flex items-center gap-1.5">
                       <ArrowRight className="h-3 w-3 text-violet-500" />
                       <span className="font-bold text-slate-900 dark:text-white">{node.name}</span>
-                      <span className="font-mono text-[10px] text-slate-400">{node.operation}</span>
+                      <span className="font-mono text-xs text-slate-400">{node.operation}</span>
                     </div>
-                    <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                    <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                       span=<span className="text-sky-600 dark:text-sky-400">{node.spanId.slice(0, 6)}</span>{' '}
                       parent=<span className="text-slate-700 dark:text-slate-300">{ctx.parentSpanId ? ctx.parentSpanId.slice(0, 6) : 'root'}</span>
                     </div>
@@ -528,10 +528,10 @@ export function TraceparentPropagationLab() {
               className="rounded-xl border border-rose-300 dark:border-rose-500/40 bg-rose-50/50 dark:bg-rose-950/25 p-3"
             >
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="font-mono text-[10.5px] font-bold text-rose-700 dark:text-rose-300">
+                <span className="font-mono text-xs font-bold text-rose-700 dark:text-rose-300">
                   Trace B (ORPHAN) · {TRACE_ID_ORPHAN.slice(0, 14)}…
                 </span>
-                <span className="font-mono text-[10px] text-rose-600 dark:text-rose-400 font-bold">
+                <span className="font-mono text-xs text-rose-600 dark:text-rose-400 font-bold">
                   New root!
                 </span>
               </div>
@@ -548,9 +548,9 @@ export function TraceparentPropagationLab() {
                       <div className="flex items-center gap-1.5">
                         <ArrowRight className="h-3 w-3 text-rose-500" />
                         <span className="font-bold text-slate-900 dark:text-white">{node.name}</span>
-                        <span className="font-mono text-[10px] text-slate-400">{node.operation}</span>
+                        <span className="font-mono text-xs text-slate-400">{node.operation}</span>
                       </div>
-                      <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                      <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                         span=<span className="text-sky-600 dark:text-sky-400">{node.spanId.slice(0, 6)}</span>{' '}
                         parent=<span className="text-rose-600 dark:text-rose-400 font-bold">{ctx.parentSpanId ? ctx.parentSpanId.slice(0, 6) : 'null (ORPHAN)'}</span>
                       </div>

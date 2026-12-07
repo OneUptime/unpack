@@ -725,7 +725,7 @@ max_prepared_statements = 200   # Supported natively in PgBouncer 1.21+!`,
                 <span className="text-xs font-extrabold text-slate-900 dark:text-white">
                   Primary (AZ-a)
                 </span>
-                <span className="rounded-full bg-blue-600 px-2 py-0.5 font-mono text-[9.5px] font-bold text-white">
+                <span className="rounded-full bg-blue-600 px-2 py-0.5 font-mono text-xs font-bold text-white">
                   READ + WRITE
                 </span>
               </div>
@@ -741,7 +741,7 @@ max_prepared_statements = 200   # Supported natively in PgBouncer 1.21+!`,
                   <span className="text-xs font-extrabold text-slate-900 dark:text-white">
                     Sync Standby (AZ-b)
                   </span>
-                  <span className="font-mono text-[9.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                  <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
                     RPO = 0
                   </span>
                 </div>
@@ -754,7 +754,7 @@ max_prepared_statements = 200   # Supported natively in PgBouncer 1.21+!`,
                   <span className="text-xs font-extrabold text-slate-900 dark:text-white">
                     Async Read Replica
                   </span>
-                  <span className="font-mono text-[9.5px] font-bold text-sky-700 dark:text-sky-300">
+                  <span className="font-mono text-xs font-bold text-sky-700 dark:text-sky-300">
                     BI / Analytics
                   </span>
                 </div>
@@ -769,7 +769,7 @@ max_prepared_statements = 200   # Supported natively in PgBouncer 1.21+!`,
                 <span className="text-xs font-extrabold text-slate-900 dark:text-white">
                   S3 / Object WAL Archive
                 </span>
-                <span className="rounded-full bg-violet-500/20 px-2 py-0.5 font-mono text-[9.5px] font-bold text-violet-700 dark:text-violet-300">
+                <span className="rounded-full bg-violet-500/20 px-2 py-0.5 font-mono text-xs font-bold text-violet-700 dark:text-violet-300">
                   PITR
                 </span>
               </div>

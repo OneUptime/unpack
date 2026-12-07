@@ -253,7 +253,7 @@ export function SloErrorBudgetLab() {
             aria-label="Custom SLO target nines slider"
             className="unpack-slider w-full"
           />
-          <div className="mt-1.5 flex justify-between font-mono text-[10.5px] text-slate-400 dark:text-slate-500">
+          <div className="mt-1.5 flex justify-between font-mono text-xs text-slate-400 dark:text-slate-500">
             <span>99% (2 nines)</span>
             <span>99.9% (3 nines)</span>
             <span>99.99% (4 nines)</span>
@@ -407,7 +407,7 @@ export function SloErrorBudgetLab() {
                 x={tick.x}
                 y="170"
                 textAnchor="middle"
-                className="fill-slate-500 dark:fill-slate-400 font-mono text-[10px]"
+                className="fill-slate-500 dark:fill-slate-400 font-mono text-xs"
               >
                 {tick.label}
               </text>
@@ -419,7 +419,7 @@ export function SloErrorBudgetLab() {
               y="88"
               transform="rotate(-90 14 88)"
               textAnchor="middle"
-              className="fill-slate-400 dark:fill-slate-500 font-mono text-[9.5px]"
+              className="fill-slate-400 dark:fill-slate-500 font-mono text-xs"
             >
               Cost & Complexity
             </text>
@@ -449,7 +449,7 @@ export function SloErrorBudgetLab() {
                   <span className="font-mono text-[11px] font-extrabold text-sky-700 dark:text-sky-300">
                     SLI · Indicator (Metric)
                   </span>
-                  <span className="font-mono text-[10px] text-sky-600 dark:text-sky-400">
+                  <span className="font-mono text-xs text-sky-600 dark:text-sky-400">
                     What you measure
                   </span>
                 </div>
@@ -506,7 +506,7 @@ export function SloErrorBudgetLab() {
               </div>
             </div>
           </div>
-          <span className={`rounded-full px-2.5 py-1 font-mono text-[10.5px] font-extrabold ${policy.badgeClass}`}>
+          <span className={`rounded-full px-2.5 py-1 font-mono text-xs font-extrabold ${policy.badgeClass}`}>
             {policy.badge}
           </span>
         </div>

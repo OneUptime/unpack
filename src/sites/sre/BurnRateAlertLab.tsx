@@ -173,7 +173,7 @@ export function BurnRateAlertLab() {
                     }`}
                   >
                     <div className="font-mono text-sm font-extrabold">{opt.label}</div>
-                    <div className="text-[10.5px] opacity-80">{opt.budgetPct}</div>
+                    <div className="text-xs opacity-80">{opt.budgetPct}</div>
                   </button>
                 );
               })}
@@ -203,7 +203,7 @@ export function BurnRateAlertLab() {
               aria-label="Current outage error rate percentage"
               className="unpack-slider w-full"
             />
-            <div className="mt-1 flex justify-between font-mono text-[10px] text-slate-400">
+            <div className="mt-1 flex justify-between font-mono text-xs text-slate-400">
               <span>0%</span>
               <span>1.44% (14.4× @ 99.9%)</span>
               <span>10%</span>
@@ -262,7 +262,7 @@ export function BurnRateAlertLab() {
         <div className="lg:col-span-5 rounded-xl border border-zinc-200/90 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-4 flex flex-col justify-between gap-3">
           <div>
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">
                 Live Burn-Rate Telemetry
               </span>
               <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-slate-600 dark:text-slate-300">
@@ -292,7 +292,7 @@ export function BurnRateAlertLab() {
                 >
                   {burnRate >= 100 ? `${burnRate.toFixed(0)}×` : `${burnRate.toFixed(1)}×`}
                 </motion.div>
-                <div className="mt-0.5 font-mono text-[10px] text-slate-400">
+                <div className="mt-0.5 font-mono text-xs text-slate-400">
                   {errorRatePct.toFixed(2)}% ÷ {errorBudgetPct}%
                 </div>
               </div>
@@ -305,7 +305,7 @@ export function BurnRateAlertLab() {
                 <div className="mt-1 font-mono text-xl font-extrabold text-slate-900 dark:text-white">
                   {justMitigated ? 'Stopped ✓' : formatHoursToExhaust(hoursToExhaust)}
                 </div>
-                <div className="mt-0.5 font-mono text-[10px] text-slate-400">
+                <div className="mt-0.5 font-mono text-xs text-slate-400">
                   {justMitigated
                     ? 'Short window = 0%'
                     : `${pctConsumedIn1h.toFixed(2)}% burned / hour`}
@@ -325,7 +325,7 @@ export function BurnRateAlertLab() {
                 />
                 Budget Depletion Velocity
               </span>
-              <span className="font-mono text-[10.5px] font-bold text-slate-500 dark:text-slate-400">
+              <span className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
                 1× = 30 days
               </span>
             </div>
@@ -440,7 +440,7 @@ export function BurnRateAlertLab() {
 
                 <div className="mt-3 flex items-center justify-between gap-1.5 pt-2.5 border-t border-zinc-200/70 dark:border-slate-800">
                   <span
-                    className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-extrabold ${
+                    className={`rounded-md px-2 py-0.5 font-mono text-xs font-extrabold ${
                       isFiring
                         ? tier.badge
                         : 'bg-zinc-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
@@ -449,12 +449,12 @@ export function BurnRateAlertLab() {
                     {tier.action}
                   </span>
                   {isFiring && (
-                    <span className="font-mono text-[10px] font-bold uppercase text-rose-600 dark:text-rose-400 animate-pulse">
+                    <span className="font-mono text-xs font-bold uppercase text-rose-600 dark:text-rose-400 animate-pulse">
                       ACTIVE
                     </span>
                   )}
                   {longOnly && (
-                    <span className="font-mono text-[9.5px] font-bold text-emerald-600 dark:text-emerald-400">
+                    <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
                       5m Cleared ✓
                     </span>
                   )}

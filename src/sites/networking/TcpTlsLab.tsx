@@ -464,7 +464,7 @@ export function TcpTlsLab() {
                     className={`rounded-xl border p-2 text-center ${styles}`}
                   >
                     <div className="font-mono text-xs font-extrabold">SEQ {seg.seq}</div>
-                    <div className="mt-1 font-mono text-[9.5px] font-bold">{badge}</div>
+                    <div className="mt-1 font-mono text-xs font-bold">{badge}</div>
                   </motion.div>
                 );
               })}
@@ -475,10 +475,10 @@ export function TcpTlsLab() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div className="lg:col-span-7 rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/90 p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Congestion Window (cwnd) Sawtooth Chart
                 </span>
-                <span className="font-mono text-[10px] text-amber-600 dark:text-amber-400">
+                <span className="font-mono text-xs text-amber-600 dark:text-amber-400">
                   --- ssthresh ({ssthresh})
                 </span>
               </div>
@@ -502,7 +502,7 @@ export function TcpTlsLab() {
                         x={padX - 6}
                         y={y + 3}
                         textAnchor="end"
-                        className="font-mono text-[9px] fill-slate-400"
+                        className="font-mono text-xs fill-slate-400"
                       >
                         {val}
                       </text>
@@ -557,7 +557,7 @@ export function TcpTlsLab() {
             </div>
 
             <div className="lg:col-span-5 rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/90 p-4">
-              <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+              <div className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                 TCP Signal Log
               </div>
               <div className="space-y-1.5 font-mono text-[11px]">
@@ -634,10 +634,10 @@ export function TcpTlsLab() {
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                      <span className="font-mono text-[10.5px] font-bold uppercase text-violet-600 dark:text-violet-400">
+                      <span className="font-mono text-xs font-bold uppercase text-violet-600 dark:text-violet-400">
                         {s.flight} · {s.direction === 'c2s' ? 'Client → Server' : s.direction === 's2c' ? 'Server → Client' : 'Client ⇄ Server'}
                       </span>
-                      <span className="rounded-full bg-slate-900 dark:bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-400">
+                      <span className="rounded-full bg-slate-900 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs font-bold text-emerald-400">
                         {s.cryptoBadge}
                       </span>
                     </div>
@@ -667,7 +667,7 @@ export function TcpTlsLab() {
               <div>
                 <div className="flex items-center gap-2 mb-3">
                   <Zap className="h-4 w-4 text-emerald-500" />
-                  <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                     X.509 Certificate Chain of Trust
                   </span>
                 </div>
@@ -686,7 +686,7 @@ export function TcpTlsLab() {
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[10px] font-bold uppercase text-slate-400">
+                          <span className="font-mono text-xs font-bold uppercase text-slate-400">
                             {cert.role}
                           </span>
                           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />

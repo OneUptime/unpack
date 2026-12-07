@@ -307,7 +307,7 @@ export function LabDockerfileCache() {
         {/* Live Build Time Meter */}
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+            <div className="text-xs font-mono uppercase tracking-wider text-slate-400">
               Total Build Time
             </div>
             <div className="flex items-center gap-1.5 justify-end">
@@ -338,13 +338,13 @@ export function LabDockerfileCache() {
       {/* Main Two-Column Grid: Dockerfile (left) vs UnionFS Stacked Layers (right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Dockerfile Steps */}
-        <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-[#0d1117] text-slate-100 overflow-hidden shadow-md">
+        <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-[#14161c] text-slate-100 overflow-hidden shadow-md">
           <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
             <span className="font-mono text-xs font-semibold text-slate-300">
               Dockerfile ({mode === 'naive' ? 'Naive' : 'Optimized'})
             </span>
             <span
-              className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded-full ${
+              className={`font-mono text-xs font-bold px-2 py-0.5 rounded-full ${
                 mode === 'naive'
                   ? 'bg-amber-500/20 text-amber-300'
                   : 'bg-emerald-500/20 text-emerald-300'
@@ -372,12 +372,12 @@ export function LabDockerfileCache() {
                   className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 border border-transparent"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-[10px] text-slate-500 w-4 shrink-0">
+                    <span className="text-xs text-slate-500 w-4 shrink-0">
                       {idx + 1}
                     </span>
                     <span className="truncate text-slate-100">{layer.instruction}</span>
                   </div>
-                  <span className="shrink-0 text-[10px] font-bold">
+                  <span className="shrink-0 text-xs font-bold">
                     {st === 'building' && (
                       <span className="text-sky-400 animate-pulse">RUN...</span>
                     )}
@@ -408,7 +408,7 @@ export function LabDockerfileCache() {
               <Layers className="h-3.5 w-3.5 text-sky-500" />
               UnionFS / OverlayFS Layer Stack (Top → Base)
             </span>
-            <span className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+            <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
               Read-only image + thin writable top
             </span>
           </div>
@@ -416,14 +416,14 @@ export function LabDockerfileCache() {
           {/* Thin Container Writable Layer on very top */}
           <div className="rounded-xl border-2 border-dashed border-sky-400/70 dark:border-sky-500/50 bg-sky-50/60 dark:bg-sky-950/30 px-3.5 py-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-sky-700 dark:text-sky-300">
+              <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-xs font-bold text-sky-700 dark:text-sky-300">
                 R/W CONTAINER LAYER
               </span>
               <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                 Thin writable overlay (created when container runs)
               </span>
             </div>
-            <span className="font-mono text-[10.5px] text-sky-700 dark:text-sky-300">
+            <span className="font-mono text-xs text-sky-700 dark:text-sky-300">
               ~0 MB
             </span>
           </div>
@@ -463,27 +463,27 @@ export function LabDockerfileCache() {
                     <code className="text-xs font-bold text-slate-900 dark:text-white truncate">
                       {layer.instruction}
                     </code>
-                    <span className="hidden sm:inline font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                    <span className="hidden sm:inline font-mono text-xs text-slate-500 dark:text-slate-400">
                       sha256:{sha}…
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+                    <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                       RO · {layer.sizeLabel}
                     </span>
                     {st === 'cached' && (
-                      <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
                         CACHED (0.0s)
                       </span>
                     )}
                     {st === 'rebuilt' && (
-                      <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                      <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-mono text-xs font-bold text-amber-800 dark:text-amber-300">
                         REBUILT (+{layer.rebuildSec.toFixed(1)}s)
                       </span>
                     )}
                     {st === 'building' && (
-                      <span className="rounded-full bg-sky-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                      <span className="rounded-full bg-sky-500/20 px-2 py-0.5 font-mono text-xs font-bold text-sky-700 dark:text-sky-300">
                         EXECUTING…
                       </span>
                     )}

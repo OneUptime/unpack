@@ -538,7 +538,7 @@ export default function WorkflowDagLab() {
                     x={col.x + col.w / 2}
                     y={23}
                     textAnchor="middle"
-                    className={`font-mono text-[9.5px] font-bold uppercase ${
+                    className={`font-mono text-xs font-bold uppercase ${
                       isDestroyWave
                         ? 'fill-rose-600 dark:fill-rose-400'
                         : isActive
@@ -685,7 +685,7 @@ export default function WorkflowDagLab() {
                               <ResourceIcon icon={node.icon} className="h-3 w-3" />
                             )}
                           </div>
-                          <span className="truncate text-[10.5px] font-bold text-slate-900 dark:text-white">
+                          <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
                             {node.title}
                           </span>
                         </div>
@@ -728,7 +728,7 @@ export default function WorkflowDagLab() {
             <span className="font-mono text-[11px] font-bold text-purple-700 dark:text-purple-300">
               {selectedNode.address}
             </span>
-            <span className="rounded-full bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-slate-600 dark:text-slate-300">
+            <span className="rounded-full bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-600 dark:text-slate-300">
               Wave {selectedNode.wave} · {selectedNode.durationSec}s
             </span>
           </div>
@@ -741,7 +741,7 @@ export default function WorkflowDagLab() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
             >
-              <pre className="overflow-x-auto rounded-lg bg-[#0d1117] p-3 font-mono text-[11.5px] leading-5 text-slate-200 mb-3">
+              <pre className="overflow-x-auto rounded-lg bg-[#14161c] p-3 font-mono text-[11.5px] leading-5 text-slate-200 mb-3">
                 <code>{selectedNode.hclSnippet}</code>
               </pre>
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
@@ -760,7 +760,7 @@ export default function WorkflowDagLab() {
                   )}
                 </div>
                 {statuses[selectedNode.id] === 'created' && (
-                  <span className="font-mono text-[10.5px] text-emerald-600 dark:text-emerald-400">
+                  <span className="font-mono text-xs text-emerald-600 dark:text-emerald-400">
                     id={selectedNode.cloudId}
                   </span>
                 )}
@@ -776,7 +776,7 @@ export default function WorkflowDagLab() {
               <Terminal className="h-3.5 w-3.5 text-purple-400" />
               <span>terraform cli output</span>
             </div>
-            <span className="font-mono text-[10px] text-slate-500">
+            <span className="font-mono text-xs text-slate-500">
               phase: {phase}
             </span>
           </div>

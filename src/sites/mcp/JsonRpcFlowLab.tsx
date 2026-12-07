@@ -385,7 +385,7 @@ export function JsonRpcFlowLab() {
                     <div className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
                       {actor.name}
                     </div>
-                    <div className="font-mono text-[9.5px] text-slate-500 dark:text-slate-400 truncate">
+                    <div className="font-mono text-xs text-slate-500 dark:text-slate-400 truncate">
                       {actor.role}
                     </div>
                   </div>
@@ -501,7 +501,7 @@ export function JsonRpcFlowLab() {
                 x="0"
                 y="2"
                 textAnchor="middle"
-                className="fill-teal-700 dark:fill-teal-300 font-mono text-[10.5px] font-bold"
+                className="fill-teal-700 dark:fill-teal-300 font-mono text-xs font-bold"
               >
                 {isRightward ? '→ ' : '← '}
                 {step.shortLabel}
@@ -548,7 +548,7 @@ export function JsonRpcFlowLab() {
                     x="0"
                     y="3"
                     textAnchor="middle"
-                    className="fill-emerald-700 dark:fill-emerald-300 font-mono text-[10px] font-bold"
+                    className="fill-emerald-700 dark:fill-emerald-300 font-mono text-xs font-bold"
                   >
                     ← JSON-RPC Result (id: {step.id === 1 ? 1 : 2})
                   </text>
@@ -573,10 +573,10 @@ export function JsonRpcFlowLab() {
           <div className="lg:col-span-5 flex flex-col justify-between rounded-xl border border-zinc-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-2">
-                <span className="rounded-md bg-teal-500/12 px-2 py-0.5 font-mono text-[10.5px] font-bold uppercase text-teal-700 dark:text-teal-300">
+                <span className="rounded-md bg-teal-500/12 px-2 py-0.5 font-mono text-xs font-bold uppercase text-teal-700 dark:text-teal-300">
                   Phase: {step.phase}
                 </span>
-                <span className="rounded-md bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-[10.5px] font-medium text-slate-600 dark:text-slate-300">
+                <span className="rounded-md bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs font-medium text-slate-600 dark:text-slate-300">
                   {step.messageKind}
                 </span>
               </div>
@@ -596,12 +596,12 @@ export function JsonRpcFlowLab() {
 
           {/* Exact Live Wire Payload */}
           <div className="lg:col-span-7 flex flex-col gap-3">
-            <div className="rounded-xl border border-slate-800 bg-[#0d1117] overflow-hidden shadow-md">
+            <div className="rounded-xl border border-slate-800 bg-[#14161c] overflow-hidden shadow-md">
               <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
                 <span className="font-mono text-[11px] font-bold text-teal-400">
                   {ACTORS[step.from].name} → {ACTORS[step.to].name}
                 </span>
-                <span className="font-mono text-[10px] text-slate-400">
+                <span className="font-mono text-xs text-slate-400">
                   {step.id === 4 || step.id === 7 ? 'Host Context' : 'JSON-RPC 2.0 Wire Frame'}
                 </span>
               </div>
@@ -616,7 +616,7 @@ export function JsonRpcFlowLab() {
                   <span className="font-mono text-[11px] font-bold text-emerald-400">
                     {ACTORS[step.to].name} → {ACTORS[step.from].name} (Response)
                   </span>
-                  <span className="font-mono text-[10px] text-emerald-300/75">
+                  <span className="font-mono text-xs text-emerald-300/75">
                     HTTP 200 / stdout line
                   </span>
                 </div>

@@ -233,7 +233,7 @@ export function OneUptimeIncidentLab() {
               https://oneuptime.com/mcp
             </span>
           </div>
-          <span className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+          <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
             Streamable HTTP · OAuth 2.1 · Click any completed call to inspect telemetry
           </span>
         </div>
@@ -280,7 +280,7 @@ export function OneUptimeIncidentLab() {
                     </span>
                   </div>
                   <span
-                    className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+                    className={`rounded px-1.5 py-0.5 font-mono text-xs font-bold ${
                       st.accessType === 'WRITE'
                         ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                         : 'bg-teal-500/15 text-teal-700 dark:text-teal-300'
@@ -289,10 +289,10 @@ export function OneUptimeIncidentLab() {
                     {st.accessType}
                   </span>
                 </div>
-                <div className="font-mono text-[10.5px] font-semibold text-slate-700 dark:text-slate-200 truncate">
+                <div className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
                   {st.toolName}
                 </div>
-                <div className="mt-1.5 flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                <div className="mt-1.5 flex items-center justify-between text-xs font-mono text-slate-500 dark:text-slate-400">
                   <span>{isDone ? `${st.latencyMs}ms` : isWaiting ? 'Needs approval' : 'Queued'}</span>
                   {isDone && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
                 </div>
@@ -362,12 +362,12 @@ export function OneUptimeIncidentLab() {
             className="grid grid-cols-1 lg:grid-cols-12 gap-4"
           >
             {/* JSON-RPC Tool Call Wire Box */}
-            <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-[#0d1117] overflow-hidden flex flex-col">
+            <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-[#14161c] overflow-hidden flex flex-col">
               <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
-                <span className="font-mono text-[10.5px] font-bold text-teal-400">
+                <span className="font-mono text-xs font-bold text-teal-400">
                   tools/call → {TOOL_STEPS[activeStep].toolName}
                 </span>
-                <span className="font-mono text-[10px] text-slate-400">
+                <span className="font-mono text-xs text-slate-400">
                   {TOOL_STEPS[activeStep].latencyMs}ms
                 </span>
               </div>
@@ -406,19 +406,19 @@ export function OneUptimeIncidentLab() {
                   </h4>
                   <div className="mt-3 grid grid-cols-3 gap-2.5">
                     <div className="rounded-lg bg-rose-500/8 border border-rose-500/20 p-2.5">
-                      <div className="font-mono text-[10px] text-slate-500">5xx Error Rate</div>
+                      <div className="font-mono text-xs text-slate-500">5xx Error Rate</div>
                       <div className="font-display text-lg font-extrabold text-rose-600 dark:text-rose-400">
                         18.4%
                       </div>
                     </div>
                     <div className="rounded-lg bg-amber-500/8 border border-amber-500/20 p-2.5">
-                      <div className="font-mono text-[10px] text-slate-500">p99 Latency</div>
+                      <div className="font-mono text-xs text-slate-500">p99 Latency</div>
                       <div className="font-display text-lg font-extrabold text-amber-600 dark:text-amber-400">
                         5,012 ms
                       </div>
                     </div>
                     <div className="rounded-lg bg-zinc-100 dark:bg-slate-800 p-2.5">
-                      <div className="font-mono text-[10px] text-slate-500">Affected Service</div>
+                      <div className="font-mono text-xs text-slate-500">Affected Service</div>
                       <div className="font-mono text-xs font-bold text-slate-800 dark:text-slate-100 mt-1">
                         checkout-svc
                       </div>
@@ -433,7 +433,7 @@ export function OneUptimeIncidentLab() {
                     <span className="font-mono text-xs font-bold text-teal-600 dark:text-teal-400">
                       OpenTelemetry Trace Waterfall · trace_id=9f3a81c4
                     </span>
-                    <span className="font-mono text-[10.5px] text-rose-500 font-bold">
+                    <span className="font-mono text-xs text-rose-500 font-bold">
                       HTTP 500
                     </span>
                   </div>
@@ -474,7 +474,7 @@ export function OneUptimeIncidentLab() {
                   <div className="font-mono text-xs font-bold text-teal-600 dark:text-teal-400 mb-2.5">
                     Correlated Structured Logs (checkout-svc)
                   </div>
-                  <div className="rounded-lg bg-[#0d1117] border border-slate-800 p-3 space-y-1.5 font-mono text-[11px] leading-relaxed overflow-x-auto">
+                  <div className="rounded-lg bg-[#14161c] border border-slate-800 p-3 space-y-1.5 font-mono text-[11px] leading-relaxed overflow-x-auto">
                     <div className="text-sky-300">
                       14:16:02 INFO  [deploy] rollout checkout-svc v2.14.3 (commit a91f3c: promo validation)
                     </div>
@@ -503,7 +503,7 @@ export function OneUptimeIncidentLab() {
                   </div>
                   <div className="space-y-2 text-xs">
                     <div className="rounded-lg border border-zinc-200 dark:border-slate-800 bg-zinc-50 dark:bg-slate-950/60 p-2.5 text-slate-600 dark:text-slate-300">
-                      <span className="font-mono text-[10.5px] text-slate-400 mr-2">14:18 UTC</span>
+                      <span className="font-mono text-xs text-slate-400 mr-2">14:18 UTC</span>
                       Monitor <strong>checkout-api-prod</strong> breached 5xx threshold → SEV-1 opened.
                     </div>
                     <div
@@ -513,7 +513,7 @@ export function OneUptimeIncidentLab() {
                           : 'border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200'
                       }`}
                     >
-                      <span className="font-mono text-[10.5px] opacity-75 mr-2">14:24 UTC</span>
+                      <span className="font-mono text-xs opacity-75 mr-2">14:24 UTC</span>
                       {acknowledged
                         ? 'Acknowledged via OneUptime MCP (human-approved). Note attached: PG pool leak in v2.14.3 applyPromoCode().'
                         : 'Pending your approval to acknowledge INC-8492 and post root-cause note.'}
@@ -540,7 +540,7 @@ export function OneUptimeIncidentLab() {
                 <Sparkles className="h-4 w-4" />
                 Grounded AI SRE Root Cause Diagnosis
               </div>
-              <span className="font-mono text-[10.5px] rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-bold text-emerald-700 dark:text-emerald-300">
+              <span className="font-mono text-xs rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-bold text-emerald-700 dark:text-emerald-300">
                 4 MCP calls · 439ms total · 0 hallucinations
               </span>
             </div>
@@ -552,7 +552,7 @@ export function OneUptimeIncidentLab() {
               connections in <code className="font-mono">checkout-svc</code> within 2 minutes.{' '}
               <strong>INC-8492</strong> is now acknowledged in OneUptime.
             </p>
-            <div className="mt-3 rounded-lg bg-[#0d1117] border border-slate-800 px-3.5 py-2.5 font-mono text-xs text-teal-300 overflow-x-auto">
+            <div className="mt-3 rounded-lg bg-[#14161c] border border-slate-800 px-3.5 py-2.5 font-mono text-xs text-teal-300 overflow-x-auto">
               <span className="text-slate-500 select-none"># Recommended immediate rollback: </span>
               kubectl rollout undo deployment/checkout-svc -n payments
             </div>

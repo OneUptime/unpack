@@ -529,7 +529,7 @@ export function TroubleshootingLab() {
                   />
                 </div>
                 <div
-                  className={`mt-0.5 font-mono text-[9.5px] truncate ${
+                  className={`mt-0.5 font-mono text-xs truncate ${
                     active ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'
                   }`}
                 >
@@ -586,7 +586,7 @@ export function TroubleshootingLab() {
                       ) : isCurrent ? (
                         <Search className="h-4 w-4 text-indigo-500 shrink-0 animate-pulse" />
                       ) : (
-                        <span className="font-mono text-[10px] text-slate-400">click</span>
+                        <span className="font-mono text-xs text-slate-400">click</span>
                       )}
                     </div>
                     <p className="mt-1 text-[11.5px] text-slate-600 dark:text-slate-400">
@@ -599,7 +599,7 @@ export function TroubleshootingLab() {
                         {step.branchChecks.map((branch) => (
                           <span
                             key={branch.label}
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
                               branch.matched
                                 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
                                 : 'bg-zinc-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400 line-through'
@@ -645,13 +645,13 @@ export function TroubleshootingLab() {
                 className="space-y-3.5"
               >
                 {/* Live kubectl Terminal */}
-                <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#0d1117] text-slate-100 shadow-md">
+                <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#14161c] text-slate-100 shadow-md">
                   <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
                     <div className="flex items-center gap-2 font-mono text-xs text-indigo-300 truncate">
                       <Terminal className="h-3.5 w-3.5 shrink-0" />
                       <span className="truncate">$ {currentStep.command}</span>
                     </div>
-                    <span className="font-mono text-[10px] text-slate-400 shrink-0">prod-cluster</span>
+                    <span className="font-mono text-xs text-slate-400 shrink-0">prod-cluster</span>
                   </div>
                   <div className="p-3.5 font-mono text-[12px] leading-6 overflow-x-auto space-y-0.5">
                     {currentStep.outputLines.map((line, i) => (
@@ -701,7 +701,7 @@ export function TroubleshootingLab() {
                       </p>
                     </div>
 
-                    <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#0d1117] text-slate-100">
+                    <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#14161c] text-slate-100">
                       <div className="flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
                         <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-emerald-300">
                           <Wrench className="h-3.5 w-3.5" />

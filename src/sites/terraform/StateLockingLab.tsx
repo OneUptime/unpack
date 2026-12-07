@@ -352,13 +352,13 @@ export default function StateLockingLab() {
                   <div className="text-xs font-bold text-slate-900 dark:text-white">
                     Alice (Platform Eng)
                   </div>
-                  <div className="font-mono text-[10.5px] text-slate-500">
+                  <div className="font-mono text-xs text-slate-500">
                     + aws_security_group_rule.https
                   </div>
                 </div>
               </div>
               <span
-                className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                className={`rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
                   aliceStatus === 'done'
                     ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                     : aliceStatus === 'corrupted'
@@ -413,13 +413,13 @@ export default function StateLockingLab() {
                   <div className="text-xs font-bold text-slate-900 dark:text-white">
                     Bob (Backend Eng)
                   </div>
-                  <div className="font-mono text-[10.5px] text-slate-500">
+                  <div className="font-mono text-xs text-slate-500">
                     ~ aws_rds_cluster.prod (200GB)
                   </div>
                 </div>
               </div>
               <span
-                className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                className={`rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
                   bobStatus === 'blocked'
                     ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                     : bobStatus === 'done'
@@ -460,7 +460,7 @@ export default function StateLockingLab() {
               <motion.div
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mt-3 rounded-lg border border-amber-500/40 bg-[#0d1117] p-2.5 font-mono text-[10.5px] leading-4 text-amber-300"
+                className="mt-3 rounded-lg border border-amber-500/40 bg-[#14161c] p-2.5 font-mono text-xs leading-4 text-amber-300"
               >
                 <div className="font-bold text-rose-400">Error: Error acquiring the state lock</div>
                 <div className="text-slate-300 mt-1">
@@ -484,7 +484,7 @@ export default function StateLockingLab() {
                       ? 's3://acme-tf-state/prod.tfstate'
                       : 'local / unlocked prod.tfstate'}
                   </div>
-                  <div className="font-mono text-[10px] text-slate-500">
+                  <div className="font-mono text-xs text-slate-500">
                     serial: #{serial}
                   </div>
                 </div>
@@ -493,18 +493,18 @@ export default function StateLockingLab() {
               {/* Live Lock Pill */}
               {lockingEnabled ? (
                 lockHolder ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/40 px-2.5 py-1 font-mono text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/40 px-2.5 py-1 font-mono text-xs font-bold text-amber-700 dark:text-amber-300">
                     <Lock className="h-3 w-3" />
                     LOCKED: {lockHolder} ({lockId})
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
                     <ShieldCheck className="h-3 w-3" />
                     Lock Ready (Unlocked)
                   </span>
                 )
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 px-2.5 py-1 font-mono text-[10px] font-bold text-rose-700 dark:text-rose-300">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 px-2.5 py-1 font-mono text-xs font-bold text-rose-700 dark:text-rose-300">
                   <ShieldAlert className="h-3 w-3" />
                   NO LOCKING
                 </span>
@@ -596,7 +596,7 @@ export default function StateLockingLab() {
           <div key={ev.id} className="flex items-start gap-2.5 leading-5">
             <span className="text-slate-500 shrink-0 w-9">{ev.time}</span>
             <span
-              className={`shrink-0 rounded px-1.5 py-0.2 text-[10px] font-bold ${
+              className={`shrink-0 rounded px-1.5 py-0.2 text-xs font-bold ${
                 ev.actor === 'Alice'
                   ? 'bg-purple-500/20 text-purple-300'
                   : ev.actor === 'Bob'

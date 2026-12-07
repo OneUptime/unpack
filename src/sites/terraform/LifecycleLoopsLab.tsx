@@ -249,7 +249,7 @@ export default function LifecycleLoopsLab() {
                               : 'border-emerald-500/60 bg-emerald-50/60 dark:bg-emerald-950/30'
                           }`}
                         >
-                          <div className="font-mono text-[10px] uppercase text-slate-500">
+                          <div className="font-mono text-xs uppercase text-slate-500">
                             Old Certificate (v1)
                           </div>
                           <div className="mt-1 font-mono text-xs font-bold text-slate-900 dark:text-white">
@@ -279,7 +279,7 @@ export default function LifecycleLoopsLab() {
                                 : 'border-dashed border-zinc-300 dark:border-slate-700 bg-zinc-50 dark:bg-slate-950/60 opacity-60'
                           }`}
                         >
-                          <div className="font-mono text-[10px] uppercase text-slate-500">
+                          <div className="font-mono text-xs uppercase text-slate-500">
                             New Certificate (v2)
                           </div>
                           <div className="mt-1 font-mono text-xs font-bold text-slate-900 dark:text-white">
@@ -309,12 +309,12 @@ export default function LifecycleLoopsLab() {
                             Live Customer HTTPS Traffic
                           </span>
                           {simStep === 4 && mode === 'default' && (
-                            <span className="font-mono text-[10.5px] font-bold text-rose-600 dark:text-rose-400">
+                            <span className="font-mono text-xs font-bold text-rose-600 dark:text-rose-400">
                               DOWNTIME GAP! 42s of TLS 503 errors
                             </span>
                           )}
                           {simStep === 4 && mode === 'create_before_destroy' && (
-                            <span className="font-mono text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
+                            <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
                               ZERO DOWNTIME (0ms outage ✓)
                             </span>
                           )}
@@ -369,7 +369,7 @@ export default function LifecycleLoopsLab() {
                         <motion.div
                           initial={{ opacity: 0, y: 6 }}
                           animate={{ opacity: 1, y: 0 }}
-                          className="rounded-xl border border-rose-500/40 bg-[#0d1117] p-3.5 font-mono text-[11.5px] leading-5"
+                          className="rounded-xl border border-rose-500/40 bg-[#14161c] p-3.5 font-mono text-[11.5px] leading-5"
                         >
                           <div className="text-rose-400 font-bold">
                             Error: Instance cannot be destroyed
@@ -403,7 +403,7 @@ export default function LifecycleLoopsLab() {
                               key={i}
                               initial={{ scale: 0.5, opacity: 0 }}
                               animate={{ scale: 1, opacity: 1 }}
-                              className={`h-5 w-5 rounded-md inline-flex items-center justify-center font-mono text-[9px] font-bold text-white ${
+                              className={`h-5 w-5 rounded-md inline-flex items-center justify-center font-mono text-xs font-bold text-white ${
                                 i < 3 ? 'bg-purple-600' : 'bg-sky-500'
                               }`}
                             >
@@ -510,7 +510,7 @@ export default function LifecycleLoopsLab() {
                     </div>
                   </div>
                   {removedEnv && (
-                    <span className="rounded-full bg-rose-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-rose-700 dark:text-rose-300">
+                    <span className="rounded-full bg-rose-500/15 px-2.5 py-0.5 font-mono text-xs font-bold text-rose-700 dark:text-rose-300">
                       PROD DESTROYED!
                     </span>
                   )}
@@ -539,23 +539,23 @@ export default function LifecycleLoopsLab() {
                             aws_instance.env[{idx}]
                           </span>
                           {isDestroyedTail ? (
-                            <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-rose-600 dark:text-rose-400">
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 dark:text-rose-400">
                               <XCircle className="h-3.5 w-3.5" />
                               - DESTROY ({orig.name}!)
                             </span>
                           ) : isShiftedReplace ? (
-                            <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-amber-700 dark:text-amber-300">
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-300">
                               <AlertTriangle className="h-3.5 w-3.5" />
                               -/+ REPLACE ({orig.name} → {nextAtIdx.name})
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               unchanged ({orig.name})
                             </span>
                           )}
                         </div>
-                        <div className="mt-1 text-[10.5px] text-slate-500 dark:text-slate-400">
+                        <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                           Was: &quot;{orig.name}&quot; ({orig.ip} · {orig.uptime})
                           {isDestroyedTail && orig.critical && (
                             <span className="ml-1.5 font-bold text-rose-600 dark:text-rose-400">
@@ -587,7 +587,7 @@ export default function LifecycleLoopsLab() {
                     </div>
                   </div>
                   {removedEnv && (
-                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
                       PROD 100% SAFE ✓
                     </span>
                   )}
@@ -611,18 +611,18 @@ export default function LifecycleLoopsLab() {
                             aws_instance.env[&quot;{env.name}&quot;]
                           </span>
                           {isDeleted ? (
-                            <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-rose-600 dark:text-rose-400">
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 dark:text-rose-400">
                               <Trash2 className="h-3.5 w-3.5" />
                               - DESTROY cleanly
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               untouched ✓
                             </span>
                           )}
                         </div>
-                        <div className="mt-1 text-[10.5px] text-slate-500 dark:text-slate-400">
+                        <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                           {env.ip} · {env.uptime}
                           {!isDeleted && env.critical && (
                             <span className="ml-1.5 font-bold text-emerald-600 dark:text-emerald-400">

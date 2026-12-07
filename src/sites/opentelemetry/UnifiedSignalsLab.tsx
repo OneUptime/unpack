@@ -612,7 +612,7 @@ export function UnifiedSignalsLab() {
                     {item.label}
                   </span>
                 </div>
-                <span className="font-mono text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">
+                <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
                   {item.totalMs}ms
                 </span>
               </div>
@@ -628,7 +628,7 @@ export function UnifiedSignalsLab() {
       <div className="mb-5 rounded-xl border border-zinc-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/80 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+            <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">
               Live Request Path
             </span>
             <code className="rounded bg-violet-500/12 px-2 py-0.5 font-mono text-[11px] font-semibold text-violet-700 dark:text-violet-300">
@@ -636,7 +636,7 @@ export function UnifiedSignalsLab() {
             </code>
           </div>
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-bold ${
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-xs font-bold ${
               scenario.id === 'stripe-503'
                 ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
                 : scenario.id === 'slow-db'
@@ -690,14 +690,14 @@ export function UnifiedSignalsLab() {
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
                     <Icon className="h-3.5 w-3.5" />
                   </span>
-                  <span className="font-mono text-[10.5px] font-bold text-slate-600 dark:text-slate-300">
+                  <span className="font-mono text-xs font-bold text-slate-600 dark:text-slate-300">
                     {reached ? `${spanForNode.durationMs}ms` : '—'}
                   </span>
                 </div>
                 <div className="text-xs font-bold text-slate-900 dark:text-white">
                   {node.label}
                 </div>
-                <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                   {node.sub}
                 </div>
                 {isActive && (
@@ -760,7 +760,7 @@ export function UnifiedSignalsLab() {
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span
-                        className="font-mono text-[10px] text-slate-400"
+                        className="font-mono text-xs text-slate-400"
                         style={{ paddingLeft: `${idx === 0 ? 0 : idx === 3 ? 16 : 8}px` }}
                       >
                         {idx === 0 ? '●' : '└'}
@@ -812,7 +812,7 @@ export function UnifiedSignalsLab() {
             <span className="text-xs font-bold text-slate-900 dark:text-white">
               Span Inspector
             </span>
-            <span className="rounded bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+            <span className="rounded bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs font-semibold text-slate-600 dark:text-slate-300">
               kind: {selectedSpan.kind}
             </span>
           </div>
@@ -842,7 +842,7 @@ export function UnifiedSignalsLab() {
               </div>
 
               <div>
-                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                <div className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
                   Attributes (Semantic Conventions)
                 </div>
                 <div className="space-y-1 rounded-lg border border-zinc-200/80 dark:border-slate-800 bg-zinc-50/70 dark:bg-slate-900/70 p-2.5">
@@ -862,7 +862,7 @@ export function UnifiedSignalsLab() {
 
               {selectedSpan.event && (
                 <div className="rounded-lg border border-amber-300/80 dark:border-amber-500/35 bg-amber-50/80 dark:bg-amber-950/30 p-2.5">
-                  <div className="font-mono text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">
+                  <div className="font-mono text-xs font-bold uppercase text-amber-700 dark:text-amber-300">
                     Span Event @ +{selectedSpan.event.atMs}ms · {selectedSpan.event.name}
                   </div>
                   <p className="mt-1 text-[11.5px] leading-snug text-amber-900 dark:text-amber-200">
@@ -889,7 +889,7 @@ export function UnifiedSignalsLab() {
             <button
               type="button"
               onClick={() => setFilterBySpan((v) => !v)}
-              className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold transition cursor-pointer ${
+              className={`rounded-full border px-2.5 py-0.5 font-mono text-xs font-semibold transition cursor-pointer ${
                 filterBySpan
                   ? 'border-sky-500 bg-sky-500/15 text-sky-700 dark:text-sky-300'
                   : 'border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400'
@@ -924,17 +924,17 @@ export function UnifiedSignalsLab() {
                     }`}
                   >
                     <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                      <span className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold ${badgeClass}`}>
+                      <span className={`rounded px-1.5 py-0.5 text-xs font-bold ${badgeClass}`}>
                         {log.severity}
                       </span>
                       <span className="text-slate-500 dark:text-slate-400">+{log.offsetMs}ms</span>
                       <span className="font-bold text-slate-700 dark:text-slate-200">
                         {log.service}
                       </span>
-                      <span className="text-[10px] text-violet-600 dark:text-violet-400">
+                      <span className="text-xs text-violet-600 dark:text-violet-400">
                         trace={traceId.slice(0, 8)}…
                       </span>
-                      <span className="text-[10px] text-sky-600 dark:text-sky-400">
+                      <span className="text-xs text-sky-600 dark:text-sky-400">
                         span=…{log.spanId.slice(-4)}
                       </span>
                     </div>
@@ -958,13 +958,13 @@ export function UnifiedSignalsLab() {
 
             <div className="grid grid-cols-3 gap-2 mb-4">
               <div className="rounded-lg border border-zinc-200/80 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900 p-2">
-                <div className="text-[10px] text-slate-500 dark:text-slate-400">Requests</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">Requests</div>
                 <div className="font-mono text-base font-extrabold text-slate-900 dark:text-white">
                   {totalRequests}
                 </div>
               </div>
               <div className="rounded-lg border border-zinc-200/80 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900 p-2">
-                <div className="text-[10px] text-slate-500 dark:text-slate-400">5xx Errors</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">5xx Errors</div>
                 <div
                   className={`font-mono text-base font-extrabold ${
                     errorRequests > 0
@@ -976,7 +976,7 @@ export function UnifiedSignalsLab() {
                 </div>
               </div>
               <div className="rounded-lg border border-zinc-200/80 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900 p-2">
-                <div className="text-[10px] text-slate-500 dark:text-slate-400">Last Dur.</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">Last Dur.</div>
                 <div className="font-mono text-base font-extrabold text-violet-600 dark:text-violet-400">
                   {lastLatencyMs}ms
                 </div>
@@ -984,7 +984,7 @@ export function UnifiedSignalsLab() {
             </div>
 
             {/* Mini Histogram: http.server.request.duration */}
-            <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400 mb-2">
+            <div className="font-mono text-xs text-slate-500 dark:text-slate-400 mb-2">
               http.server.request.duration (buckets)
             </div>
             <div className="grid grid-cols-4 gap-2 items-end h-24 pt-2 px-1 rounded-lg bg-zinc-50 dark:bg-slate-900/80 border border-zinc-200/70 dark:border-slate-800">
@@ -1000,7 +1000,7 @@ export function UnifiedSignalsLab() {
                         : 'bg-rose-500';
                 return (
                   <div key={bucketLabels[idx]} className="flex flex-col items-center h-full justify-end pb-1.5">
-                    <span className="font-mono text-[10px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                    <span className="font-mono text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
                       {count}
                     </span>
                     <div className="w-full max-w-[34px] flex-1 flex items-end">
@@ -1014,7 +1014,7 @@ export function UnifiedSignalsLab() {
                 );
               })}
             </div>
-            <div className="grid grid-cols-4 gap-2 text-center mt-1.5 font-mono text-[9.5px] text-slate-500 dark:text-slate-400">
+            <div className="grid grid-cols-4 gap-2 text-center mt-1.5 font-mono text-xs text-slate-500 dark:text-slate-400">
               {bucketLabels.map((lbl) => (
                 <span key={lbl}>{lbl}</span>
               ))}

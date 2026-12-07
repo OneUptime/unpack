@@ -380,7 +380,7 @@ export function FivePillarWarRoomLab() {
       {/* Shared Metrics Trigger & Correlation Context Bar (Pillar #1 always visible!) */}
       <div className="mb-4 rounded-xl border border-rose-300/80 dark:border-rose-900/70 bg-rose-50/75 dark:bg-rose-950/30 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 text-white font-mono text-[10px] font-bold px-2 py-0.5">
+          <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 text-white font-mono text-xs font-bold px-2 py-0.5">
             <Activity className="h-3 w-3" />
             METRIC TRIGGER
           </span>
@@ -421,7 +421,7 @@ export function FivePillarWarRoomLab() {
                 <span className="truncate">{tab.label}</span>
               </span>
               <span
-                className={`font-mono text-[9.5px] px-1.5 py-0.5 rounded shrink-0 ${
+                className={`font-mono text-xs px-1.5 py-0.5 rounded shrink-0 ${
                   active
                     ? 'bg-white/20 text-white'
                     : 'bg-zinc-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
@@ -485,7 +485,7 @@ export function FivePillarWarRoomLab() {
                       <div className="flex items-center justify-between gap-2 mb-1.5">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span
-                            className="font-mono text-[10px] text-slate-400"
+                            className="font-mono text-xs text-slate-400"
                             style={{ paddingLeft: `${idx === 0 ? 0 : 10}px` }}
                           >
                             {idx === 0 ? '●' : '└─'}
@@ -497,7 +497,7 @@ export function FivePillarWarRoomLab() {
                             {span.operation}
                           </span>
                           {span.isHot && (
-                            <span className="rounded-full bg-rose-500/15 border border-rose-500/30 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-rose-600 dark:text-rose-400 shrink-0">
+                            <span className="rounded-full bg-rose-500/15 border border-rose-500/30 px-1.5 py-0.5 font-mono text-xs font-bold text-rose-600 dark:text-rose-400 shrink-0">
                               86% OF TOTAL TIME
                             </span>
                           )}
@@ -531,11 +531,11 @@ export function FivePillarWarRoomLab() {
             <div className="lg:col-span-4 rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4 flex flex-col justify-between gap-4">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+                  <span className="font-mono text-xs font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">
                     Span Inspector
                   </span>
                   <span
-                    className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    className={`font-mono text-xs font-bold px-2 py-0.5 rounded-full ${
                       selectedSpan.status === 'OK'
                         ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
                         : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
@@ -636,7 +636,7 @@ export function FivePillarWarRoomLab() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#0d1117] p-3 sm:p-4 space-y-2.5 font-mono text-xs">
+            <div className="rounded-xl border border-slate-800 bg-[#14161c] p-3 sm:p-4 space-y-2.5 font-mono text-xs">
               {visibleLogs.length === 0 ? (
                 <div className="text-slate-400 py-4 text-center">
                   No logs emitted specifically on <span className="text-white">{selectedSpan.id}</span>.
@@ -659,7 +659,7 @@ export function FivePillarWarRoomLab() {
                       <div className="flex flex-wrap items-center gap-2 mb-1.5">
                         <span className="text-slate-500">{log.ts}</span>
                         <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                          className={`px-1.5 py-0.5 rounded text-xs font-bold ${
                             log.level === 'ERROR'
                               ? 'bg-rose-500/20 text-rose-400'
                               : log.level === 'WARN'
@@ -810,7 +810,7 @@ export function FivePillarWarRoomLab() {
                         >
                           <span className="truncate">{frame.name}</span>
                           {widthPct > 14 && (
-                            <span className="text-[10px] opacity-90 shrink-0">
+                            <span className="text-xs opacity-90 shrink-0">
                               {pctOfTotal}%
                             </span>
                           )}
@@ -839,7 +839,7 @@ export function FivePillarWarRoomLab() {
                     {inspectedFrame.note}
                   </p>
                   {inspectedFrame.codeHint && (
-                    <div className="mt-2 rounded-lg bg-[#0d1117] px-3 py-2 font-mono text-xs text-rose-300 border border-slate-800 overflow-x-auto">
+                    <div className="mt-2 rounded-lg bg-[#14161c] px-3 py-2 font-mono text-xs text-rose-300 border border-slate-800 overflow-x-auto">
                       {inspectedFrame.codeHint}
                     </div>
                   )}
@@ -847,14 +847,14 @@ export function FivePillarWarRoomLab() {
 
                 <div className="flex sm:flex-col gap-2 shrink-0">
                   <div className="rounded-lg bg-zinc-50 dark:bg-slate-900 border border-zinc-200 dark:border-slate-800 px-3 py-1.5 text-right">
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400">Total CPU</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Total CPU</div>
                     <div className="font-mono text-sm font-extrabold text-slate-900 dark:text-white">
                       {inspectedFrame.totalMs}ms (
                       {((inspectedFrame.totalMs / FLAME_ROOT.totalMs) * 100).toFixed(1)}%)
                     </div>
                   </div>
                   <div className="rounded-lg bg-zinc-50 dark:bg-slate-900 border border-zinc-200 dark:border-slate-800 px-3 py-1.5 text-right">
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400">Self CPU</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Self CPU</div>
                     <div className="font-mono text-sm font-extrabold text-orange-600 dark:text-orange-400">
                       {inspectedFrame.selfMs}ms (
                       {((inspectedFrame.selfMs / FLAME_ROOT.totalMs) * 100).toFixed(1)}%)
@@ -885,7 +885,7 @@ export function FivePillarWarRoomLab() {
                     Captured Exception
                   </h4>
                 </div>
-                <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 font-bold">
+                <span className="font-mono text-xs px-2 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 font-bold">
                   142 occurrences / 15m
                 </span>
               </div>
@@ -894,7 +894,7 @@ export function FivePillarWarRoomLab() {
                 ExportTimeoutError: Worker exceeded 2000ms CPU deadline
               </div>
 
-              <div className="rounded-lg bg-[#0d1117] p-3 font-mono text-[11px] leading-6 text-slate-300 space-y-1 overflow-x-auto">
+              <div className="rounded-lg bg-[#14161c] p-3 font-mono text-[11px] leading-6 text-slate-300 space-y-1 overflow-x-auto">
                 <div className="rounded bg-rose-500/20 border border-rose-500/40 px-2 py-0.5 text-rose-200 font-bold">
                   → at regexFormat (src/reports/formatter.ts:84:18)
                 </div>
@@ -904,7 +904,7 @@ export function FivePillarWarRoomLab() {
                 <div className="px-2 text-slate-400">
                   at handleExport (src/workers/export.ts:29:9)
                 </div>
-                <div className="mt-2 pt-2 border-t border-slate-800 text-[10.5px] text-amber-300">
+                <div className="mt-2 pt-2 border-t border-slate-800 text-xs text-amber-300">
                   84 │ const clean = cell.replace(/^([a-zA-Z0-9]+)*$/, &apos;&apos;);
                 </div>
               </div>
@@ -924,7 +924,7 @@ export function FivePillarWarRoomLab() {
                     RUM · What the Customer Felt
                   </h4>
                 </div>
-                <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                   Chrome 124 · macOS · Berlin
                 </span>
               </div>
@@ -944,13 +944,13 @@ export function FivePillarWarRoomLab() {
                         : 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/25'
                     }`}
                   >
-                    <div className="text-[10.5px] text-slate-500 dark:text-slate-400">{v.label}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">{v.label}</div>
                     <div className="flex items-baseline justify-between mt-0.5">
                       <span className="font-mono text-base font-extrabold text-slate-900 dark:text-white">
                         {v.val}
                       </span>
                       <span
-                        className={`font-mono text-[10px] font-bold ${
+                        className={`font-mono text-xs font-bold ${
                           v.bad
                             ? 'text-rose-600 dark:text-rose-400'
                             : 'text-emerald-600 dark:text-emerald-400'

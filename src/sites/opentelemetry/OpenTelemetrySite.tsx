@@ -406,7 +406,7 @@ export default function OpenTelemetrySite({
           <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">
             Anatomy of a W3C traceparent HTTP Header
           </div>
-          <div className="overflow-x-auto rounded-xl bg-[#0d1117] px-4 py-3 font-mono text-xs sm:text-sm text-slate-200">
+          <div className="overflow-x-auto rounded-xl bg-[#14161c] px-4 py-3 font-mono text-xs sm:text-sm text-slate-200">
             <span className="text-slate-400">traceparent: </span>
             <span className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-200">00</span>
             <span className="text-slate-500">-</span>

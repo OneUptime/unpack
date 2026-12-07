@@ -290,7 +290,7 @@ export function ContainerPrimitivesLab() {
                 <div className="text-xs font-extrabold text-slate-900 dark:text-white leading-snug">
                   {item.title}
                 </div>
-                <div className="font-mono text-[9.5px] text-amber-700 dark:text-amber-400 mt-0.5 truncate">
+                <div className="font-mono text-xs text-amber-700 dark:text-amber-400 mt-0.5 truncate">
                   {item.kernelFlag}
                 </div>
               </div>
@@ -307,11 +307,11 @@ export function ContainerPrimitivesLab() {
         {/* 1. /proc Process Table View */}
         <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-3.5">
           <div className="flex items-center justify-between mb-2">
-            <span className="font-mono text-[10.5px] font-bold uppercase text-slate-500 dark:text-slate-400">
+            <span className="font-mono text-xs font-bold uppercase text-slate-500 dark:text-slate-400">
               Process View: `ps aux`
             </span>
             <span
-              className={`rounded-full px-2 py-0.5 font-mono text-[9.5px] font-bold ${
+              className={`rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
                 flags.pidNs
                   ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                   : 'bg-zinc-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
@@ -320,7 +320,7 @@ export function ContainerPrimitivesLab() {
               {flags.pidNs ? 'ISOLATED' : 'HOST SHARED'}
             </span>
           </div>
-          <div className="rounded-lg bg-slate-950 p-2.5 font-mono text-[10.5px] leading-5 text-slate-300 space-y-0.5 min-h-[116px]">
+          <div className="rounded-lg bg-slate-950 p-2.5 font-mono text-xs leading-5 text-slate-300 space-y-0.5 min-h-[116px]">
             {flags.pidNs ? (
               <motion.div
                 key="pid-isolated"
@@ -330,7 +330,7 @@ export function ContainerPrimitivesLab() {
               >
                 <div className="text-slate-500">PID  USER   COMMAND</div>
                 <div className="text-emerald-400 font-bold">  1  app    node /app/server.js</div>
-                <div className="pt-2 text-[10px] text-amber-300/90">
+                <div className="pt-2 text-xs text-amber-300/90">
                   ↑ Sees ONLY itself as PID 1! (Host still maps it to PID 4821)
                 </div>
               </motion.div>
@@ -353,11 +353,11 @@ export function ContainerPrimitivesLab() {
         {/* 2. Network View */}
         <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-3.5">
           <div className="flex items-center justify-between mb-2">
-            <span className="font-mono text-[10.5px] font-bold uppercase text-slate-500 dark:text-slate-400">
+            <span className="font-mono text-xs font-bold uppercase text-slate-500 dark:text-slate-400">
               Network View: `ip addr`
             </span>
             <span
-              className={`rounded-full px-2 py-0.5 font-mono text-[9.5px] font-bold ${
+              className={`rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
                 flags.netNs
                   ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                   : 'bg-zinc-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
@@ -366,7 +366,7 @@ export function ContainerPrimitivesLab() {
               {flags.netNs ? 'ISOLATED' : 'HOST SHARED'}
             </span>
           </div>
-          <div className="rounded-lg bg-slate-950 p-2.5 font-mono text-[10.5px] leading-5 text-slate-300 min-h-[116px]">
+          <div className="rounded-lg bg-slate-950 p-2.5 font-mono text-xs leading-5 text-slate-300 min-h-[116px]">
             {flags.netNs ? (
               <motion.div
                 key="net-isolated"
@@ -377,7 +377,7 @@ export function ContainerPrimitivesLab() {
                 <div>1: lo: 127.0.0.1/8</div>
                 <div className="text-emerald-400 font-bold">2: veth0: 172.17.0.2/16</div>
                 <div className="text-slate-400">ports: private :80, :443, :3000</div>
-                <div className="text-[10px] text-amber-300/90">
+                <div className="text-xs text-amber-300/90">
                   ↑ Zero visibility into host NIC or other apps&apos; sockets!
                 </div>
               </motion.div>
@@ -386,7 +386,7 @@ export function ContainerPrimitivesLab() {
                 <div>1: lo: 127.0.0.1/8</div>
                 <div className="text-amber-300 font-bold">2: eth0: 10.0.1.42/24 (HOST)</div>
                 <div>3: docker0: 172.17.0.1/16</div>
-                <div className="text-rose-400 text-[10px]">
+                <div className="text-rose-400 text-xs">
                   ⚠ Shares host ports — :80 collides with host nginx!
                 </div>
               </motion.div>
@@ -397,11 +397,11 @@ export function ContainerPrimitivesLab() {
         {/* 3. Filesystem View */}
         <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-3.5">
           <div className="flex items-center justify-between mb-2">
-            <span className="font-mono text-[10.5px] font-bold uppercase text-slate-500 dark:text-slate-400">
+            <span className="font-mono text-xs font-bold uppercase text-slate-500 dark:text-slate-400">
               Filesystem View: `ls /`
             </span>
             <span
-              className={`rounded-full px-2 py-0.5 font-mono text-[9.5px] font-bold ${
+              className={`rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
                 flags.mntNs
                   ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                   : 'bg-zinc-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
@@ -410,7 +410,7 @@ export function ContainerPrimitivesLab() {
               {flags.mntNs ? 'ISOLATED' : 'HOST SHARED'}
             </span>
           </div>
-          <div className="rounded-lg bg-slate-950 p-2.5 font-mono text-[10.5px] leading-5 text-slate-300 min-h-[116px]">
+          <div className="rounded-lg bg-slate-950 p-2.5 font-mono text-xs leading-5 text-slate-300 min-h-[116px]">
             {flags.mntNs ? (
               <motion.div
                 key="mnt-isolated"
@@ -420,7 +420,7 @@ export function ContainerPrimitivesLab() {
               >
                 <div className="text-emerald-400 font-bold">/app  /bin  /etc  /lib  /tmp</div>
                 <div className="text-slate-400">rootfs: alpine-node:20 (OverlayFS)</div>
-                <div className="text-[10px] text-amber-300/90">
+                <div className="text-xs text-amber-300/90">
                   ↑ Host /home, /var/log, and /etc/shadow are completely invisible!
                 </div>
               </motion.div>
@@ -428,7 +428,7 @@ export function ContainerPrimitivesLab() {
               <motion.div key="mnt-host" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <div className="text-amber-300">/boot  /etc  /home  /root  /var</div>
                 <div className="text-slate-400">rootfs: Host Ubuntu 24.04 SSD</div>
-                <div className="text-rose-400 text-[10px]">
+                <div className="text-rose-400 text-xs">
                   ⚠ Full host directory tree is mounted and visible!
                 </div>
               </motion.div>
@@ -470,7 +470,7 @@ export function ContainerPrimitivesLab() {
               />
             )}
           </div>
-          <div className="mt-2 flex items-center justify-between font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+          <div className="mt-2 flex items-center justify-between font-mono text-xs text-slate-500 dark:text-slate-400">
             <span>
               {flags.cgCpu ? 'cpu.max: 50000 100000' : 'cpu.max: max 100000 (unlimited)'}
             </span>
@@ -515,7 +515,7 @@ export function ContainerPrimitivesLab() {
               />
             )}
           </div>
-          <div className="mt-2 flex items-center justify-between font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+          <div className="mt-2 flex items-center justify-between font-mono text-xs text-slate-500 dark:text-slate-400">
             <span>
               {flags.cgMem ? 'memory.max: 268435456 (256M)' : 'memory.max: max (unlimited)'}
             </span>
@@ -532,7 +532,7 @@ export function ContainerPrimitivesLab() {
       </div>
 
       {/* Live Equivalent Linux Kernel Commands */}
-      <div className="rounded-xl border border-slate-800 bg-[#0d1117] p-3.5 font-mono text-[11.5px] text-slate-200">
+      <div className="rounded-xl border border-slate-800 bg-[#14161c] p-3.5 font-mono text-[11.5px] text-slate-200">
         <div className="flex items-center gap-1.5 text-amber-400 font-bold mb-1.5">
           <Terminal className="h-3.5 w-3.5" />
           Exact Linux Kernel Commands for Your Configuration:

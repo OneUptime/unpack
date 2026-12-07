@@ -341,7 +341,7 @@ export function NetworkingPacketLab() {
             <strong className="font-mono">{mode}:</strong> {MODE_DESCRIPTIONS[mode]}
           </span>
           <span
-            className={`font-mono text-[10.5px] rounded-full px-2 py-0.5 transition ${
+            className={`font-mono text-xs rounded-full px-2 py-0.5 transition ${
               dnsFlash
                 ? 'bg-indigo-600 text-white'
                 : 'bg-white/80 dark:bg-slate-900 text-indigo-700 dark:text-indigo-300'
@@ -375,7 +375,7 @@ export function NetworkingPacketLab() {
             <text
               x={mode === 'ClusterIP' ? 28 : 344}
               y="28"
-              className="fill-indigo-500 dark:fill-indigo-400 font-mono text-[10px] font-bold uppercase"
+              className="fill-indigo-500 dark:fill-indigo-400 font-mono text-xs font-bold uppercase"
             >
               Kubernetes Cluster Network (10.96.0.0/12 · 10.244.0.0/16)
             </text>
@@ -471,7 +471,7 @@ export function NetworkingPacketLab() {
                 x="59"
                 y="46"
                 textAnchor="middle"
-                className="fill-slate-500 dark:fill-slate-400 font-mono text-[9.5px]"
+                className="fill-slate-500 dark:fill-slate-400 font-mono text-xs"
               >
                 {mode === 'ClusterIP' ? '10.244.1.9' : 'Browser / curl'}
               </text>
@@ -487,7 +487,7 @@ export function NetworkingPacketLab() {
                 x="59"
                 y="66"
                 textAnchor="middle"
-                className="fill-indigo-700 dark:fill-indigo-300 font-mono text-[9.5px] font-bold"
+                className="fill-indigo-700 dark:fill-indigo-300 font-mono text-xs font-bold"
               >
                 {mode === 'Ingress'
                   ? ingressPath
@@ -525,7 +525,7 @@ export function NetworkingPacketLab() {
                   x="60"
                   y="41"
                   textAnchor="middle"
-                  className="fill-indigo-700/80 dark:fill-indigo-300/80 font-mono text-[9px]"
+                  className="fill-indigo-700/80 dark:fill-indigo-300/80 font-mono text-xs"
                 >
                   {mode === 'Ingress'
                     ? 'L7 Host & Path Rules'
@@ -537,7 +537,7 @@ export function NetworkingPacketLab() {
                   x="60"
                   y="60"
                   textAnchor="middle"
-                  className="fill-slate-700 dark:fill-slate-300 font-mono text-[9px]"
+                  className="fill-slate-700 dark:fill-slate-300 font-mono text-xs"
                 >
                   {mode === 'Ingress'
                     ? '/api → api-svc'
@@ -550,7 +550,7 @@ export function NetworkingPacketLab() {
                     x="60"
                     y="74"
                     textAnchor="middle"
-                    className="fill-slate-700 dark:fill-slate-300 font-mono text-[9px]"
+                    className="fill-slate-700 dark:fill-slate-300 font-mono text-xs"
                   >
                     /web → web-svc
                   </text>
@@ -579,7 +579,7 @@ export function NetworkingPacketLab() {
                 x="66"
                 y="36"
                 textAnchor="middle"
-                className="fill-indigo-600 dark:fill-indigo-400 font-mono text-[9.5px] font-semibold"
+                className="fill-indigo-600 dark:fill-indigo-400 font-mono text-xs font-semibold"
               >
                 VIP 10.96.42.10:80
               </text>
@@ -595,7 +595,7 @@ export function NetworkingPacketLab() {
                 x="66"
                 y="66"
                 textAnchor="middle"
-                className={`font-mono text-[9px] font-bold ${
+                className={`font-mono text-xs font-bold ${
                   activeApiEndpoints.length > 0
                     ? 'fill-emerald-600 dark:fill-emerald-400'
                     : 'fill-rose-600 dark:fill-rose-400'
@@ -626,7 +626,7 @@ export function NetworkingPacketLab() {
                   x="66"
                   y="36"
                   textAnchor="middle"
-                  className="fill-violet-600 dark:fill-violet-400 font-mono text-[9.5px] font-semibold"
+                  className="fill-violet-600 dark:fill-violet-400 font-mono text-xs font-semibold"
                 >
                   VIP 10.96.88.20:80
                 </text>
@@ -642,7 +642,7 @@ export function NetworkingPacketLab() {
                   x="66"
                   y="66"
                   textAnchor="middle"
-                  className={`font-mono text-[9px] font-bold ${
+                  className={`font-mono text-xs font-bold ${
                     activeWebEndpoints.length > 0
                       ? 'fill-emerald-600 dark:fill-emerald-400'
                       : 'fill-rose-600 dark:fill-rose-400'
@@ -677,14 +677,14 @@ export function NetworkingPacketLab() {
                 <text
                   x="24"
                   y="20"
-                  className="fill-slate-900 dark:fill-white font-mono text-[10.5px] font-bold"
+                  className="fill-slate-900 dark:fill-white font-mono text-xs font-bold"
                 >
                   {pod.name}
                 </text>
                 <text
                   x="24"
                   y="35"
-                  className="fill-slate-500 dark:fill-slate-400 font-mono text-[9px]"
+                  className="fill-slate-500 dark:fill-slate-400 font-mono text-xs"
                 >
                   {pod.ip}:8080
                 </text>
@@ -702,7 +702,7 @@ export function NetworkingPacketLab() {
                   x="130"
                   y="26"
                   textAnchor="middle"
-                  className={`font-mono text-[9.5px] font-bold ${
+                  className={`font-mono text-xs font-bold ${
                     pod.ready ? 'fill-white' : 'fill-rose-700 dark:fill-rose-300'
                   }`}
                 >
@@ -762,13 +762,13 @@ export function NetworkingPacketLab() {
                     <div className="font-mono text-xs font-bold text-slate-900 dark:text-white">
                       {pod.name}
                     </div>
-                    <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                    <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                       {pod.ip} · {pod.hits} reqs
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span
-                      className={`font-mono text-[10px] font-bold ${
+                      className={`font-mono text-xs font-bold ${
                         pod.ready
                           ? 'text-emerald-700 dark:text-emerald-300'
                           : 'text-rose-700 dark:text-rose-300'
@@ -788,13 +788,13 @@ export function NetworkingPacketLab() {
           </div>
 
           {/* Live Packet Trace Inspector */}
-          <div className="lg:col-span-5 overflow-hidden rounded-xl border border-slate-800 bg-[#0d1117] text-slate-200 flex flex-col">
+          <div className="lg:col-span-5 overflow-hidden rounded-xl border border-slate-800 bg-[#14161c] text-slate-200 flex flex-col">
             <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-3 py-2">
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-slate-300">
                 <Route className="h-3.5 w-3.5 text-indigo-400" />
                 Live Packet Trace
               </span>
-              <span className="font-mono text-[10px] text-slate-400">
+              <span className="font-mono text-xs text-slate-400">
                 {mode === 'ClusterIP' ? (
                   <span className="inline-flex items-center gap-1">
                     <Network className="h-3 w-3" /> Internal
@@ -829,7 +829,7 @@ export function NetworkingPacketLab() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-indigo-300 font-bold">{tr.path}</span>
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                        className={`rounded px-1.5 py-0.5 text-xs font-bold ${
                           tr.status === '200 OK'
                             ? 'bg-emerald-500/20 text-emerald-300'
                             : 'bg-rose-500/20 text-rose-300'
@@ -839,7 +839,7 @@ export function NetworkingPacketLab() {
                       </span>
                     </div>
                     {tr.hops.map((h) => (
-                      <div key={h} className="text-[10.5px] text-slate-400">
+                      <div key={h} className="text-xs text-slate-400">
                         → {h}
                       </div>
                     ))}

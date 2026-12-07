@@ -225,19 +225,19 @@ export function MvccVacuumLab() {
         {/* Top Metrics Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3">
-            <div className="text-[10.5px] font-semibold uppercase text-slate-400">Next TXID</div>
+            <div className="text-xs font-semibold uppercase text-slate-400">Next TXID</div>
             <div className="font-mono text-lg font-extrabold text-blue-600 dark:text-blue-400 mt-0.5">
               tx {nextTx}
             </div>
           </div>
           <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3">
-            <div className="text-[10.5px] font-semibold uppercase text-slate-400">Live Tuples</div>
+            <div className="text-xs font-semibold uppercase text-slate-400">Live Tuples</div>
             <div className="font-mono text-lg font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">
               {liveTuples.length}
             </div>
           </div>
           <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3">
-            <div className="text-[10.5px] font-semibold uppercase text-slate-400">Dead Tuples</div>
+            <div className="text-xs font-semibold uppercase text-slate-400">Dead Tuples</div>
             <div
               className={`font-mono text-lg font-extrabold mt-0.5 ${
                 deadTuples.length > 0
@@ -249,7 +249,7 @@ export function MvccVacuumLab() {
             </div>
           </div>
           <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3">
-            <div className="flex items-center justify-between text-[10.5px] font-semibold uppercase text-slate-400">
+            <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-400">
               <span>Table Bloat</span>
               <span
                 className={`font-mono font-bold ${
@@ -343,7 +343,7 @@ export function MvccVacuumLab() {
               <span className="font-mono text-xs font-extrabold text-slate-900 dark:text-white">
                 8 KB Heap Page · Block #0 (accounts)
               </span>
-              <span className="font-mono text-[10.5px] rounded-full bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 text-slate-500 dark:text-slate-400">
+              <span className="font-mono text-xs rounded-full bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 text-slate-500 dark:text-slate-400">
                 {tuples.length} / {MAX_SLOTS} tuple slots occupied
               </span>
             </div>
@@ -382,17 +382,17 @@ export function MvccVacuumLab() {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5 mb-2">
-                      <span className="font-mono text-[10.5px] font-bold text-slate-500 dark:text-slate-400">
+                      <span className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
                         ctid=(0,{t.slot})
                       </span>
                       <div className="flex items-center gap-1">
                         {seenBySnap && (
-                          <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-sky-700 dark:text-sky-300">
+                          <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-xs font-bold text-sky-700 dark:text-sky-300">
                             SNAP SEES
                           </span>
                         )}
                         <span
-                          className={`rounded-full px-2 py-0.5 font-mono text-[9.5px] font-extrabold ${
+                          className={`rounded-full px-2 py-0.5 font-mono text-xs font-extrabold ${
                             t.status === 'LIVE'
                               ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
                               : pinned
@@ -418,7 +418,7 @@ export function MvccVacuumLab() {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] pt-1.5 border-t border-zinc-200/70 dark:border-slate-800/80">
+                    <div className="flex items-center justify-between gap-2 font-mono text-xs pt-1.5 border-t border-zinc-200/70 dark:border-slate-800/80">
                       <span className="text-slate-600 dark:text-slate-300">
                         xmin=<strong className="text-emerald-600 dark:text-emerald-400">{t.xmin}</strong>
                       </span>
@@ -457,7 +457,7 @@ export function MvccVacuumLab() {
                     <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                     Active Concurrent Snapshot Reader (pinned at tx={snapshotTx})
                   </div>
-                  <span className="font-mono text-[10.5px] text-amber-800 dark:text-amber-300">
+                  <span className="font-mono text-xs text-amber-800 dark:text-amber-300">
                     Visible rule: xmin ≤ {snapshotTx} AND (xmax = 0 OR xmax &gt; {snapshotTx})
                   </span>
                 </div>
@@ -471,7 +471,7 @@ export function MvccVacuumLab() {
                         className="rounded-lg border border-sky-500/35 bg-white dark:bg-slate-900 px-2.5 py-1 font-mono text-xs text-slate-800 dark:text-slate-200"
                       >
                         {r.name}: <strong>${r.balance}</strong>{' '}
-                        <span className="text-[10px] text-slate-400">ctid=(0,{r.slot})</span>
+                        <span className="text-xs text-slate-400">ctid=(0,{r.slot})</span>
                       </span>
                     ))
                   )}

@@ -498,7 +498,7 @@ export function SyscallCrossingLab() {
                   <span className="text-xs font-extrabold uppercase tracking-wide text-slate-900 dark:text-white">
                     User Space
                   </span>
-                  <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                  <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-xs font-bold text-sky-700 dark:text-sky-300">
                     CPU Ring 3 · Unprivileged
                   </span>
                 </div>
@@ -523,11 +523,11 @@ export function SyscallCrossingLab() {
                 <span className="font-mono text-xs font-bold text-amber-800 dark:text-amber-300">
                   ⚡ Syscall Interface ({isReturning ? 'sysret ↑' : 'syscall trap ↓'})
                 </span>
-                <span className="font-mono text-[10.5px] font-semibold text-amber-700 dark:text-amber-400">
+                <span className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-400">
                   {spec.syscallNum}
                 </span>
               </div>
-              <div className="mt-1.5 flex flex-wrap gap-1.5 font-mono text-[10px]">
+              <div className="mt-1.5 flex flex-wrap gap-1.5 font-mono text-xs">
                 <span className="rounded bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-800 px-2 py-0.5 text-slate-700 dark:text-slate-300">
                   RAX={isReturning ? spec.returnRax : spec.registers.rax}
                 </span>
@@ -554,7 +554,7 @@ export function SyscallCrossingLab() {
                   <span className="text-xs font-extrabold uppercase tracking-wide text-slate-900 dark:text-white">
                     Kernel Space
                   </span>
-                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-xs font-bold text-amber-800 dark:text-amber-300">
                     CPU Ring 0 · Full Hardware Privilege
                   </span>
                 </div>
@@ -576,7 +576,7 @@ export function SyscallCrossingLab() {
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5 mx-auto mb-1" />
-                      <div className="font-mono text-[10px] font-bold leading-tight">
+                      <div className="font-mono text-xs font-bold leading-tight">
                         {sub.label}
                       </div>
                     </div>
@@ -600,7 +600,7 @@ export function SyscallCrossingLab() {
                     Physical Hardware
                   </span>
                 </div>
-                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
                   Target: {spec.hardware}
                 </span>
               </div>
@@ -613,11 +613,11 @@ export function SyscallCrossingLab() {
           {/* Active Step Card */}
           <div className="rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-4 flex-1">
             <div className="flex items-center justify-between gap-2 mb-3">
-              <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">
                 Execution Inspector
               </span>
               <span
-                className={`rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-bold ${
+                className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-bold ${
                   currentStep?.ring.includes('Ring 0') || currentStep?.ring === 'Hardware'
                     ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                     : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
@@ -676,7 +676,7 @@ export function SyscallCrossingLab() {
                   />
                 ))}
               </div>
-              <div className="mt-2 flex items-center justify-between font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+              <div className="mt-2 flex items-center justify-between font-mono text-xs text-slate-500 dark:text-slate-400">
                 <span>Typical cost: {spec.latency}</span>
                 <span>Return: {spec.returnRax}</span>
               </div>
@@ -684,12 +684,12 @@ export function SyscallCrossingLab() {
           </div>
 
           {/* Live strace Terminal */}
-          <div className="rounded-2xl border border-slate-800 bg-[#0d1117] p-3.5 text-slate-200 shadow-md">
+          <div className="rounded-2xl border border-slate-800 bg-[#14161c] p-3.5 text-slate-200 shadow-md">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-2.5">
               <span className="font-mono text-[11px] font-bold text-emerald-400">
                 $ strace -p 889
               </span>
-              <span className="font-mono text-[10px] text-slate-500">live kernel trace</span>
+              <span className="font-mono text-xs text-slate-500">live kernel trace</span>
             </div>
             <div className="space-y-1.5 font-mono text-[11px] leading-relaxed overflow-x-auto">
               {straceHistory.map((line, i) => (

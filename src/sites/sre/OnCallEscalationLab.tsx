@@ -478,7 +478,7 @@ export function OnCallEscalationLab() {
                   x="110"
                   y="130"
                   textAnchor="middle"
-                  className="fill-emerald-600 dark:fill-emerald-400 font-mono text-[9px] font-bold"
+                  className="fill-emerald-600 dark:fill-emerald-400 font-mono text-xs font-bold"
                 >
                   Daytime Shift ☀
                 </text>
@@ -513,7 +513,7 @@ export function OnCallEscalationLab() {
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[10.5px] font-bold text-slate-900 dark:text-white">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white">
                           {hub.city}
                         </span>
                         {active && <Sun className="h-3 w-3 text-amber-500" />}
@@ -521,7 +521,7 @@ export function OnCallEscalationLab() {
                       <div className="font-mono text-[11px] font-bold text-slate-700 dark:text-slate-300 mt-0.5">
                         {localH} {hub.tzLabel}
                       </div>
-                      <div className="text-[9.5px] text-slate-500 dark:text-slate-400">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
                         {active ? 'On-Call (Awake)' : 'Off-Duty'}
                       </div>
                     </button>
@@ -541,7 +541,7 @@ export function OnCallEscalationLab() {
           {/* Notification Channels Strip */}
           <div className="rounded-xl border border-zinc-200/90 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">
                 Active Notification Channels
               </span>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -555,7 +555,7 @@ export function OnCallEscalationLab() {
                   return (
                     <span
                       key={ch.label}
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] font-bold transition ${
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-xs font-bold transition ${
                         ch.active
                           ? 'border-rose-500/40 bg-rose-500/12 text-rose-700 dark:text-rose-300'
                           : 'border-zinc-200 dark:border-slate-800 bg-zinc-50 dark:bg-slate-950 text-slate-400'
@@ -607,13 +607,13 @@ export function OnCallEscalationLab() {
           </div>
 
           {/* Live Dispatch Audit Log */}
-          <div className="rounded-xl border border-slate-800 bg-[#0d1117] p-3.5 text-slate-200 min-h-[120px]">
+          <div className="rounded-xl border border-slate-800 bg-[#14161c] p-3.5 text-slate-200 min-h-[120px]">
             <div className="flex items-center justify-between mb-2">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                 <ShieldAlert className="h-3.5 w-3.5 text-rose-400" />
                 Live Escalation Audit Trail
               </span>
-              <span className="font-mono text-[10px] text-slate-500">
+              <span className="font-mono text-xs text-slate-500">
                 {simStep === 0 ? 'Idle — Click "Fire P1 Page"' : `Events: ${auditEntries.length}`}
               </span>
             </div>
@@ -634,7 +634,7 @@ export function OnCallEscalationLab() {
                     >
                       <span className="text-slate-500 shrink-0">[{entry.time}]</span>
                       <span
-                        className={`rounded px-1.5 py-0.2 text-[10px] font-bold shrink-0 ${
+                        className={`rounded px-1.5 py-0.2 text-xs font-bold shrink-0 ${
                           entry.tone === 'success'
                             ? 'bg-emerald-500/20 text-emerald-300'
                             : entry.tone === 'danger'
@@ -689,7 +689,7 @@ function EscalationTierCard({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <span className="rounded-md bg-slate-900 dark:bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+          <span className="rounded-md bg-slate-900 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs font-bold text-white">
             {layer}
           </span>
           <div>
@@ -702,7 +702,7 @@ function EscalationTierCard({
         </div>
 
         <span
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-extrabold ${
+          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-xs font-extrabold ${
             state === 'acked'
               ? 'bg-emerald-600 text-white'
               : state === 'paging'
@@ -731,7 +731,7 @@ function EscalationTierCard({
 function TimeoutConnector({ label, progress }: { label: string; progress: number }) {
   return (
     <div className="flex items-center gap-3 px-4">
-      <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-slate-500 dark:text-slate-400 shrink-0">
+      <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0">
         <Clock className="h-3 w-3" />
         {label}
       </div>
@@ -745,7 +745,7 @@ function TimeoutConnector({ label, progress }: { label: string; progress: number
           transition={{ duration: 0.45 }}
         />
       </div>
-      <span className="font-mono text-[10px] font-bold text-slate-400 w-16 text-right">
+      <span className="font-mono text-xs font-bold text-slate-400 w-16 text-right">
         {progress >= 100 ? 'EXPIRED!' : progress > 0 ? 'Waiting...' : '—'}
       </span>
     </div>

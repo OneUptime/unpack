@@ -285,7 +285,7 @@ export function LabMultistageHardening() {
                     >
                       {item.totalMb.toLocaleString()} MB
                     </span>
-                    <span className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+                    <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                       · {item.cves} High CVEs
                     </span>
                   </div>
@@ -326,7 +326,7 @@ export function LabMultistageHardening() {
                     <motion.div
                       key={slice.label}
                       layout
-                      className={`h-full ${slice.color} flex items-center justify-center px-1 text-[10px] font-mono font-bold text-white truncate`}
+                      className={`h-full ${slice.color} flex items-center justify-center px-1 text-xs font-mono font-bold text-white truncate`}
                       style={{ flexGrow: slice.mb }}
                       title={`${slice.label}: ${slice.mb} MB`}
                     >
@@ -361,7 +361,7 @@ export function LabMultistageHardening() {
             {/* Metrics Strip */}
             <div className="mt-4 grid grid-cols-3 gap-3 border-t border-zinc-100 dark:border-slate-800 pt-3.5 text-center">
               <div className="rounded-xl bg-zinc-50 dark:bg-slate-950/70 p-2.5">
-                <div className="text-[10px] font-mono uppercase text-slate-400">
+                <div className="text-xs font-mono uppercase text-slate-400">
                   Pull Time (100 Mbps)
                 </div>
                 <div className="font-mono text-base font-extrabold text-slate-900 dark:text-white mt-0.5">
@@ -369,7 +369,7 @@ export function LabMultistageHardening() {
                 </div>
               </div>
               <div className="rounded-xl bg-zinc-50 dark:bg-slate-950/70 p-2.5">
-                <div className="text-[10px] font-mono uppercase text-slate-400">
+                <div className="text-xs font-mono uppercase text-slate-400">
                   Known High CVEs
                 </div>
                 <div
@@ -385,7 +385,7 @@ export function LabMultistageHardening() {
                 </div>
               </div>
               <div className="rounded-xl bg-zinc-50 dark:bg-slate-950/70 p-2.5">
-                <div className="text-[10px] font-mono uppercase text-slate-400">
+                <div className="text-xs font-mono uppercase text-slate-400">
                   Interactive Shell (/bin/sh)
                 </div>
                 <div
@@ -422,8 +422,8 @@ export function LabMultistageHardening() {
               </button>
             </div>
 
-            <div className="lg:col-span-7 rounded-xl border border-slate-800 bg-[#0d1117] p-3.5 font-mono text-xs text-slate-200 overflow-x-auto">
-              <div className="text-[10px] uppercase tracking-wider text-slate-400 mb-2">
+            <div className="lg:col-span-7 rounded-xl border border-slate-800 bg-[#14161c] p-3.5 font-mono text-xs text-slate-200 overflow-x-auto">
+              <div className="text-xs uppercase tracking-wider text-slate-400 mb-2">
                 Generated Dockerfile ({strat.tag})
               </div>
               <pre className="leading-5">
@@ -491,7 +491,7 @@ export function LabMultistageHardening() {
                   {item.desc}
                 </div>
                 <div
-                  className={`mt-1.5 font-mono text-[10px] font-bold ${
+                  className={`mt-1.5 font-mono text-xs font-bold ${
                     item.active
                       ? 'text-emerald-700 dark:text-emerald-300'
                       : 'text-rose-600 dark:text-rose-400'
@@ -505,7 +505,7 @@ export function LabMultistageHardening() {
 
           {/* Live Command Bar + Attack Triggers */}
           <div className="mb-4 grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-            <div className="lg:col-span-7 rounded-xl border border-slate-800 bg-[#0d1117] p-3 font-mono text-[11.5px] text-sky-300 overflow-x-auto flex items-center">
+            <div className="lg:col-span-7 rounded-xl border border-slate-800 bg-[#14161c] p-3 font-mono text-[11.5px] text-sky-300 overflow-x-auto flex items-center">
               <pre className="leading-5">
                 <code>$ {generatedCmd}</code>
               </pre>
@@ -550,7 +550,7 @@ export function LabMultistageHardening() {
                     Container: api-server
                   </span>
                   <span
-                    className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                    className={`rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
                       leakOutcome === 'oom_contained'
                         ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300'
                         : leakOutcome === 'host_crash'
@@ -591,7 +591,7 @@ export function LabMultistageHardening() {
                     />
                   )}
                 </div>
-                <div className="mt-1.5 text-[10.5px] text-slate-500 dark:text-slate-400">
+                <div className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
                   {memLimit
                     ? 'Hard cgroup wall at 256 MB kills only this runaway container.'
                     : 'No cgroup cap! Container swallows all 768 MB of host RAM.'}
@@ -611,7 +611,7 @@ export function LabMultistageHardening() {
                     Neighbor: postgres-db (same host)
                   </span>
                   <span
-                    className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                    className={`rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
                       leakOutcome === 'host_crash'
                         ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
                         : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
@@ -669,7 +669,7 @@ export function LabMultistageHardening() {
                       Exploit Simulation Trace
                     </div>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-bold ${
+                      className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-bold ${
                         allBlocked
                           ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                           : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'

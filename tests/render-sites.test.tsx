@@ -41,7 +41,7 @@ function renderWithProviders(slug: SiteSlug, ui: React.ReactElement) {
   );
 }
 
-describe('All 12 Unpack sites render & interactive controls', () => {
+describe('All 12 Unpack sites render & interactive studio controls', () => {
   beforeEach(() => {
     window.localStorage.clear();
     document.documentElement.classList.remove('dark');
@@ -55,13 +55,13 @@ describe('All 12 Unpack sites render & interactive controls', () => {
   });
 
   for (const { slug, Component, domain } of SITE_COMPONENTS) {
-    it(`renders ${slug} (${domain}) in clean Light Mode with OneUptime logo and all 12 sibling domains`, () => {
+    it(`renders ${slug} (${domain}) in clean Light Mode with OneUptime logo, sibling domains, and interactive labs`, () => {
       const { container } = renderWithProviders(slug, <Component />);
 
       // Defaults to light theme
       expect(document.documentElement.classList.contains('dark')).toBe(false);
 
-      // Has main heading
+      // Has editorial main heading
       const h1 = container.querySelector('h1');
       expect(h1).not.toBeNull();
       expect((h1?.textContent ?? '').trim().length).toBeGreaterThan(4);
@@ -70,7 +70,7 @@ describe('All 12 Unpack sites render & interactive controls', () => {
       const logos = screen.getAllByAltText('OneUptime');
       expect(logos.length).toBeGreaterThanOrEqual(2);
 
-      // Lists sibling Unpack domains in network section
+      // Lists sibling Unpack domains in network section, excluding unpackmonitoring.com
       const networkSection = container.querySelector('#all-unpack-sites');
       expect(networkSection).not.toBeNull();
       expect(networkSection?.textContent).toContain('unpackdocker.com');
@@ -78,15 +78,22 @@ describe('All 12 Unpack sites render & interactive controls', () => {
       expect(networkSection?.textContent).toContain('unpackmcp.com');
       expect(networkSection?.textContent).not.toContain('unpackmonitoring.com');
 
-      // Topic sites render interactive labs
+      // Topic sites default to focused Guided Lesson 01 and expose all 5+ labs in Labs Only mode
       if (slug !== 'hub') {
+        const guidedSections = container.querySelectorAll('section.chapter-section');
+        expect(guidedSections.length).toBe(1);
+
+        const labsOnlyBtn = screen.getByRole('button', { name: /Labs Only/i });
+        fireEvent.click(labsOnlyBtn);
+        expect(container.querySelector('article.labs-only-mode')).not.toBeNull();
+
         const labs = container.querySelectorAll('[data-interactive-lab="true"]');
         expect(labs.length).toBeGreaterThanOrEqual(5);
       }
     });
   }
 
-  it('supports switching Light -> Dark mode, Labs Only mode, and Arabic RTL locale', async () => {
+  it('supports Guided lesson stepping, Full Guide view, Light -> Dark toggle, and Arabic RTL', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       json: async () => ({ 'Start Learning': 'ابدأ التعلم' }),
@@ -94,17 +101,22 @@ describe('All 12 Unpack sites render & interactive controls', () => {
 
     const { container } = renderWithProviders('docker', <DockerSite />);
 
-    // 1. Light -> Dark theme toggle
+    // 1. Default Guided mode starts on Lesson 1 and advances to Lesson 2
+    expect(container.textContent).toContain('CHAPTER 01');
+    fireEvent.click(screen.getByRole('button', { name: /Next Lesson/i }));
+    expect(container.textContent).toContain('CHAPTER 02');
+    expect(container.querySelectorAll('section.chapter-section').length).toBe(1);
+
+    // 2. Full Guide renders all chapters at once
+    fireEvent.click(screen.getByRole('button', { name: /Full Guide/i }));
+    expect(container.querySelectorAll('section.chapter-section').length).toBeGreaterThanOrEqual(6);
+
+    // 3. Light -> Dark theme toggle
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     fireEvent.click(screen.getByLabelText('Toggle color theme'));
     expect(document.documentElement.classList.contains('dark')).toBe(true);
 
-    // 2. Labs Only toggle applies .labs-only-mode class on article
-    const labsOnlyBtn = screen.getByRole('button', { name: /Labs Only/i });
-    fireEvent.click(labsOnlyBtn);
-    expect(container.querySelector('article.labs-only-mode')).not.toBeNull();
-
-    // 3. Language picker switches to Arabic and sets RTL direction
+    // 4. Language picker switches to Arabic and sets RTL direction
     fireEvent.click(screen.getByLabelText('Choose language'));
     fireEvent.click(screen.getByText('العربية'));
     await waitFor(() => {

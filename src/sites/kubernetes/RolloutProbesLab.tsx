@@ -418,11 +418,11 @@ export function RolloutProbesLab() {
                 <span className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
                   Live Production Traffic: 100% HTTP 200 OK
                 </span>
-                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
+                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-xs font-bold text-emerald-800 dark:text-emerald-300">
                   {activeEndpoints.length} Ready Endpoints
                 </span>
               </div>
-              <div className="font-mono text-[10.5px] text-emerald-800/80 dark:text-emerald-300/80">
+              <div className="font-mono text-xs text-emerald-800/80 dark:text-emerald-300/80">
                 Strategy: maxSurge=1, maxUnavailable=0 · Serving:{' '}
                 {activeEndpoints.map((p) => p.version).filter((v, i, a) => a.indexOf(v) === i).join(' + ')}
               </div>
@@ -442,7 +442,7 @@ export function RolloutProbesLab() {
                 className="h-2 w-2 rounded-full bg-emerald-500"
               />
             ))}
-            <span className="ml-1 font-mono text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300">
+            <span className="ml-1 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-300">
               120 req/s
             </span>
           </div>
@@ -538,7 +538,7 @@ function ReplicaSetLane({
     <div className="rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/70 p-3.5">
       <div className="flex items-center justify-between gap-2 mb-3">
         <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">{title}</span>
-        <span className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${headerAccent}`}>
+        <span className={`rounded-full px-2 py-0.5 font-mono text-xs font-bold ${headerAccent}`}>
           {badge}
         </span>
       </div>
@@ -576,7 +576,7 @@ function ReplicaSetLane({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span
-                        className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-extrabold ${
+                        className={`rounded px-1.5 py-0.5 font-mono text-xs font-extrabold ${
                           pod.version === 'v1.0'
                             ? 'bg-indigo-600 text-white'
                             : pod.version === 'v2.0'
@@ -596,7 +596,7 @@ function ReplicaSetLane({
                     <div className="flex items-center gap-1.5 shrink-0">
                       {pod.inEndpoints ? (
                         <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[9.5px] font-bold transition-colors ${
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-xs font-bold transition-colors ${
                             receivingTraffic
                               ? 'bg-emerald-500 text-white'
                               : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
@@ -606,7 +606,7 @@ function ReplicaSetLane({
                           In Traffic
                         </span>
                       ) : (
-                        <span className="rounded-full bg-zinc-200/80 dark:bg-slate-800 px-2 py-0.5 font-mono text-[9.5px] font-bold text-slate-600 dark:text-slate-400">
+                        <span className="rounded-full bg-zinc-200/80 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs font-bold text-slate-600 dark:text-slate-400">
                           No Traffic
                         </span>
                       )}
@@ -614,7 +614,7 @@ function ReplicaSetLane({
                   </div>
 
                   {/* Probes Row */}
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 font-mono text-[10px]">
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 font-mono text-xs">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
                         className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 ${
@@ -644,7 +644,7 @@ function ReplicaSetLane({
                     </div>
 
                     {pod.restarts > 0 && (
-                      <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[9.5px] font-bold text-white">
+                      <span className="rounded bg-rose-600 px-1.5 py-0.5 text-xs font-bold text-white">
                         {pod.state} · Restarts: {pod.restarts}
                       </span>
                     )}

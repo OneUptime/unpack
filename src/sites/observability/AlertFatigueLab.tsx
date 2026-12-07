@@ -287,7 +287,7 @@ export function AlertFatigueLab() {
               <Siren className="h-4 w-4 text-rose-600 dark:text-rose-400" />
               Noisy Cause-Based Rules
             </span>
-            <span className="font-mono text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400">
+            <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400">
               34 pages / 24h
             </span>
           </div>
@@ -313,7 +313,7 @@ export function AlertFatigueLab() {
               <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               Symptom &amp; SLO-Based Rules
             </span>
-            <span className="font-mono text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+            <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
               1 crisp incident / 24h
             </span>
           </div>
@@ -370,7 +370,7 @@ export function AlertFatigueLab() {
                 }}
                 style={{ left: `${leftPct}%` }}
                 title={`${ev.timeLabel} — ${ev.title}`}
-                className={`absolute top-0 -translate-x-1/2 rounded-full px-1.5 py-0.5 font-mono text-[9.5px] font-bold border transition cursor-pointer ${
+                className={`absolute top-0 -translate-x-1/2 rounded-full px-1.5 py-0.5 font-mono text-xs font-bold border transition cursor-pointer ${
                   ev.isRealIncident
                     ? passed
                       ? 'bg-rose-600 text-white border-rose-500 shadow-xs'
@@ -386,7 +386,7 @@ export function AlertFatigueLab() {
           })}
         </div>
 
-        <div className="flex items-center justify-between font-mono text-[10px] text-slate-400 mt-1">
+        <div className="flex items-center justify-between font-mono text-xs text-slate-400 mt-1">
           <span className="inline-flex items-center gap-1 text-indigo-500 dark:text-indigo-400">
             <Moon className="h-3 w-3" /> 00:00–07:00 Sleep Window
           </span>
@@ -438,7 +438,7 @@ export function AlertFatigueLab() {
                 x="70"
                 y="77"
                 textAnchor="middle"
-                className="fill-slate-500 dark:fill-slate-400 font-mono text-[9px] font-bold uppercase"
+                className="fill-slate-500 dark:fill-slate-400 font-mono text-xs font-bold uppercase"
               >
                 {stats.burnout >= 70
                   ? 'BURNOUT IMMINENT'
@@ -451,7 +451,7 @@ export function AlertFatigueLab() {
 
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-lg border border-zinc-200/80 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900 p-2.5">
-              <div className="text-[10.5px] text-slate-500 dark:text-slate-400">Pages Fired</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">Pages Fired</div>
               <div
                 className={`font-mono text-xl font-extrabold ${
                   stats.pages > 5
@@ -463,7 +463,7 @@ export function AlertFatigueLab() {
               </div>
             </div>
             <div className="rounded-lg border border-zinc-200/80 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900 p-2.5">
-              <div className="text-[10.5px] text-slate-500 dark:text-slate-400">False Alarms</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">False Alarms</div>
               <div
                 className={`font-mono text-xl font-extrabold ${
                   stats.falseAlarms > 0
@@ -475,7 +475,7 @@ export function AlertFatigueLab() {
               </div>
             </div>
             <div className="rounded-lg border border-zinc-200/80 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900 p-2.5">
-              <div className="text-[10.5px] text-slate-500 dark:text-slate-400">3 AM Wake-Ups</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">3 AM Wake-Ups</div>
               <div
                 className={`font-mono text-xl font-extrabold ${
                   stats.nightPages > 0
@@ -487,7 +487,7 @@ export function AlertFatigueLab() {
               </div>
             </div>
             <div className="rounded-lg border border-zinc-200/80 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900 p-2.5">
-              <div className="text-[10.5px] text-slate-500 dark:text-slate-400">Real Outage MTTR</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">Real Outage MTTR</div>
               <div
                 className={`font-mono text-xl font-extrabold ${
                   stats.mttr === '47 min'
@@ -514,7 +514,7 @@ export function AlertFatigueLab() {
               )}
               Live On-Call Pager Feed ({occurredEvents.length}/{DAY_EVENTS.length} events)
             </span>
-            <span className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+            <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
               {strategy === 'noisy' ? 'Cause-Based Mode' : 'SLO-Driven Mode'}
             </span>
           </div>
@@ -554,7 +554,7 @@ export function AlertFatigueLab() {
                         </div>
                         {fired > 0 ? (
                           <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-extrabold ${
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-xs font-extrabold ${
                               ev.isRealIncident && strategy === 'calm'
                                 ? 'bg-emerald-600 text-white'
                                 : 'bg-rose-600 text-white'
@@ -568,14 +568,14 @@ export function AlertFatigueLab() {
                             {fired} {fired === 1 ? 'INCIDENT' : 'PAGES!'}
                           </span>
                         ) : (
-                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400">
                             0 PAGES (SILENT)
                           </span>
                         )}
                       </div>
 
                       {strategy === 'noisy' ? (
-                        <div className="mt-1.5 flex flex-wrap gap-1 font-mono text-[10px]">
+                        <div className="mt-1.5 flex flex-wrap gap-1 font-mono text-xs">
                           {ev.noisyAlerts.map((msg) => (
                             <span
                               key={msg}

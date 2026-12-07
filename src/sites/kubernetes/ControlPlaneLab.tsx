@@ -630,7 +630,7 @@ export function ControlPlaneLab() {
                 return (
                   <div key={hop.id} className="flex items-center gap-1">
                     <span
-                      className={`rounded-md px-2 py-0.5 font-mono text-[10.5px] font-bold transition-all ${
+                      className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold transition-all ${
                         active
                           ? 'bg-indigo-600 text-white scale-105 shadow-sm'
                           : 'bg-zinc-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
@@ -790,7 +790,7 @@ export function ControlPlaneLab() {
                   exit={{ opacity: 0, height: 0 }}
                   className="overflow-hidden rounded-xl border border-dashed border-amber-500/60 bg-amber-50/70 dark:bg-amber-950/30 p-3"
                 >
-                  <div className="font-mono text-[10.5px] font-bold uppercase text-amber-700 dark:text-amber-300 mb-1.5">
+                  <div className="font-mono text-xs font-bold uppercase text-amber-700 dark:text-amber-300 mb-1.5">
                     Unassigned Queue (Waiting for Scheduler)
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -828,19 +828,19 @@ export function ControlPlaneLab() {
         </div>
 
         {/* Live kubectl Events Feed */}
-        <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#0d1117] text-slate-200">
+        <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#14161c] text-slate-200">
           <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
             <span className="font-mono text-[11px] font-bold text-slate-300">
               kubectl get events --sort-by=.lastTimestamp
             </span>
-            <span className="font-mono text-[10px] text-emerald-400">● live stream</span>
+            <span className="font-mono text-xs text-emerald-400">● live stream</span>
           </div>
           <div className="max-h-36 overflow-y-auto p-3 font-mono text-[11.5px] space-y-1.5">
             {events.map((ev) => (
               <div key={ev.id} className="flex items-start gap-2 leading-snug">
                 <span className="text-slate-500 shrink-0">{ev.time}</span>
                 <span
-                  className={`shrink-0 rounded px-1.5 text-[10px] font-bold ${
+                  className={`shrink-0 rounded px-1.5 text-xs font-bold ${
                     ev.type === 'Warning'
                       ? 'bg-rose-500/20 text-rose-300'
                       : 'bg-indigo-500/20 text-indigo-300'
@@ -905,14 +905,14 @@ function ComponentCard({
             <div className="font-mono text-xs font-bold text-slate-900 dark:text-white truncate">
               {title}
             </div>
-            <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
+            <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
               {subtitle}
             </div>
           </div>
         </div>
         {active && <span className="h-2 w-2 rounded-full bg-indigo-500 animate-ping shrink-0" />}
       </div>
-      <div className="mt-2 rounded-md bg-zinc-100/90 dark:bg-slate-950/90 px-2 py-1 font-mono text-[10.5px] text-slate-700 dark:text-slate-300 truncate">
+      <div className="mt-2 rounded-md bg-zinc-100/90 dark:bg-slate-950/90 px-2 py-1 font-mono text-xs text-slate-700 dark:text-slate-300 truncate">
         {detail}
       </div>
     </motion.button>
@@ -951,7 +951,7 @@ function WorkerNodeBox({
           />
           <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">{name}</span>
           <span
-            className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+            className={`rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
               healthy
                 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                 : 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
@@ -963,7 +963,7 @@ function WorkerNodeBox({
         <button
           type="button"
           onClick={onInspectKubelet}
-          className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold transition cursor-pointer ${
+          className={`rounded-md border px-2 py-0.5 font-mono text-xs font-semibold transition cursor-pointer ${
             kubeletActive
               ? 'border-indigo-500 bg-indigo-600 text-white'
               : 'border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300'
@@ -1010,7 +1010,7 @@ function WorkerNodeBox({
                     }`}
                   />
                   <span>{pod.name}</span>
-                  <span className="text-[9.5px] opacity-75">{pod.phase}</span>
+                  <span className="text-xs opacity-75">{pod.phase}</span>
                 </motion.div>
               ))
             )}

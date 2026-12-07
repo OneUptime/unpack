@@ -256,7 +256,7 @@ export function PostmortemFiveWhysLab() {
                     <button
                       type="button"
                       onClick={() => toggleCard(item.id)}
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] font-extrabold transition cursor-pointer ${
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-xs font-extrabold transition cursor-pointer ${
                         isBlameless
                           ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                           : 'bg-rose-600 text-white hover:bg-rose-700'
@@ -330,7 +330,7 @@ export function PostmortemFiveWhysLab() {
           {/* Incident Banner */}
           <div className="rounded-xl border border-zinc-200/90 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-3.5 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
                 Incident Under Investigation · #INC-4821
               </span>
               <div className="text-sm font-extrabold text-slate-900 dark:text-white">
@@ -376,7 +376,7 @@ export function PostmortemFiveWhysLab() {
                       {node.question}
                     </span>
                     {node.trapLabel && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300">
                         <AlertTriangle className="h-3 w-3" />
                         {node.trapLabel}
                       </span>
@@ -421,7 +421,7 @@ export function PostmortemFiveWhysLab() {
                     >
                       <div className="flex items-start gap-2 min-w-0">
                         <span
-                          className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-extrabold shrink-0 ${
+                          className={`rounded px-1.5 py-0.5 font-mono text-xs font-extrabold shrink-0 ${
                             item.priority === 'P0'
                               ? 'bg-rose-600 text-white'
                               : 'bg-amber-500 text-slate-950'
@@ -433,7 +433,7 @@ export function PostmortemFiveWhysLab() {
                           {item.title}
                         </span>
                       </div>
-                      <div className="flex items-center gap-3 shrink-0 font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+                      <div className="flex items-center gap-3 shrink-0 font-mono text-xs text-slate-500 dark:text-slate-400">
                         <span className="inline-flex items-center gap-1">
                           <User className="h-3 w-3" /> {item.owner}
                         </span>

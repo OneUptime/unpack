@@ -294,7 +294,7 @@ export function Lab5AlertmanagerCardinality() {
                   1. Grouping
                 </span>
                 <span
-                  className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  className={`font-mono text-xs font-bold px-2 py-0.5 rounded-full ${
                     groupingOn
                       ? 'bg-sky-600 text-white'
                       : 'bg-zinc-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
@@ -324,7 +324,7 @@ export function Lab5AlertmanagerCardinality() {
                   2. Inhibition
                 </span>
                 <span
-                  className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  className={`font-mono text-xs font-bold px-2 py-0.5 rounded-full ${
                     inhibitionOn
                       ? 'bg-violet-600 text-white'
                       : 'bg-zinc-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
@@ -354,7 +354,7 @@ export function Lab5AlertmanagerCardinality() {
                   3. Maintenance Silence
                 </span>
                 <span
-                  className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  className={`font-mono text-xs font-bold px-2 py-0.5 rounded-full ${
                     silenceOn
                       ? 'bg-amber-600 text-white'
                       : 'bg-zinc-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
@@ -378,7 +378,7 @@ export function Lab5AlertmanagerCardinality() {
                   Prometheus Firing Alerts
                 </span>
                 <span
-                  className={`font-mono text-[10.5px] font-bold px-2 py-0.5 rounded-full ${
+                  className={`font-mono text-xs font-bold px-2 py-0.5 rounded-full ${
                     outageActive
                       ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                       : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
@@ -405,7 +405,7 @@ export function Lab5AlertmanagerCardinality() {
                           scale: 1,
                         }}
                         transition={{ delay: idx * 0.025 }}
-                        className={`rounded-lg border px-2 py-1.5 font-mono text-[10px] transition ${
+                        className={`rounded-lg border px-2 py-1.5 font-mono text-xs transition ${
                           alert.isRootCause
                             ? 'col-span-2 border-rose-500 bg-rose-500/15 text-rose-900 dark:text-rose-200 font-bold'
                             : suppressed
@@ -438,35 +438,35 @@ export function Lab5AlertmanagerCardinality() {
             {/* Middle: Alertmanager Funnel Counters */}
             <div className="lg:col-span-3 flex flex-col justify-center gap-2.5">
               <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/95 p-3">
-                <div className="font-mono text-[10px] uppercase text-slate-500 dark:text-slate-400">
+                <div className="font-mono text-xs uppercase text-slate-500 dark:text-slate-400">
                   Step 1 · Inhibition
                 </div>
                 <div className="flex items-baseline justify-between mt-1">
                   <span className="font-mono text-lg font-extrabold text-slate-900 dark:text-white">
                     {afterInhibition.length}
                   </span>
-                  <span className="font-mono text-[10.5px] text-violet-600 dark:text-violet-400">
+                  <span className="font-mono text-xs text-violet-600 dark:text-violet-400">
                     {inhibitedCount > 0 ? `-${inhibitedCount} suppressed` : '0 suppressed'}
                   </span>
                 </div>
               </div>
 
               <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/95 p-3">
-                <div className="font-mono text-[10px] uppercase text-slate-500 dark:text-slate-400">
+                <div className="font-mono text-xs uppercase text-slate-500 dark:text-slate-400">
                   Step 2 · Grouping
                 </div>
                 <div className="flex items-baseline justify-between mt-1">
                   <span className="font-mono text-lg font-extrabold text-slate-900 dark:text-white">
                     {afterGroupingNotifications}
                   </span>
-                  <span className="font-mono text-[10.5px] text-sky-600 dark:text-sky-400">
+                  <span className="font-mono text-xs text-sky-600 dark:text-sky-400">
                     {groupingOn && outageActive ? '1 grouped msg' : 'unbundled'}
                   </span>
                 </div>
               </div>
 
               <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/95 p-3">
-                <div className="font-mono text-[10px] uppercase text-slate-500 dark:text-slate-400">
+                <div className="font-mono text-xs uppercase text-slate-500 dark:text-slate-400">
                   Step 3 · Silence
                 </div>
                 <div className="flex items-baseline justify-between mt-1">
@@ -479,7 +479,7 @@ export function Lab5AlertmanagerCardinality() {
                   >
                     {finalDelivered}
                   </span>
-                  <span className="font-mono text-[10.5px] text-amber-600 dark:text-amber-400">
+                  <span className="font-mono text-xs text-amber-600 dark:text-amber-400">
                     {silenceOn && outageActive ? 'muted (maint)' : 'routed out'}
                   </span>
                 </div>
@@ -493,7 +493,7 @@ export function Lab5AlertmanagerCardinality() {
                   <span className="font-display text-xs font-extrabold text-slate-900 dark:text-white">
                     On-Call Receiver Output
                   </span>
-                  <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                  <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                     OneUptime / Slack
                   </span>
                 </div>
@@ -525,7 +525,7 @@ export function Lab5AlertmanagerCardinality() {
                       <div className="text-xs font-extrabold text-amber-950 dark:text-amber-200">
                         0 Notifications Sent (Silenced)
                       </div>
-                      <div className="font-mono text-[10.5px] text-amber-800 dark:text-amber-300 mt-1">
+                      <div className="font-mono text-xs text-amber-800 dark:text-amber-300 mt-1">
                         Matcher: rack=&quot;us-east-rack-4&quot;
                         <br />
                         Reason: Planned firmware upgrade
@@ -538,11 +538,11 @@ export function Lab5AlertmanagerCardinality() {
                       animate={{ opacity: 1, scale: 1 }}
                       className="rounded-xl border-2 border-emerald-500/60 bg-emerald-50/60 dark:bg-emerald-950/25 p-3.5"
                     >
-                      <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 mb-1.5">
+                      <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300 mb-1.5">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         1 CLEAN ROUTED NOTIFICATION
                       </div>
-                      <div className="rounded-lg bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-800 p-2.5 font-mono text-[10.5px] space-y-1 text-slate-700 dark:text-slate-300">
+                      <div className="rounded-lg bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-800 p-2.5 font-mono text-xs space-y-1 text-slate-700 dark:text-slate-300">
                         <div className="font-bold text-rose-600 dark:text-rose-400">
                           [FIRING:{afterInhibition.length}] us-east-rack-4
                         </div>
@@ -566,7 +566,7 @@ export function Lab5AlertmanagerCardinality() {
                       animate={{ opacity: 1 }}
                       className="rounded-xl border-2 border-rose-500/70 bg-rose-50/80 dark:bg-rose-950/35 p-3.5"
                     >
-                      <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-extrabold text-rose-700 dark:text-rose-300 mb-2">
+                      <div className="flex items-center gap-1.5 font-mono text-xs font-extrabold text-rose-700 dark:text-rose-300 mb-2">
                         <AlertOctagon className="h-4 w-4 animate-pulse" />
                         ALERT STORM: {finalDelivered} SEPARATE PAGES!
                       </div>
@@ -574,13 +574,13 @@ export function Lab5AlertmanagerCardinality() {
                         {afterInhibition.slice(0, 6).map((a) => (
                           <div
                             key={a.id}
-                            className="rounded bg-white dark:bg-slate-900 px-2 py-1 font-mono text-[10px] text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900"
+                            className="rounded bg-white dark:bg-slate-900 px-2 py-1 font-mono text-xs text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900"
                           >
                             📱 Page: {a.alertname} on {a.instance}
                           </div>
                         ))}
                         {afterInhibition.length > 6 && (
-                          <div className="font-mono text-[10px] text-center text-rose-600 dark:text-rose-400 font-bold">
+                          <div className="font-mono text-xs text-center text-rose-600 dark:text-rose-400 font-bold">
                             ...and {afterInhibition.length - 6} more SMS/Slack pings!
                           </div>
                         )}
@@ -602,7 +602,7 @@ export function Lab5AlertmanagerCardinality() {
           {/* Live Series & Memory Dashboard */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/95 p-4">
-              <div className="font-mono text-[10.5px] uppercase text-slate-500 dark:text-slate-400">
+              <div className="font-mono text-xs uppercase text-slate-500 dark:text-slate-400">
                 Active Time Series
               </div>
               <motion.div
@@ -619,13 +619,13 @@ export function Lab5AlertmanagerCardinality() {
               >
                 {formatCompact(totalSeries)}
               </motion.div>
-              <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="font-mono text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Base: 10 services × 3 envs (30)
               </div>
             </div>
 
             <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/95 p-4">
-              <div className="font-mono text-[10.5px] uppercase text-slate-500 dark:text-slate-400">
+              <div className="font-mono text-xs uppercase text-slate-500 dark:text-slate-400">
                 Est. Prometheus RAM
               </div>
               <motion.div
@@ -636,14 +636,14 @@ export function Lab5AlertmanagerCardinality() {
               >
                 {formatMemory(estimatedRamBytes)}
               </motion.div>
-              <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="font-mono text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 ~3.2 KB/series (Head + index)
               </div>
             </div>
 
             <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/95 p-4 flex flex-col justify-between">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10.5px] uppercase text-slate-500 dark:text-slate-400">
+                <span className="font-mono text-xs uppercase text-slate-500 dark:text-slate-400">
                   TSDB Health
                 </span>
                 {riskLevel.tone === 'oom' ? (
@@ -712,7 +712,7 @@ export function Lab5AlertmanagerCardinality() {
                 <span className="font-display text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
                   Safe Bounded Labels
                 </span>
-                <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">
+                <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">
                   LOW CARDINALITY
                 </span>
               </div>
@@ -734,12 +734,12 @@ export function Lab5AlertmanagerCardinality() {
                         <div className="font-mono text-xs font-bold text-slate-900 dark:text-white">
                           {label.key}
                         </div>
-                        <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                        <div className="font-mono text-xs text-slate-500 dark:text-slate-400 truncate">
                           {label.example}
                         </div>
                       </div>
                       <span
-                        className={`font-mono text-[10.5px] font-bold px-2 py-0.5 rounded-md shrink-0 ${
+                        className={`font-mono text-xs font-bold px-2 py-0.5 rounded-md shrink-0 ${
                           checked
                             ? 'bg-emerald-600 text-white'
                             : 'bg-zinc-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
@@ -759,7 +759,7 @@ export function Lab5AlertmanagerCardinality() {
                 <span className="font-display text-xs font-extrabold text-rose-800 dark:text-rose-300">
                   Dangerous Unbounded Labels (Try Clicking!)
                 </span>
-                <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 font-bold">
+                <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 font-bold">
                   OOM TRAP
                 </span>
               </div>
@@ -781,12 +781,12 @@ export function Lab5AlertmanagerCardinality() {
                         <div className="font-mono text-xs font-bold text-slate-900 dark:text-white">
                           {label.key}
                         </div>
-                        <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                        <div className="font-mono text-xs text-slate-500 dark:text-slate-400 truncate">
                           {label.example}
                         </div>
                       </div>
                       <span
-                        className={`font-mono text-[10.5px] font-bold px-2 py-0.5 rounded-md shrink-0 ${
+                        className={`font-mono text-xs font-bold px-2 py-0.5 rounded-md shrink-0 ${
                           checked
                             ? 'bg-rose-600 text-white'
                             : 'bg-zinc-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'

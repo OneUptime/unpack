@@ -728,11 +728,11 @@ moved {
                   <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-500/12 text-purple-600 dark:text-purple-400">
                     <Icon className="h-4 w-4" />
                   </div>
-                  <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  <span className="font-mono text-xs font-bold uppercase px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                     {item.badge}
                   </span>
                 </div>
-                <div className="font-mono text-[10.5px] font-bold text-purple-600 dark:text-purple-400 mb-0.5">
+                <div className="font-mono text-xs font-bold text-purple-600 dark:text-purple-400 mb-0.5">
                   STAGE {item.step}
                 </div>
                 <h4 className="font-display text-sm font-bold text-slate-900 dark:text-white mb-1.5">

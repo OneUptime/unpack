@@ -197,7 +197,7 @@ export function TransportComparatorLab() {
                 <Laptop className="h-4 w-4" />
                 Same Machine Boundary (Local OS · Zero Network Ports Opened)
               </div>
-              <span className="font-mono text-[10.5px] rounded-md bg-white dark:bg-slate-900 border border-teal-500/30 px-2 py-0.5 text-teal-700 dark:text-teal-300">
+              <span className="font-mono text-xs rounded-md bg-white dark:bg-slate-900 border border-teal-500/30 px-2 py-0.5 text-teal-700 dark:text-teal-300">
                 child_process.spawn()
               </span>
             </div>
@@ -214,7 +214,7 @@ export function TransportComparatorLab() {
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Spawns server binary directly & inherits your local env/files.
                 </p>
-                <div className="mt-2 font-mono text-[10px] rounded bg-zinc-100 dark:bg-slate-800 px-2 py-1 text-slate-600 dark:text-slate-300">
+                <div className="mt-2 font-mono text-xs rounded bg-zinc-100 dark:bg-slate-800 px-2 py-1 text-slate-600 dark:text-slate-300">
                   PID 4102 (Parent)
                 </div>
               </div>
@@ -237,7 +237,7 @@ export function TransportComparatorLab() {
                     x="160"
                     y="16"
                     textAnchor="middle"
-                    className="fill-teal-700 dark:fill-teal-300 font-mono text-[10px] font-bold"
+                    className="fill-teal-700 dark:fill-teal-300 font-mono text-xs font-bold"
                   >
                     stdin → JSON-RPC Requests (FD 0)
                   </text>
@@ -268,7 +268,7 @@ export function TransportComparatorLab() {
                     x="160"
                     y="56"
                     textAnchor="middle"
-                    className="fill-emerald-700 dark:fill-emerald-300 font-mono text-[10px] font-bold"
+                    className="fill-emerald-700 dark:fill-emerald-300 font-mono text-xs font-bold"
                   >
                     ← stdout JSON-RPC Responses ONLY (FD 1)
                   </text>
@@ -298,7 +298,7 @@ export function TransportComparatorLab() {
                     x="160"
                     y="95"
                     textAnchor="middle"
-                    className="fill-amber-700 dark:fill-amber-400 font-mono text-[9.5px] font-semibold"
+                    className="fill-amber-700 dark:fill-amber-400 font-mono text-xs font-semibold"
                   >
                     ← stderr Debug Logs (FD 2 · safe side-channel)
                   </text>
@@ -324,10 +324,10 @@ export function TransportComparatorLab() {
                     Local MCP Server
                   </span>
                 </div>
-                <p className="font-mono text-[10px] leading-snug text-slate-600 dark:text-slate-300 break-all">
+                <p className="font-mono text-xs leading-snug text-slate-600 dark:text-slate-300 break-all">
                   npx @modelcontextprotocol/server-postgres
                 </p>
-                <div className="mt-2 font-mono text-[10px] rounded bg-emerald-500/12 px-2 py-1 text-emerald-700 dark:text-emerald-300">
+                <div className="mt-2 font-mono text-xs rounded bg-emerald-500/12 px-2 py-1 text-emerald-700 dark:text-emerald-300">
                   PID 4189 (Subprocess)
                 </div>
               </div>
@@ -348,11 +348,11 @@ export function TransportComparatorLab() {
                 Remote Cloud Boundary (HTTPS / TLS 1.3 · Single `/mcp` Endpoint)
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 font-mono text-[10px] rounded-md bg-white dark:bg-slate-900 border border-cyan-500/30 px-2 py-0.5 text-cyan-700 dark:text-cyan-300">
+                <span className="inline-flex items-center gap-1 font-mono text-xs rounded-md bg-white dark:bg-slate-900 border border-cyan-500/30 px-2 py-0.5 text-cyan-700 dark:text-cyan-300">
                   <Lock className="h-3 w-3" />
                   OAuth 2.1 Bearer
                 </span>
-                <span className="font-mono text-[10px] rounded-md bg-white dark:bg-slate-900 border border-cyan-500/30 px-2 py-0.5 text-slate-600 dark:text-slate-300">
+                <span className="font-mono text-xs rounded-md bg-white dark:bg-slate-900 border border-cyan-500/30 px-2 py-0.5 text-slate-600 dark:text-slate-300">
                   Mcp-Session-Id: sess_9f2a4c
                 </span>
               </div>
@@ -370,7 +370,7 @@ export function TransportComparatorLab() {
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Claude, Cursor, web agents, or CI runners — no local binary install needed.
                 </p>
-                <div className="mt-2 font-mono text-[10px] rounded bg-zinc-100 dark:bg-slate-800 px-2 py-1 text-slate-600 dark:text-slate-300">
+                <div className="mt-2 font-mono text-xs rounded bg-zinc-100 dark:bg-slate-800 px-2 py-1 text-slate-600 dark:text-slate-300">
                   Multi-user · Team Auth
                 </div>
               </div>
@@ -393,7 +393,7 @@ export function TransportComparatorLab() {
                     x="160"
                     y="19"
                     textAnchor="middle"
-                    className="fill-cyan-700 dark:fill-cyan-300 font-mono text-[10px] font-bold"
+                    className="fill-cyan-700 dark:fill-cyan-300 font-mono text-xs font-bold"
                   >
                     POST /mcp → JSON-RPC + Bearer Token
                   </text>
@@ -424,7 +424,7 @@ export function TransportComparatorLab() {
                     x="160"
                     y="70"
                     textAnchor="middle"
-                    className="fill-teal-700 dark:fill-teal-300 font-mono text-[10px] font-bold"
+                    className="fill-teal-700 dark:fill-teal-300 font-mono text-xs font-bold"
                   >
                     {enableSseStream
                       ? '← SSE Stream (notifications/progress + result)'
@@ -449,7 +449,7 @@ export function TransportComparatorLab() {
                       x="160"
                       y="104"
                       textAnchor="middle"
-                      className="fill-slate-500 dark:fill-slate-400 font-mono text-[9.5px]"
+                      className="fill-slate-500 dark:fill-slate-400 font-mono text-xs"
                     >
                       Resumable via Last-Event-ID · Works behind CDNs &amp; load balancers
                     </text>
@@ -465,10 +465,10 @@ export function TransportComparatorLab() {
                     OneUptime MCP
                   </span>
                 </div>
-                <p className="font-mono text-[10.5px] font-semibold text-teal-600 dark:text-teal-400 break-all">
+                <p className="font-mono text-xs font-semibold text-teal-600 dark:text-teal-400 break-all">
                   https://oneuptime.com/mcp
                 </p>
-                <div className="mt-2 font-mono text-[10px] rounded bg-teal-500/12 px-2 py-1 text-teal-700 dark:text-teal-300">
+                <div className="mt-2 font-mono text-xs rounded bg-teal-500/12 px-2 py-1 text-teal-700 dark:text-teal-300">
                   Stateless or Session-backed
                 </div>
               </div>
@@ -478,12 +478,12 @@ export function TransportComparatorLab() {
       </AnimatePresence>
 
       {/* Live Wire Trace Console */}
-      <div className="mt-4 rounded-xl border border-slate-800 bg-[#0d1117] overflow-hidden shadow-md">
+      <div className="mt-4 rounded-xl border border-slate-800 bg-[#14161c] overflow-hidden shadow-md">
         <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
           <span className="font-mono text-[11px] font-bold text-teal-400">
             LIVE TRANSPORT TRACE ({mode === 'stdio' ? 'OS File Descriptors' : 'HTTP/1.1 + SSE Wire'})
           </span>
-          <span className="inline-flex items-center gap-1 font-mono text-[10px] text-emerald-400">
+          <span className="inline-flex items-center gap-1 font-mono text-xs text-emerald-400">
             <CheckCircle2 className="h-3 w-3" />
             {step === 'final' ? 'Complete' : 'In Flight...'}
           </span>
@@ -528,7 +528,7 @@ export function TransportComparatorLab() {
             key={metric.label}
             className="rounded-xl border border-zinc-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-3"
           >
-            <div className="flex items-center justify-between text-[10px] font-mono uppercase text-slate-400">
+            <div className="flex items-center justify-between text-xs font-mono uppercase text-slate-400">
               <span>{metric.label}</span>
               <Zap className="h-3 w-3 text-teal-500" />
             </div>

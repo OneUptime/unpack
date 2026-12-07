@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   ArrowUpRight,
-  FlaskConical,
-  Layers,
   Pause,
   Play,
   RotateCcw,
@@ -20,83 +18,96 @@ interface JourneyStage {
   id: string;
   label: string;
   short: string;
+  sublabel: string;
   slug: SiteSlug;
   latencyMs: number;
   summary: string;
-  detail: string;
+  x: number;
 }
 
 const REQUEST_JOURNEY: JourneyStage[] = [
   {
     id: 'net',
     label: 'DNS, TCP & TLS 1.3',
-    short: 'Networking',
+    short: 'Network',
+    sublabel: 'DNS · TLS',
     slug: 'networking',
     latencyMs: 28,
-    summary: 'Browser resolves DNS, completes TCP 3-way handshake, negotiates TLS 1.3, and hits the edge load balancer.',
-    detail: 'GET /api/checkout HTTP/2 · TLS_AES_256_GCM · RTT 28ms',
+    summary:
+      'Your browser finds the server IP via DNS, completes a TCP handshake, and encrypts the request with TLS 1.3.',
+    x: 90,
   },
   {
     id: 'k8s',
-    label: 'Kubernetes Ingress & Pod',
+    label: 'Kubernetes Routing',
     short: 'Kubernetes',
+    sublabel: 'Ingress · Pod',
     slug: 'kubernetes',
     latencyMs: 4,
-    summary: 'Ingress routes traffic to a healthy Service endpoint across replicated checkout Pods scheduled by Kubernetes.',
-    detail: 'svc/checkout-api → pod/checkout-7d9f (Ready: 3/3)',
+    summary:
+      'Kubernetes Ingress routes the request to a healthy, load-balanced Pod running across your cluster.',
+    x: 254,
   },
   {
     id: 'docker',
-    label: 'Container & Linux Kernel',
-    short: 'Docker + Linux',
+    label: 'Docker & Linux Kernel',
+    short: 'Docker',
+    sublabel: 'Container',
     slug: 'docker',
     latencyMs: 3,
-    summary: 'Your app runs inside an isolated Docker container powered by Linux namespaces & cgroups on the host kernel.',
-    detail: 'cgroup v2 mem=184MiB/512MiB · netns isolated · pid=1',
+    summary:
+      'Your app executes inside an isolated container powered by Linux namespaces and cgroups on the host kernel.',
+    x: 418,
   },
   {
     id: 'pg',
-    label: 'PostgreSQL Query & WAL',
-    short: 'PostgreSQL',
+    label: 'PostgreSQL Query',
+    short: 'Postgres',
+    sublabel: 'B-Tree · WAL',
     slug: 'postgres',
     latencyMs: 11,
-    summary: 'Postgres uses a B-Tree index scan, enforces MVCC isolation, and flushes the transaction to the Write-Ahead Log.',
-    detail: 'Index Scan on orders_pkey (cost=0.43..8.45) · WAL LSN flushed',
+    summary:
+      'PostgreSQL jumps straight to your row with a 3-hop B-Tree index scan and safely records writes to the WAL.',
+    x: 582,
   },
   {
     id: 'otel',
-    label: 'OpenTelemetry & Prometheus',
-    short: 'OTel + Prom',
+    label: 'OpenTelemetry & Metrics',
+    short: 'Telemetry',
+    sublabel: 'Traces · Logs',
     slug: 'opentelemetry',
     latencyMs: 2,
-    summary: 'Distributed trace spans, structured logs, and latency histograms stream via OTLP to your observability backend.',
-    detail: 'traceparent=00-4bf92f35... · http_duration_ms=48ms',
+    summary:
+      'Correlated traces, structured logs, and Prometheus latency metrics stream out via OpenTelemetry.',
+    x: 746,
   },
   {
     id: 'sre',
-    label: 'SRE, OneUptime & MCP AI',
-    short: 'SRE + MCP',
+    label: 'SRE & AI MCP',
+    short: 'SRE & AI',
+    sublabel: 'SLOs · MCP',
     slug: 'sre',
     latencyMs: 1,
-    summary: 'SLO error budgets stay green — and if latency spikes, OneUptime pages on-call and investigates root cause via MCP.',
-    detail: 'SLO 99.95% · Error budget 94% left · MCP ready',
+    summary:
+      'SLO error budgets confirm users are happy — and if anything breaks, OneUptime alerts on-call and diagnoses via MCP.',
+    x: 910,
   },
 ];
 
 const LEARNING_PATHS = [
   {
-    title: 'Core Infrastructure Track',
-    subtitle: 'Go from "what is a packet?" to running production clusters.',
+    title: 'Core Infrastructure',
+    subtitle: 'From raw packets and Linux kernels to production clusters.',
     slugs: ['networking', 'linux', 'docker', 'kubernetes', 'terraform'] as SiteSlug[],
   },
   {
-    title: 'Observability & Reliability Track',
-    subtitle: 'Master telemetry, alerting, SLOs, and calm incident response.',
+    title: 'Observability & Reliability',
+    subtitle: 'Master telemetry, metrics, SLO error budgets, and calm on-call.',
     slugs: ['opentelemetry', 'prometheus', 'observability', 'sre'] as SiteSlug[],
   },
   {
-    title: 'Data & Modern AI Ops Track',
-    subtitle: 'Understand databases under load and connect AI agents safely.',
+    title: 'Data & Modern AI Ops',
+    subtitle: 'Look inside PostgreSQL and connect AI tools safely with MCP.',
     slugs: ['postgres', 'mcp'] as SiteSlug[],
   },
 ];
@@ -114,10 +125,10 @@ export default function HubSite({
 
   useEffect(() => {
     if (!playing) return;
-    const timer = setInterval(() => {
+    const timer = window.setInterval(() => {
       setActiveStageIdx((prev) => (prev + 1) % REQUEST_JOURNEY.length);
-    }, 2800);
-    return () => clearInterval(timer);
+    }, 3000);
+    return () => window.clearInterval(timer);
   }, [playing]);
 
   const categories = ['All', 'Core Infra', 'Observability', 'Operations & Data', 'AI & Protocols'];
@@ -149,39 +160,33 @@ export default function HubSite({
     0,
   );
   const activeAccent = theme === 'dark' ? currentStageSite.accentLight : currentStageSite.accent;
+  const isDark = theme === 'dark';
 
   return (
     <SiteLayout site={SITES.hub} onNavigateSite={onNavigateSite}>
-      {/* Sunlit Editorial Hero */}
-      <section className="relative overflow-hidden border-b border-zinc-200/80 dark:border-slate-800/80 bg-white dark:bg-[#0c101a]">
-        <div className="pointer-events-none absolute inset-0 bg-hero-grid [mask-image:linear-gradient(to_bottom,white,transparent_88%)]" />
-
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 pt-14 pb-16 sm:pt-20 sm:pb-20">
-          <div className="max-w-3xl">
-            <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-zinc-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 shadow-2xs mb-6">
-              <FlaskConical className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>11 Complete Interactive Guides · 60+ Live Simulations · Free & Open Source</span>
+      {/* Sunlit Centered Editorial Hero + Giant Simple Interactive System Visual */}
+      <section className="border-b border-zinc-200/70 dark:border-zinc-800/70 bg-white dark:bg-[#0b0c10]">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-16 pb-16 sm:pt-24 sm:pb-24">
+          <div className="mx-auto max-w-3xl text-center">
+            <div className="inline-flex items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-5">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span>11 Interactive Visual Guides · 60+ Live Labs · Free & Open Source</span>
             </div>
 
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.75rem] font-extrabold tracking-tight text-slate-950 dark:text-white leading-[1.06]">
-              Finally understand how{' '}
-              <span className="relative inline-block">
-                <span>modern infrastructure</span>
-                <span className="absolute -bottom-1 left-0 right-0 h-[6px] rounded-full bg-emerald-500/25" />
-              </span>{' '}
-              actually works.
+            <h1 className="font-editorial text-5xl sm:text-6xl lg:text-[4.6rem] font-medium tracking-tight text-zinc-950 dark:text-zinc-50 leading-[1.03]">
+              See how modern systems{' '}
+              <span className="italic text-emerald-700 dark:text-emerald-400">actually</span> work.
             </h1>
 
-            <p className="mt-5 text-base sm:text-xl text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-              No walls of dry docs. Every Unpack site takes you from complete beginner to production
-              mastery with visual mental models, animated diagrams, and hands-on simulations you can
-              break and play with right in your browser.
+            <p className="mt-6 text-lg sm:text-[21px] text-zinc-500 dark:text-zinc-400 leading-[1.58] max-w-2xl mx-auto">
+              No walls of dry docs. Learn Docker, Kubernetes, Networking, Postgres, OpenTelemetry,
+              and more through large, simple visualizations you can play with right in your browser.
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <a
                 href="#catalog"
-                className="inline-flex items-center gap-2 rounded-full bg-slate-950 dark:bg-white px-6 py-3 text-sm font-semibold text-white dark:text-slate-950 shadow-posh hover:bg-slate-800 dark:hover:bg-slate-200 transition"
+                className="inline-flex items-center gap-2 rounded-full bg-zinc-950 dark:bg-white px-6 py-3 text-sm font-medium text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 transition"
               >
                 Browse All 11 Guides
                 <ArrowRight className="h-4 w-4" />
@@ -190,7 +195,7 @@ export default function HubSite({
                 href="https://oneuptime.com?ref=unpackdev-hero"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2.5 rounded-full border border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-zinc-300 dark:hover:border-slate-600 transition shadow-2xs"
+                className="inline-flex items-center gap-2 rounded-full border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-[#151821] px-4 py-2.5 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-zinc-700 transition"
               >
                 <span>Created by</span>
                 <OneUptimeLogo className="h-3.5 w-auto" />
@@ -198,37 +203,38 @@ export default function HubSite({
             </div>
           </div>
 
-          {/* Museum-Grade Interactive Architecture Lab */}
+          {/* GIANT, ULTRA-SIMPLE INTERACTIVE ARCHITECTURE STAGE */}
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: 'easeOut' }}
-            className="mt-12 overflow-hidden rounded-3xl border border-zinc-200/90 dark:border-slate-800 bg-white dark:bg-[#111622] shadow-lab"
+            className="mt-14 sm:mt-16 overflow-hidden rounded-[28px] studio-lab-frame"
           >
-            {/* Lab Instrument Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 dark:border-slate-800 px-5 sm:px-7 py-4">
+            {/* Minimalist Instrument Header */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/75 dark:border-zinc-800/80 bg-white dark:bg-[#151821] px-6 sm:px-9 py-5">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 mb-1">
                   <span
-                    className="h-2 w-2 rounded-full animate-pulse"
+                    className="h-2 w-2 rounded-full"
                     style={{ backgroundColor: activeAccent }}
                   />
-                  <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
-                    Interactive Architecture Map
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                    Live Request Journey
                   </span>
                 </div>
-                <h2 className="font-display text-base sm:text-lg font-bold text-slate-950 dark:text-white mt-0.5">
-                  One HTTP Request Touches Every Topic in Unpack
+                <h2 className="font-display text-lg sm:text-xl font-semibold text-zinc-950 dark:text-white">
+                  One click touches every system in Unpack
                 </h2>
               </div>
+
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setPlaying((p) => !p)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800 px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-700 transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/90 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 px-3.5 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
                 >
                   {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                  {playing ? 'Pause Tour' : 'Auto-Play'}
+                  {playing ? 'Pause' : 'Play'}
                 </button>
                 <button
                   type="button"
@@ -237,204 +243,224 @@ export default function HubSite({
                     setPlaying(true);
                   }}
                   aria-label="Reset"
-                  className="inline-flex items-center justify-center h-8 w-8 rounded-full border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-700 transition cursor-pointer"
+                  className="inline-flex items-center justify-center h-8 w-8 rounded-full border border-zinc-200/90 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
 
-            {/* Recessed Architectural Stage */}
-            <div className="p-3 sm:p-5">
-              <div className="bg-dot-grid rounded-2xl border border-zinc-200/75 dark:border-slate-800/80 p-4 sm:p-6">
-                {/* Animated SVG Signal Flow Bar */}
-                <div className="hidden lg:block mb-3 px-6">
-                  <svg viewBox="0 0 1000 22" className="w-full h-5 overflow-visible" aria-hidden="true">
-                    <line
-                      x1="40"
-                      y1="11"
-                      x2="960"
-                      y2="11"
-                      stroke="currentColor"
-                      className="text-zinc-200 dark:text-slate-800"
-                      strokeWidth="2"
-                      strokeDasharray="4 5"
-                    />
-                    <motion.line
-                      x1="40"
-                      y1="11"
-                      animate={{ x2: 40 + (920 * activeStageIdx) / (REQUEST_JOURNEY.length - 1) }}
-                      transition={{ type: 'spring', stiffness: 180, damping: 24 }}
-                      y2="11"
-                      stroke={activeAccent}
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                    />
-                    {REQUEST_JOURNEY.map((st, idx) => {
-                      const cx = 40 + (920 * idx) / (REQUEST_JOURNEY.length - 1);
-                      const isCur = idx === activeStageIdx;
-                      const isDone = idx <= activeStageIdx;
-                      return (
-                        <g key={st.id}>
-                          {isCur && (
-                            <motion.circle
-                              cx={cx}
-                              cy={11}
-                              r={10}
-                              fill={activeAccent}
-                              initial={{ opacity: 0.3, scale: 0.7 }}
-                              animate={{ opacity: [0.35, 0.08, 0.35], scale: [0.9, 1.3, 0.9] }}
-                              transition={{ duration: 1.8, repeat: Infinity }}
-                            />
-                          )}
-                          <circle
-                            cx={cx}
-                            cy={11}
-                            r={isCur ? 5 : 3.5}
-                            fill={isDone ? activeAccent : '#cbd5e1'}
-                          />
-                        </g>
-                      );
-                    })}
-                  </svg>
-                </div>
+            {/* Wide Architectural SVG Visual Canvas */}
+            <div className="bg-dot-grid px-4 py-8 sm:px-9 sm:py-11">
+              <div className="w-full overflow-x-auto no-scrollbar">
+                <svg
+                  viewBox="0 0 1000 215"
+                  className="w-full min-w-[680px] h-auto select-none"
+                  role="img"
+                  aria-label="Interactive diagram showing a single HTTP request travelling through Networking, Kubernetes, Docker, PostgreSQL, OpenTelemetry, and SRE"
+                >
+                  {/* Base horizontal track */}
+                  <line
+                    x1="90"
+                    y1="96"
+                    x2="910"
+                    y2="96"
+                    stroke={isDark ? '#27272a' : '#e4e4e7'}
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
 
-                {/* Interactive Stage Tiles */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                  {/* Illuminated progress beam */}
+                  <motion.line
+                    x1="90"
+                    y1="96"
+                    y2="96"
+                    animate={{ x2: currentStage.x }}
+                    transition={{ type: 'spring', stiffness: 140, damping: 22 }}
+                    stroke={activeAccent}
+                    strokeWidth="4.5"
+                    strokeLinecap="round"
+                  />
+
+                  {/* Subtle moving request pulse dot */}
+                  <motion.circle
+                    cy="96"
+                    r="16"
+                    fill={activeAccent}
+                    animate={{
+                      cx: currentStage.x,
+                      opacity: [0.22, 0.05, 0.22],
+                      scale: [0.95, 1.45, 0.95],
+                    }}
+                    transition={{
+                      cx: { type: 'spring', stiffness: 140, damping: 22 },
+                      opacity: { duration: 1.8, repeat: Infinity },
+                      scale: { duration: 1.8, repeat: Infinity },
+                    }}
+                  />
+
+                  {/* 6 Large Clean Architectural Stations */}
                   {REQUEST_JOURNEY.map((stage, idx) => {
-                    const stageSite = SITES[stage.slug];
+                    const stSite = SITES[stage.slug];
+                    const sAccent = isDark ? stSite.accentLight : stSite.accent;
                     const isActive = idx === activeStageIdx;
                     const isPassed = idx < activeStageIdx;
-                    const sAccent = theme === 'dark' ? stageSite.accentLight : stageSite.accent;
+
                     return (
-                      <button
+                      <g
                         key={stage.id}
-                        type="button"
+                        transform={`translate(${stage.x}, 96)`}
                         onClick={() => {
                           setPlaying(false);
                           setActiveStageIdx(idx);
                         }}
-                        className={`relative rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
-                          isActive
-                            ? 'bg-white dark:bg-slate-800/95 shadow-posh -translate-y-0.5'
-                            : isPassed
-                              ? 'border-zinc-200/90 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/70'
-                              : 'border-zinc-200/70 dark:border-slate-800 bg-white/55 dark:bg-slate-900/40 hover:bg-white dark:hover:bg-slate-900/80'
-                        }`}
-                        style={
-                          isActive
-                            ? { borderColor: sAccent }
-                            : undefined
-                        }
+                        className="cursor-pointer"
                       >
-                        <div className="flex items-center justify-between gap-1 mb-2.5">
-                          <span
-                            className="flex h-7 w-7 items-center justify-center rounded-lg"
-                            style={{
-                              backgroundColor: stageSite.accentSoft,
-                              color: sAccent,
-                            }}
-                          >
-                            <SiteIcon name={stageSite.iconName} className="h-3.5 w-3.5" />
-                          </span>
-                          <span className="font-mono text-[10px] font-semibold text-slate-400">
-                            +{stage.latencyMs}ms
-                          </span>
-                        </div>
-                        <div className="text-xs font-bold text-slate-950 dark:text-white leading-snug">
+                        {/* Latency pill above active station */}
+                        <text
+                          x="0"
+                          y="-56"
+                          textAnchor="middle"
+                          fontSize="12"
+                          fontFamily="JetBrains Mono, monospace"
+                          fontWeight="600"
+                          fill={isActive ? sAccent : isDark ? '#71717a' : '#a1a1aa'}
+                        >
+                          {`+${stage.latencyMs}ms`}
+                        </text>
+
+                        {/* Large crisp circular architectural station */}
+                        <motion.circle
+                          cx="0"
+                          cy="0"
+                          animate={{ r: isActive ? 36 : 28 }}
+                          transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+                          fill={isDark ? '#151821' : '#ffffff'}
+                          stroke={isActive ? sAccent : isPassed ? sAccent : isDark ? '#3f3f46' : '#d4d4d8'}
+                          strokeWidth={isActive ? 3.5 : 2}
+                        />
+
+                        {/* Step number inside circle */}
+                        <text
+                          x="0"
+                          y="6"
+                          textAnchor="middle"
+                          fontSize={isActive ? '19' : '15'}
+                          fontFamily="Inter, sans-serif"
+                          fontWeight="700"
+                          fill={isActive ? sAccent : isPassed ? (isDark ? '#e4e4e7' : '#27272a') : isDark ? '#71717a' : '#71717a'}
+                        >
+                          {`0${idx + 1}`}
+                        </text>
+
+                        {/* Large legible title below */}
+                        <text
+                          x="0"
+                          y="64"
+                          textAnchor="middle"
+                          fontSize="16"
+                          fontFamily="Inter, sans-serif"
+                          fontWeight={isActive ? '700' : '600'}
+                          fill={isActive ? (isDark ? '#ffffff' : '#111113') : isDark ? '#a1a1aa' : '#52525b'}
+                        >
                           {stage.short}
-                        </div>
-                        <div className="font-mono text-[10px] text-slate-400 mt-0.5">
-                          Step {idx + 1}/6
-                        </div>
-                      </button>
+                        </text>
+
+                        {/* Calm subtitle */}
+                        <text
+                          x="0"
+                          y="86"
+                          textAnchor="middle"
+                          fontSize="12.5"
+                          fontFamily="JetBrains Mono, monospace"
+                          fill={isDark ? '#71717a' : '#71717a'}
+                        >
+                          {stage.sublabel}
+                        </text>
+                      </g>
                     );
                   })}
-                </div>
-
-                {/* Live Inspector Bar */}
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={currentStage.id}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.18 }}
-                    className="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-xl border border-zinc-200/90 dark:border-slate-800 bg-white dark:bg-[#0d121d] p-4 shadow-2xs"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                        <span
-                          className="font-mono text-[10.5px] font-bold uppercase px-2.5 py-0.5 rounded-full"
-                          style={{
-                            backgroundColor: currentStageSite.accentSoft,
-                            color: activeAccent,
-                          }}
-                        >
-                          Stage {activeStageIdx + 1} · {cumulativeMs}ms elapsed
-                        </span>
-                        <span className="text-sm font-bold text-slate-950 dark:text-white">
-                          {currentStage.label}
-                        </span>
-                      </div>
-                      <p className="text-sm text-slate-600 dark:text-slate-300">
-                        {currentStage.summary}
-                      </p>
-                      <code className="mt-2 inline-block rounded-lg border border-zinc-200/80 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900 px-2.5 py-1 font-mono text-[11.5px] text-slate-700 dark:text-emerald-400">
-                        {currentStage.detail}
-                      </code>
-                    </div>
-                    <a
-                      href={getSiteUrl(currentStageSite)}
-                      onClick={(e) => handleNav(e, currentStageSite)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-slate-950 dark:bg-white px-4 py-2.5 text-xs font-semibold text-white dark:text-slate-950 shrink-0 hover:bg-slate-800 dark:hover:bg-slate-200 transition shadow-2xs"
-                    >
-                      Open {currentStageSite.name}
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </a>
-                  </motion.div>
-                </AnimatePresence>
+                </svg>
               </div>
+
+              {/* Single Spacious Plain-English Explanation Card */}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentStage.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18 }}
+                  className="mt-6 flex flex-col md:flex-row md:items-center justify-between gap-5 rounded-2xl border border-zinc-200/85 dark:border-zinc-800 bg-white dark:bg-[#151821] px-6 py-5"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2.5 mb-1.5">
+                      <span
+                        className="font-mono text-xs font-semibold"
+                        style={{ color: activeAccent }}
+                      >
+                        {`Stage ${activeStageIdx + 1} · ${cumulativeMs}ms elapsed`}
+                      </span>
+                      <span className="text-zinc-300 dark:text-zinc-700">·</span>
+                      <span className="text-base font-semibold text-zinc-950 dark:text-white">
+                        {currentStage.label}
+                      </span>
+                    </div>
+                    <p className="text-[15.5px] leading-relaxed text-zinc-600 dark:text-zinc-300 max-w-2xl">
+                      {currentStage.summary}
+                    </p>
+                  </div>
+
+                  <a
+                    href={getSiteUrl(currentStageSite)}
+                    onClick={(e) => handleNav(e, currentStageSite)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-zinc-950 dark:bg-white px-5 py-2.5 text-xs font-medium text-white dark:text-zinc-950 shrink-0 hover:bg-zinc-800 dark:hover:bg-zinc-200 transition self-start md:self-center"
+                  >
+                    <span>{`Open ${currentStageSite.name}`}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                </motion.div>
+              </AnimatePresence>
             </div>
           </motion.div>
         </div>
       </section>
 
-      {/* Catalog Section */}
-      <section id="catalog" className="mx-auto max-w-7xl px-4 sm:px-6 py-16">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+      {/* Spacious Editorial Catalog */}
+      <section id="catalog" className="mx-auto max-w-5xl px-4 sm:px-6 py-20">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
-            <h2 className="font-display text-3xl font-extrabold text-slate-950 dark:text-white">
+            <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-400 mb-2">
+              11 Interactive Guides
+            </div>
+            <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-zinc-950 dark:text-zinc-50">
               Choose a system to unpack
             </h2>
-            <p className="mt-1.5 text-sm sm:text-base text-slate-500 dark:text-slate-400">
-              Each guide lives on its own dedicated domain and covers Beginner, Intermediate, and
-              Advanced topics interactively.
-            </p>
           </div>
-          <div className="relative w-full md:w-72">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+
+          <div className="relative w-full md:w-64">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter topics (e.g. OTel, SQL)..."
-              className="w-full rounded-full border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900 pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-2 focus:ring-slate-900/15 dark:focus:ring-white/20"
+              placeholder="Search topics..."
+              className="w-full rounded-full border border-zinc-200/90 dark:border-zinc-800 bg-[#fafaf8] dark:bg-[#13161e] pl-10 pr-4 py-2 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition"
             />
           </div>
         </div>
 
-        {/* Category Pills */}
-        <div className="flex flex-wrap gap-2 mb-8">
+        {/* Clean Category Tabs */}
+        <div className="flex flex-wrap gap-2 mb-10">
           {categories.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              className={`rounded-full px-4 py-1.5 text-xs font-medium transition cursor-pointer ${
                 category === cat
-                  ? 'bg-slate-950 dark:bg-white text-white dark:text-slate-950 shadow-2xs'
-                  : 'border border-zinc-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-zinc-50 dark:hover:bg-slate-800'
+                  ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950'
+                  : 'border border-zinc-200/85 dark:border-zinc-800 bg-white dark:bg-[#13161e] text-zinc-600 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-zinc-700'
               }`}
             >
               {cat}
@@ -442,7 +468,7 @@ export default function HubSite({
           ))}
         </div>
 
-        {/* Posh Site Cards */}
+        {/* Uncrowded Gallery Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredSites.map((item) => {
             const itemAccent = theme === 'dark' ? item.accentLight : item.accent;
@@ -451,12 +477,12 @@ export default function HubSite({
                 key={item.slug}
                 href={getSiteUrl(item)}
                 onClick={(e) => handleNav(e, item)}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200/90 dark:border-slate-800 bg-white dark:bg-[#111622] p-6 transition-all duration-200 hover:-translate-y-1 hover:border-zinc-300 dark:hover:border-slate-700 hover:shadow-posh"
+                className="group flex flex-col justify-between rounded-[22px] studio-card p-6 sm:p-7 transition-all duration-200 hover:-translate-y-1"
               >
                 <div>
-                  <div className="flex items-start justify-between gap-3 mb-4">
+                  <div className="flex items-center justify-between gap-3 mb-5">
                     <div
-                      className="flex h-11 w-11 items-center justify-center rounded-xl"
+                      className="flex h-11 w-11 items-center justify-center rounded-2xl"
                       style={{
                         backgroundColor: item.accentSoft,
                         color: itemAccent,
@@ -464,27 +490,32 @@ export default function HubSite({
                     >
                       <SiteIcon name={item.iconName} className="h-5 w-5" />
                     </div>
-                    <span className="rounded-full border border-zinc-200/80 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900 px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
-                      {item.category}
+                    <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
+                      {`${item.labCount} interactive labs`}
                     </span>
                   </div>
-                  <h3 className="font-display text-xl font-extrabold text-slate-950 dark:text-white" data-no-translate="true">
+
+                  <h3
+                    className="font-editorial text-2xl font-medium text-zinc-950 dark:text-white"
+                    data-no-translate="true"
+                  >
                     {item.name}
                   </h3>
-                  <div className="font-mono text-xs text-slate-400 dark:text-slate-500 mt-0.5" data-no-translate="true">
+                  <div
+                    className="font-mono text-xs text-zinc-400 dark:text-zinc-500 mt-0.5"
+                    data-no-translate="true"
+                  >
                     {item.domain}
-                    {item.aliases && item.aliases.length > 0 ? ` (${item.aliases[0]})` : ''}
+                    {item.aliases && item.aliases.length > 0 ? ` · ${item.aliases[0]}` : ''}
                   </div>
-                  <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                    {item.description}
+                  <p className="mt-3.5 text-[14.5px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+                    {item.tagline}
                   </p>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-zinc-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                  <span className="font-medium text-slate-400 dark:text-slate-500">
-                    {item.labCount} interactive labs · ~{item.estimatedMinutes} min
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-semibold text-slate-950 dark:text-white group-hover:translate-x-0.5 transition-transform">
+                <div className="mt-6 pt-4 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between text-xs font-medium">
+                  <span className="text-zinc-400 dark:text-zinc-500">{item.category}</span>
+                  <span className="inline-flex items-center gap-1 text-zinc-900 dark:text-white group-hover:translate-x-0.5 transition-transform">
                     Start Guide
                     <ArrowRight className="h-3.5 w-3.5" style={{ color: itemAccent }} />
                   </span>
@@ -495,30 +526,26 @@ export default function HubSite({
         </div>
       </section>
 
-      {/* Curated Learning Tracks */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 pb-8">
-        <div className="rounded-3xl border border-zinc-200/90 dark:border-slate-800 bg-white dark:bg-[#111622] p-6 sm:p-9 shadow-posh">
-          <div className="flex items-center gap-2 mb-2">
-            <Layers className="h-4 w-4 text-slate-400" />
-            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Guided Tracks
-            </span>
+      {/* Calm Curated Learning Tracks */}
+      <section className="mx-auto max-w-5xl px-4 sm:px-6 pb-8">
+        <div className="rounded-[28px] studio-card bg-[#fafaf8] dark:bg-[#13161e] p-7 sm:p-10">
+          <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-400 mb-2">
+            Guided Tracks
           </div>
-          <h2 className="font-display text-2xl font-extrabold text-slate-950 dark:text-white mb-6">
+          <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-zinc-950 dark:text-zinc-50 mb-8">
             Not sure where to start? Follow a track.
           </h2>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {LEARNING_PATHS.map((track) => (
-              <div
-                key={track.title}
-                className="rounded-2xl border border-zinc-200/80 dark:border-slate-800 bg-[#fafbfd] dark:bg-[#0d121d] p-5"
-              >
-                <h3 className="font-display text-base font-bold text-slate-950 dark:text-white">
-                  {track.title}
-                </h3>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 mb-4">
-                  {track.subtitle}
-                </p>
+              <div key={track.title} className="space-y-3">
+                <div>
+                  <h3 className="font-display text-base font-semibold text-zinc-950 dark:text-white">
+                    {track.title}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                    {track.subtitle}
+                  </p>
+                </div>
                 <ol className="space-y-2">
                   {track.slugs.map((slug, idx) => {
                     const target = SITES[slug];
@@ -527,17 +554,15 @@ export default function HubSite({
                         <a
                           href={getSiteUrl(target)}
                           onClick={(e) => handleNav(e, target)}
-                          className="flex items-center justify-between gap-2 rounded-xl border border-zinc-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-600 transition shadow-2xs"
+                          className="flex items-center justify-between gap-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-[#151821] px-3.5 py-2.5 text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:border-zinc-400 dark:hover:border-zinc-600 transition"
                         >
                           <span className="flex items-center gap-2.5">
-                            <span className="font-mono text-[10px] text-slate-400">
-                              0{idx + 1}
+                            <span className="font-mono text-[11px] text-zinc-400">
+                              {`0${idx + 1}`}
                             </span>
                             <span data-no-translate="true">{target.name}</span>
                           </span>
-                          <span className="font-mono text-[10.5px] text-slate-400" data-no-translate="true">
-                            {target.domain}
-                          </span>
+                          <ArrowRight className="h-3.5 w-3.5 text-zinc-400" />
                         </a>
                       </li>
                     );

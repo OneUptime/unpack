@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, GitFork, Layers, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { ArrowRight, GitFork, Layers } from 'lucide-react';
+import { InteractiveLab } from '../../components/LearningBlocks';
 
 export function DependencyMathExplorer() {
   const [topology, setTopology] = useState<'serial' | 'parallel'>('serial');
@@ -33,25 +34,19 @@ export function DependencyMathExplorer() {
   const items = Array.from({ length: count }, (_, i) => i + 1);
 
   return (
-    <div className="my-6 rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-4 sm:p-5 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-zinc-100 dark:border-slate-800">
-        <div>
-          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-            Interactive Reliability Math
-          </span>
-          <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-            Serial vs. Parallel Availability Explorer
-          </h4>
-        </div>
-
-        <div className="inline-flex rounded-xl border border-zinc-200 dark:border-slate-800 bg-zinc-50 dark:bg-slate-950 p-1">
+    <InteractiveLab
+      title="Serial vs. Parallel Availability Explorer"
+      subtitle="See how chaining dependencies reduces reliability — while redundant replicas multiply it."
+      badge="Interactive Reliability Math"
+      controls={
+        <div className="inline-flex rounded-full border border-zinc-200 dark:border-zinc-800 bg-[#fafaf8] dark:bg-[#0f1117] p-1">
           <button
             type="button"
             onClick={() => setTopology('serial')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
               topology === 'serial'
-                ? 'bg-rose-600 text-white'
-                : 'text-slate-600 dark:text-slate-300'
+                ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950'
+                : 'text-zinc-600 dark:text-zinc-400'
             }`}
           >
             <Layers className="h-3.5 w-3.5" />
@@ -60,27 +55,27 @@ export function DependencyMathExplorer() {
           <button
             type="button"
             onClick={() => setTopology('parallel')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
               topology === 'parallel'
                 ? 'bg-emerald-600 text-white'
-                : 'text-slate-600 dark:text-slate-300'
+                : 'text-zinc-600 dark:text-zinc-400'
             }`}
           >
             <GitFork className="h-3.5 w-3.5" />
-            Parallel Redundancy (OR)
+            Parallel (OR)
           </button>
         </div>
-      </div>
-
-      {/* Controls */}
-      <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <div className="flex items-center justify-between text-xs mb-1.5">
-            <span className="font-semibold text-slate-600 dark:text-slate-300">
-              Number of Components (N)
+      }
+    >
+      {/* Clean Controls */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
+        <div className="rounded-2xl border border-zinc-200/85 dark:border-zinc-800 bg-white dark:bg-[#151821] p-5">
+          <div className="flex items-center justify-between text-sm mb-2.5">
+            <span className="font-medium text-zinc-600 dark:text-zinc-300">
+              Number of Components
             </span>
-            <span className="font-mono font-extrabold text-slate-900 dark:text-white">
-              {count} {topology === 'serial' ? 'serial hops' : 'parallel replicas'}
+            <span className="font-mono font-bold text-zinc-950 dark:text-white">
+              {`${count} ${topology === 'serial' ? 'serial hops' : 'parallel replicas'}`}
             </span>
           </div>
           <input
@@ -95,107 +90,109 @@ export function DependencyMathExplorer() {
           />
         </div>
 
-        <div>
-          <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+        <div className="rounded-2xl border border-zinc-200/85 dark:border-zinc-800 bg-white dark:bg-[#151821] p-5">
+          <div className="text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-2.5">
             Each Component&apos;s Individual Availability
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex gap-2">
             {[99, 99.9, 99.95].map((val) => (
               <button
                 key={val}
                 type="button"
                 onClick={() => setComponentSlo(val)}
-                className={`flex-1 rounded-lg border py-1.5 font-mono text-xs font-bold transition cursor-pointer ${
+                className={`flex-1 rounded-full border py-2 font-mono text-xs font-semibold transition cursor-pointer ${
                   componentSlo === val
-                    ? 'border-rose-500 bg-rose-500/12 text-rose-700 dark:text-rose-300'
-                    : 'border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    ? 'border-zinc-950 dark:border-white bg-zinc-950 dark:bg-white text-white dark:text-zinc-950'
+                    : 'border-zinc-200 dark:border-zinc-700 bg-[#fafaf8] dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300'
                 }`}
               >
-                {val}%
+                {`${val}%`}
               </button>
             ))}
           </div>
         </div>
       </div>
 
-      {/* Visual Diagram */}
-      <div className="mt-4 rounded-xl border border-zinc-200/80 dark:border-slate-800 bg-zinc-50/70 dark:bg-slate-950/60 p-4">
-        {topology === 'serial' ? (
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {items.map((n, idx) => (
-              <React.Fragment key={n}>
-                <motion.div
-                  layout
-                  initial={{ scale: 0.9, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  className="rounded-xl border border-rose-300/80 dark:border-rose-800/70 bg-white dark:bg-slate-900 px-3 py-2 text-center shadow-xs"
-                >
-                  <div className="text-[10px] font-mono text-slate-400">Service {n}</div>
-                  <div className="font-mono text-xs font-extrabold text-slate-900 dark:text-white">
-                    {componentSlo}%
-                  </div>
-                </motion.div>
-                {idx < items.length - 1 && (
-                  <ArrowRight className="h-4 w-4 text-rose-500 shrink-0" />
-                )}
-              </React.Fragment>
-            ))}
-          </div>
-        ) : (
-          <div className="flex items-center justify-center gap-3">
-            <span className="rounded-lg border border-zinc-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 font-mono text-[11px] font-bold text-slate-700 dark:text-slate-200">
-              LB
-            </span>
-            <div className="flex flex-col gap-1.5">
-              {items.map((n) => (
-                <motion.div
-                  key={n}
-                  layout
-                  initial={{ x: -6, opacity: 0 }}
-                  animate={{ x: 0, opacity: 1 }}
-                  className="flex items-center gap-2"
-                >
-                  <div className="h-0.5 w-6 bg-emerald-500/60" />
-                  <div className="rounded-lg border border-emerald-400/70 dark:border-emerald-800 bg-white dark:bg-slate-900 px-3 py-1 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                    Replica {n} ({componentSlo}%)
-                  </div>
-                  <div className="h-0.5 w-6 bg-emerald-500/60" />
-                </motion.div>
+      {/* Large Clean Visual Diagram */}
+      <div className="rounded-2xl border border-zinc-200/85 dark:border-zinc-800 bg-white dark:bg-[#151821] p-6 sm:p-8">
+        <div className="min-h-[120px] flex items-center justify-center">
+          {topology === 'serial' ? (
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {items.map((n, idx) => (
+                <React.Fragment key={n}>
+                  <motion.div
+                    layout
+                    initial={{ scale: 0.9, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    className="rounded-2xl border border-rose-200 dark:border-rose-500/35 bg-rose-50/50 dark:bg-rose-500/10 px-5 py-3.5 text-center"
+                  >
+                    <div className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
+                      {`Service ${n}`}
+                    </div>
+                    <div className="font-mono text-base font-bold text-zinc-950 dark:text-white mt-0.5">
+                      {`${componentSlo}%`}
+                    </div>
+                  </motion.div>
+                  {idx < items.length - 1 && (
+                    <ArrowRight className="h-5 w-5 text-rose-500 shrink-0" />
+                  )}
+                </React.Fragment>
               ))}
             </div>
-            <span className="rounded-lg border border-emerald-400/70 bg-emerald-500/12 px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-              OK
-            </span>
-          </div>
-        )}
+          ) : (
+            <div className="flex flex-wrap items-center justify-center gap-5">
+              <span className="rounded-2xl border border-zinc-300 dark:border-zinc-700 bg-[#fafaf8] dark:bg-zinc-900 px-4 py-3 font-mono text-sm font-semibold text-zinc-700 dark:text-zinc-200">
+                Load Balancer
+              </span>
+              <div className="flex flex-col gap-2.5">
+                {items.map((n) => (
+                  <motion.div
+                    key={n}
+                    layout
+                    initial={{ x: -6, opacity: 0 }}
+                    animate={{ x: 0, opacity: 1 }}
+                    className="flex items-center gap-3"
+                  >
+                    <div className="h-0.5 w-8 bg-emerald-500/70" />
+                    <div className="rounded-xl border border-emerald-300 dark:border-emerald-500/40 bg-emerald-50/60 dark:bg-emerald-500/10 px-4 py-2 font-mono text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                      {`Replica ${n} (${componentSlo}%)`}
+                    </div>
+                    <div className="h-0.5 w-8 bg-emerald-500/70" />
+                  </motion.div>
+                ))}
+              </div>
+              <span className="rounded-2xl border border-emerald-300 dark:border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/15 px-4 py-3 font-mono text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                200 OK
+              </span>
+            </div>
+          )}
+        </div>
 
-        {/* Formula + Result */}
-        <div className="mt-4 pt-3 border-t border-zinc-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-          <div className="font-mono text-xs text-slate-600 dark:text-slate-300">
+        {/* Big Clear Result Bar */}
+        <div className="mt-6 pt-5 border-t border-zinc-200/80 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-4">
+          <div className="font-mono text-sm text-zinc-600 dark:text-zinc-300">
             {topology === 'serial' ? (
-              <>
-                Formula: <span className="font-bold">({a})^{count}</span> ={' '}
-                <strong className="text-rose-600 dark:text-rose-400">{formattedPct}</strong>
-              </>
+              <span>{`(${a})^${count} = ${formattedPct}`}</span>
             ) : (
-              <>
-                Formula: <span className="font-bold">1 − (1 − {a})^{count}</span> ={' '}
-                <strong className="text-emerald-600 dark:text-emerald-400">{formattedPct}</strong>
-              </>
+              <span>{`1 − (1 − ${a})^${count} = ${formattedPct}`}</span>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            {topology === 'serial' ? (
-              <AlertTriangle className="h-4 w-4 text-rose-500" />
-            ) : (
-              <ShieldCheck className="h-4 w-4 text-emerald-500" />
-            )}
-            <span className="font-mono text-xs font-extrabold text-slate-900 dark:text-white">
-              Allowed Downtime: {formatMonthly(monthlyDowntimeSec)}
+          <div className="flex items-baseline gap-3">
+            <span
+              className={`font-mono text-2xl sm:text-3xl font-bold ${
+                topology === 'serial'
+                  ? 'text-rose-600 dark:text-rose-400'
+                  : 'text-emerald-600 dark:text-emerald-400'
+              }`}
+            >
+              {formattedPct}
+            </span>
+            <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+              {`≈ ${formatMonthly(monthlyDowntimeSec)}`}
             </span>
           </div>
         </div>
       </div>
-    </div>
+    </InteractiveLab>
   );
 }

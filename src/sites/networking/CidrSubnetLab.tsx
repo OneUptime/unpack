@@ -272,7 +272,7 @@ export function CidrSubnetLab() {
         <div className="md:col-span-5">
           <label
             htmlFor="cidr-ip-input"
-            className="block font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5"
+            className="block font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5"
           >
             IPv4 Address
           </label>
@@ -294,7 +294,7 @@ export function CidrSubnetLab() {
           </div>
           <div className="mt-2 flex items-center gap-2">
             <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold ${calc.scope.badgeClass}`}
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-xs font-bold ${calc.scope.badgeClass}`}
             >
               {calc.scope.label}
             </span>
@@ -305,7 +305,7 @@ export function CidrSubnetLab() {
           <div className="flex items-center justify-between mb-2">
             <label
               htmlFor="cidr-prefix-slider"
-              className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+              className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
             >
               CIDR Prefix Length: <span className="text-emerald-600 dark:text-emerald-400">/{prefix}</span>
             </label>
@@ -323,7 +323,7 @@ export function CidrSubnetLab() {
             onChange={(e) => setPrefix(Number(e.target.value))}
             className="unpack-slider w-full"
           />
-          <div className="mt-1.5 flex justify-between font-mono text-[10px] text-slate-400">
+          <div className="mt-1.5 flex justify-between font-mono text-xs text-slate-400">
             <span>/8 (16.7M)</span>
             <span>/16 (65k)</span>
             <span>/24 (254)</span>
@@ -363,7 +363,7 @@ export function CidrSubnetLab() {
                 className="rounded-xl border border-zinc-200/90 dark:border-slate-800 bg-zinc-50/80 dark:bg-slate-900/70 p-2.5"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-[10px] font-semibold text-slate-400">
+                  <span className="font-mono text-xs font-semibold text-slate-400">
                     Octet {octetIdx + 1}
                   </span>
                   <div className="flex items-center gap-1.5 font-mono text-[11px]">
@@ -458,7 +458,7 @@ export function CidrSubnetLab() {
             key={card.label}
             className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/90 p-3"
           >
-            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <div className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">
               {card.label}
             </div>
             <div className={`mt-1 font-mono text-sm sm:text-base font-extrabold truncate ${card.highlight}`}>
@@ -548,12 +548,12 @@ export function CidrSubnetLab() {
               className={`rounded-xl border p-2.5 ${SUBNET_COLORS[idx % SUBNET_COLORS.length]}`}
             >
               <div className="flex items-center justify-between gap-1 mb-1">
-                <span className="text-[10.5px] font-bold truncate">{sub.role}</span>
+                <span className="text-xs font-bold truncate">{sub.role}</span>
                 <Network className="h-3 w-3 shrink-0 opacity-75" />
               </div>
               <div className="font-mono text-xs font-extrabold">{sub.cidr}</div>
-              <div className="font-mono text-[10px] opacity-80 truncate mt-0.5">{sub.range}</div>
-              <div className="mt-1.5 font-mono text-[10px] font-bold">
+              <div className="font-mono text-xs opacity-80 truncate mt-0.5">{sub.range}</div>
+              <div className="mt-1.5 font-mono text-xs font-bold">
                 {sub.usable.toLocaleString()} usable IPs
               </div>
             </motion.div>

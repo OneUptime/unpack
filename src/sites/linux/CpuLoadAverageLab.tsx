@@ -211,7 +211,7 @@ export function CpuLoadAverageLab() {
             className="w-full unpack-slider"
             aria-label="CPU-Bound Tasks"
           />
-          <div className="mt-1.5 flex justify-between font-mono text-[10px] text-slate-400">
+          <div className="mt-1.5 flex justify-between font-mono text-xs text-slate-400">
             <span>0 idle</span>
             <span>6 busy</span>
             <span>12 heavy</span>
@@ -238,7 +238,7 @@ export function CpuLoadAverageLab() {
             className="w-full unpack-slider"
             aria-label="Disk IO Blocked Tasks"
           />
-          <div className="mt-1.5 flex justify-between font-mono text-[10px] text-slate-400">
+          <div className="mt-1.5 flex justify-between font-mono text-xs text-slate-400">
             <span>0 clean</span>
             <span>4 slow disk</span>
             <span>8 I/O storm</span>
@@ -249,10 +249,10 @@ export function CpuLoadAverageLab() {
       {/* Live Metrics Readout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5">
         {/* uptime terminal card */}
-        <div className="lg:col-span-7 rounded-2xl border border-slate-800 bg-[#0d1117] p-4 text-slate-100">
+        <div className="lg:col-span-7 rounded-2xl border border-slate-800 bg-[#14161c] p-4 text-slate-100">
           <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
             <span className="font-mono text-[11px] font-bold text-amber-400">$ uptime</span>
-            <span className="font-mono text-[10.5px] text-slate-400">
+            <span className="font-mono text-xs text-slate-400">
               Instant Demand: {cpuTasks} (R) + {diskTasks} (D) ={' '}
               <strong className="text-white">{instantLoad}</strong>
             </span>
@@ -263,7 +263,7 @@ export function CpuLoadAverageLab() {
             <span className="font-bold text-amber-200/85">{load5.toFixed(2)}</span>,{' '}
             <span className="text-slate-400">{load15.toFixed(2)}</span>
           </div>
-          <div className="mt-2 flex flex-wrap gap-4 font-mono text-[10.5px] text-slate-500">
+          <div className="mt-2 flex flex-wrap gap-4 font-mono text-xs text-slate-500">
             <span>1-min avg: {load1.toFixed(2)}</span>
             <span>5-min avg: {load5.toFixed(2)}</span>
             <span>15-min avg: {load15.toFixed(2)}</span>
@@ -273,7 +273,7 @@ export function CpuLoadAverageLab() {
         {/* CPU % vs Load/Core Side-by-Side */}
         <div className="lg:col-span-5 grid grid-cols-2 gap-3">
           <div className="rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-3.5 flex flex-col justify-between">
-            <span className="font-mono text-[10.5px] font-bold uppercase text-slate-400 flex items-center gap-1">
+            <span className="font-mono text-xs font-bold uppercase text-slate-400 flex items-center gap-1">
               <Gauge className="h-3.5 w-3.5 text-emerald-500" />
               CPU Usage
             </span>
@@ -286,7 +286,7 @@ export function CpuLoadAverageLab() {
           </div>
 
           <div className="rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-3.5 flex flex-col justify-between">
-            <span className="font-mono text-[10.5px] font-bold uppercase text-slate-400">
+            <span className="font-mono text-xs font-bold uppercase text-slate-400">
               Load / Core
             </span>
             <div
@@ -315,7 +315,7 @@ export function CpuLoadAverageLab() {
             <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               CPU Execution Lanes ({cores} Cores)
             </span>
-            <span className="font-mono text-[10.5px] text-emerald-600 dark:text-emerald-400 font-bold">
+            <span className="font-mono text-xs text-emerald-600 dark:text-emerald-400 font-bold">
               {activeOnCores} Executing
             </span>
           </div>
@@ -331,19 +331,19 @@ export function CpuLoadAverageLab() {
                       : 'border-dashed border-zinc-300 dark:border-slate-700 bg-zinc-50/60 dark:bg-slate-950/40'
                   }`}
                 >
-                  <div className="font-mono text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
+                  <div className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5">
                     Core {idx}
                   </div>
                   {busy ? (
                     <motion.div
                       initial={{ scale: 0.85, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
-                      className="rounded-lg bg-emerald-600 px-2 py-1 font-mono text-[10.5px] font-extrabold text-white"
+                      className="rounded-lg bg-emerald-600 px-2 py-1 font-mono text-xs font-extrabold text-white"
                     >
                       R · Task #{idx + 1}
                     </motion.div>
                   ) : (
-                    <div className="rounded-lg border border-zinc-200 dark:border-slate-800 py-1 font-mono text-[10px] text-slate-400">
+                    <div className="rounded-lg border border-zinc-200 dark:border-slate-800 py-1 font-mono text-xs text-slate-400">
                       IDLE
                     </div>
                   )}
@@ -358,7 +358,7 @@ export function CpuLoadAverageLab() {
           {/* CPU Run Queue */}
           <div className="rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-4">
             <div className="flex items-center justify-between mb-2.5">
-              <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
                 <Hourglass className="h-3.5 w-3.5 text-amber-500" />
                 Run Queue (Waiting)
               </span>
@@ -379,7 +379,7 @@ export function CpuLoadAverageLab() {
                       initial={{ opacity: 0, scale: 0.8 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.8 }}
-                      className="rounded-lg bg-amber-500/20 border border-amber-500/45 px-2 py-1 font-mono text-[10.5px] font-bold text-amber-800 dark:text-amber-300"
+                      className="rounded-lg bg-amber-500/20 border border-amber-500/45 px-2 py-1 font-mono text-xs font-bold text-amber-800 dark:text-amber-300"
                     >
                       R · Wait #{activeOnCores + idx + 1}
                     </motion.span>
@@ -392,7 +392,7 @@ export function CpuLoadAverageLab() {
           {/* Disk D-State Queue */}
           <div className="rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-4">
             <div className="flex items-center justify-between mb-2.5">
-              <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
                 <HardDrive className="h-3.5 w-3.5 text-violet-500" />
                 Disk Wait (D State)
               </span>
@@ -413,7 +413,7 @@ export function CpuLoadAverageLab() {
                       initial={{ opacity: 0, scale: 0.8 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.8 }}
-                      className="rounded-lg bg-violet-500/20 border border-violet-500/45 px-2 py-1 font-mono text-[10.5px] font-bold text-violet-800 dark:text-violet-300"
+                      className="rounded-lg bg-violet-500/20 border border-violet-500/45 px-2 py-1 font-mono text-xs font-bold text-violet-800 dark:text-violet-300"
                     >
                       D · Disk #{idx + 1}
                     </motion.span>

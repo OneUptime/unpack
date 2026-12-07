@@ -488,7 +488,7 @@ export function LabLifecycleMachine() {
                   x={edge.labelX}
                   y={edge.labelY + 1}
                   textAnchor="middle"
-                  className={`font-mono text-[10px] font-semibold ${
+                  className={`font-mono text-xs font-semibold ${
                     isValidNext || isRecent
                       ? 'fill-sky-600 dark:fill-sky-400'
                       : 'fill-slate-500 dark:fill-slate-400'
@@ -567,7 +567,7 @@ export function LabLifecycleMachine() {
                 <text
                   x={12}
                   y={45}
-                  className="font-mono text-[9.5px] fill-slate-500 dark:fill-slate-400"
+                  className="font-mono text-xs fill-slate-500 dark:fill-slate-400"
                 >
                   {node.sub}
                 </text>
@@ -630,7 +630,7 @@ export function LabLifecycleMachine() {
       </div>
 
       {/* Live Terminal Output */}
-      <div className="mt-4 rounded-xl border border-slate-800 bg-[#0d1117] text-slate-100 overflow-hidden shadow-md">
+      <div className="mt-4 rounded-xl border border-slate-800 bg-[#14161c] text-slate-100 overflow-hidden shadow-md">
         <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
           <div className="flex items-center gap-2">
             <Terminal className="h-3.5 w-3.5 text-sky-400" />
@@ -638,7 +638,7 @@ export function LabLifecycleMachine() {
               docker-cli · live daemon output
             </span>
           </div>
-          <span className="font-mono text-[10px] text-slate-500">newest first</span>
+          <span className="font-mono text-xs text-slate-500">newest first</span>
         </div>
         <div className="p-3.5 space-y-2.5 max-h-52 overflow-y-auto font-mono text-xs">
           {logs.map((entry, idx) => (

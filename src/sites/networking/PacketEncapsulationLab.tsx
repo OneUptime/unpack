@@ -385,7 +385,7 @@ export function PacketEncapsulationLab() {
                       : 'border-zinc-200/70 dark:border-slate-800 bg-transparent text-slate-400 dark:text-slate-500'
                 }`}
               >
-                <span className="font-mono text-[10px]">0{stepNum}</span>
+                <span className="font-mono text-xs">0{stepNum}</span>
                 <span>{layer.osiLabel.split(' · ')[0]}</span>
                 <span className="hidden sm:inline">{layer.name.split(' ')[0]}</span>
               </button>
@@ -404,7 +404,7 @@ export function PacketEncapsulationLab() {
       {/* Russian-Doll Concentric Envelope Visualizer */}
       <div className="rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/90 p-4 sm:p-5">
         <div className="flex items-center justify-between mb-3">
-          <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {mode === 'wrap'
               ? `Step ${depth}/4: Wrapping ${LAYERS[activeSequenceLayer].osiLabel}`
               : `Step ${depth}/4: Peeling ${LAYERS[activeSequenceLayer].osiLabel}`}
@@ -435,7 +435,7 @@ export function PacketEncapsulationLab() {
             <div className="flex items-center justify-between gap-2 mb-2">
               <div className="flex items-center gap-2">
                 <span
-                  className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-bold ${
+                  className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold ${
                     hasL2
                       ? LAYERS.l2.accentBadge
                       : 'bg-zinc-200 dark:bg-slate-800 text-slate-500 dark:text-slate-500'
@@ -444,17 +444,17 @@ export function PacketEncapsulationLab() {
                   L2 · ETHERNET HEADER (14 B)
                 </span>
                 {hasL2 ? (
-                  <span className="font-mono text-[10.5px] text-amber-800 dark:text-amber-300 hidden sm:inline">
+                  <span className="font-mono text-xs text-amber-800 dark:text-amber-300 hidden sm:inline">
                     MAC aa:bb:cc:11:22:33 ← 8c:85:90:4a:1f:09
                   </span>
                 ) : (
-                  <span className="font-mono text-[10px] text-slate-400">
+                  <span className="font-mono text-xs text-slate-400">
                     {mode === 'wrap' ? 'Not wrapped yet' : 'Peeled off by NIC'}
                   </span>
                 )}
               </div>
               {hasL2 && (
-                <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-amber-800 dark:text-amber-300">
+                <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-xs font-bold text-amber-800 dark:text-amber-300">
                   + 4 B FCS Trailer
                 </span>
               )}
@@ -480,7 +480,7 @@ export function PacketEncapsulationLab() {
               <div className="flex items-center justify-between gap-2 mb-2">
                 <div className="flex items-center gap-2">
                   <span
-                    className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-bold ${
+                    className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold ${
                       hasL3
                         ? LAYERS.l3.accentBadge
                         : 'bg-zinc-200 dark:bg-slate-800 text-slate-500 dark:text-slate-500'
@@ -489,11 +489,11 @@ export function PacketEncapsulationLab() {
                     L3 · IPv4 HEADER (20 B)
                   </span>
                   {hasL3 ? (
-                    <span className="font-mono text-[10.5px] text-sky-800 dark:text-sky-300 hidden sm:inline">
+                    <span className="font-mono text-xs text-sky-800 dark:text-sky-300 hidden sm:inline">
                       192.168.1.42 → 104.21.48.12 · TTL 64
                     </span>
                   ) : (
-                    <span className="font-mono text-[10px] text-slate-400">
+                    <span className="font-mono text-xs text-slate-400">
                       {mode === 'wrap' ? 'Not wrapped yet' : 'Peeled off by IP stack'}
                     </span>
                   )}
@@ -520,7 +520,7 @@ export function PacketEncapsulationLab() {
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-bold ${
+                      className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold ${
                         hasL4
                           ? LAYERS.l4.accentBadge
                           : 'bg-zinc-200 dark:bg-slate-800 text-slate-500 dark:text-slate-500'
@@ -529,11 +529,11 @@ export function PacketEncapsulationLab() {
                       L4 · TCP HEADER (20 B)
                     </span>
                     {hasL4 ? (
-                      <span className="font-mono text-[10.5px] text-violet-800 dark:text-violet-300 hidden sm:inline">
+                      <span className="font-mono text-xs text-violet-800 dark:text-violet-300 hidden sm:inline">
                         :54321 → :443 · SEQ 1001 · ACK 5001
                       </span>
                     ) : (
-                      <span className="font-mono text-[10px] text-slate-400">
+                      <span className="font-mono text-xs text-slate-400">
                         {mode === 'wrap' ? 'Not wrapped yet' : 'Peeled off by TCP socket'}
                       </span>
                     )}
@@ -556,7 +556,7 @@ export function PacketEncapsulationLab() {
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-bold ${LAYERS.l7.accentBadge}`}>
+                    <span className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold ${LAYERS.l7.accentBadge}`}>
                       L7 · HTTP PAYLOAD (86 B)
                     </span>
                     <span className="font-mono text-xs font-semibold text-emerald-800 dark:text-emerald-200">
@@ -574,7 +574,7 @@ export function PacketEncapsulationLab() {
       <div className="mt-4 rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/90 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
-            <span className={`rounded-md px-2 py-0.5 font-mono text-[10.5px] font-bold ${currentLayerData.accentBadge}`}>
+            <span className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold ${currentLayerData.accentBadge}`}>
               {currentLayerData.osiLabel}
             </span>
             <h4 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -605,7 +605,7 @@ export function PacketEncapsulationLab() {
                   <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
                     {field.name}
                   </span>
-                  <span className="font-mono text-[10px] text-slate-400">{field.bytes}</span>
+                  <span className="font-mono text-xs text-slate-400">{field.bytes}</span>
                 </div>
                 <div className="font-mono text-xs font-semibold text-slate-900 dark:text-white truncate">
                   {field.value}

@@ -281,7 +281,7 @@ export function UnknownUnknownsLab() {
               <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4">
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
                   <span>Global Error Rate</span>
-                  <span className="font-mono text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                  <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
                     PASS
                   </span>
                 </div>
@@ -302,7 +302,7 @@ export function UnknownUnknownsLab() {
                     title="Alert threshold: 5.0%"
                   />
                 </div>
-                <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-slate-400">
+                <div className="mt-1.5 flex items-center justify-between font-mono text-xs text-slate-400">
                   <span>0%</span>
                   <span className="text-rose-500 font-semibold">Alert @ 5.0%</span>
                   <span>10%</span>
@@ -313,7 +313,7 @@ export function UnknownUnknownsLab() {
               <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4">
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
                   <span>Avg Checkout Latency</span>
-                  <span className="font-mono text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                  <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
                     PASS
                   </span>
                 </div>
@@ -323,7 +323,7 @@ export function UnknownUnknownsLab() {
                 <div className="mt-3 h-3 w-full rounded-full bg-zinc-100 dark:bg-slate-800 overflow-hidden">
                   <div className="h-full w-[13%] rounded-full bg-emerald-500" />
                 </div>
-                <div className="mt-1.5 font-mono text-[10px] text-slate-400">
+                <div className="mt-1.5 font-mono text-xs text-slate-400">
                   Threshold: 500 ms · 10,000 req/min
                 </div>
               </div>
@@ -332,7 +332,7 @@ export function UnknownUnknownsLab() {
               <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4">
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
                   <span>Cluster CPU Usage</span>
-                  <span className="font-mono text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                  <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
                     PASS
                   </span>
                 </div>
@@ -342,7 +342,7 @@ export function UnknownUnknownsLab() {
                 <div className="mt-3 h-3 w-full rounded-full bg-zinc-100 dark:bg-slate-800 overflow-hidden">
                   <div className="h-full w-[38%] rounded-full bg-emerald-500" />
                 </div>
-                <div className="mt-1.5 font-mono text-[10px] text-slate-400">
+                <div className="mt-1.5 font-mono text-xs text-slate-400">
                   Threshold: 80% · 12 healthy pods
                 </div>
               </div>
@@ -384,7 +384,7 @@ export function UnknownUnknownsLab() {
             className="space-y-4"
           >
             {/* Live Telemetry Query Bar */}
-            <div className="rounded-xl border border-slate-800 bg-[#0d1117] px-3.5 py-2.5 font-mono text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
+            <div className="rounded-xl border border-slate-800 bg-[#14161c] px-3.5 py-2.5 font-mono text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
               <div className="overflow-x-auto">
                 <span className="text-violet-400 font-bold">SELECT</span>{' '}
                 <span className="text-sky-300">error_rate</span>{' '}

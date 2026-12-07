@@ -448,7 +448,7 @@ export function Lab3PromQLPlayground() {
       </div>
 
       {/* Expression Editor Display + Range/Group Controls */}
-      <div className="rounded-xl border border-slate-800 bg-[#0d1117] text-slate-100 overflow-hidden mb-4">
+      <div className="rounded-xl border border-slate-800 bg-[#14161c] text-slate-100 overflow-hidden mb-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/90 px-3.5 py-2.5">
           <div className="flex items-center gap-2 font-mono text-xs text-orange-400 font-bold">
             <Code2 className="h-3.5 w-3.5" />
@@ -458,7 +458,7 @@ export function Lab3PromQLPlayground() {
           <div className="flex flex-wrap items-center gap-3">
             {/* Range Window Picker */}
             <div className="flex items-center gap-1.5">
-              <span className="font-mono text-[10.5px] text-slate-400 flex items-center gap-1">
+              <span className="font-mono text-xs text-slate-400 flex items-center gap-1">
                 <SlidersHorizontal className="h-3 w-3" />
                 Range:
               </span>
@@ -483,7 +483,7 @@ export function Lab3PromQLPlayground() {
             {/* Grouping Picker */}
             {evaluation.supportsGroupBy && (
               <div className="flex items-center gap-1.5">
-                <span className="font-mono text-[10.5px] text-slate-400 flex items-center gap-1">
+                <span className="font-mono text-xs text-slate-400 flex items-center gap-1">
                   <Layers className="h-3 w-3" />
                   Group:
                 </span>
@@ -538,7 +538,7 @@ export function Lab3PromQLPlayground() {
               </div>
             ))}
           </div>
-          <span className="font-mono text-[10.5px] px-2 py-0.5 rounded bg-zinc-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+          <span className="font-mono text-xs px-2 py-0.5 rounded bg-zinc-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
             t = {TIMESTAMPS[activeHoverIdx]} (hover chart to inspect)
           </span>
         </div>
@@ -568,7 +568,7 @@ export function Lab3PromQLPlayground() {
                     x={padL - 8}
                     y={y + 3.5}
                     textAnchor="end"
-                    className="fill-slate-400 dark:fill-slate-500 font-mono text-[10px]"
+                    className="fill-slate-400 dark:fill-slate-500 font-mono text-xs"
                   >
                     {val}
                   </text>
@@ -602,7 +602,7 @@ export function Lab3PromQLPlayground() {
                 y={13}
                 textAnchor="middle"
                 fill={evaluation.annotation.color}
-                className="font-mono text-[9.5px] font-bold"
+                className="font-mono text-xs font-bold"
               >
                 {evaluation.annotation.label}
               </text>
@@ -657,7 +657,7 @@ export function Lab3PromQLPlayground() {
                 x={xFor(idx)}
                 y={chartH - 7}
                 textAnchor="middle"
-                className="fill-slate-400 dark:fill-slate-500 font-mono text-[10px]"
+                className="fill-slate-400 dark:fill-slate-500 font-mono text-xs"
               >
                 {TIMESTAMPS[idx]}
               </text>
@@ -700,10 +700,10 @@ export function Lab3PromQLPlayground() {
               className="relative rounded-xl border border-zinc-200/80 dark:border-slate-800 bg-zinc-50/80 dark:bg-slate-950/60 p-3"
             >
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-700 dark:text-orange-300">
+                <span className="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-700 dark:text-orange-300">
                   STEP {s.step}
                 </span>
-                <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                   {s.inputType}
                 </span>
               </div>

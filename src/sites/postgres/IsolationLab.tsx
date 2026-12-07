@@ -319,7 +319,7 @@ export function IsolationLab() {
                 key={lvl}
                 type="button"
                 onClick={() => setLevel(lvl)}
-                className={`rounded-lg px-2.5 py-1 font-mono text-[10.5px] font-bold transition cursor-pointer ${
+                className={`rounded-lg px-2.5 py-1 font-mono text-xs font-bold transition cursor-pointer ${
                   level === lvl
                     ? 'bg-blue-600 text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-slate-800'
@@ -340,7 +340,7 @@ export function IsolationLab() {
           }`}
         >
           <div>
-            <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+            <div className="font-mono text-xs uppercase tracking-wider text-slate-400">
               Committed Table State · {dbState.label}
             </div>
             <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">{dbState.sub}</div>
@@ -387,14 +387,14 @@ export function IsolationLab() {
           ].map((pane) => (
             <div
               key={pane.label}
-              className="rounded-2xl border border-slate-800 bg-[#0d1117] text-slate-100 overflow-hidden shadow-lg"
+              className="rounded-2xl border border-slate-800 bg-[#14161c] text-slate-100 overflow-hidden shadow-lg"
             >
               <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
                 <span className={`font-mono text-xs font-bold flex items-center gap-1.5 ${pane.accent}`}>
                   <Terminal className="h-3.5 w-3.5" />
                   {pane.label}
                 </span>
-                <span className="font-mono text-[10px] text-slate-400">
+                <span className="font-mono text-xs text-slate-400">
                   ISOLATION LEVEL {level}
                 </span>
               </div>
@@ -423,7 +423,7 @@ export function IsolationLab() {
                           className="rounded-lg bg-slate-900/80 border border-slate-800/90 p-2.5 space-y-1"
                         >
                           <div className="flex items-start gap-2">
-                            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-400 shrink-0">
+                            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-xs font-bold text-slate-400 shrink-0">
                               T{line.step}
                             </span>
                             <span className="text-slate-200 break-words">{line.sql}</span>
@@ -470,7 +470,7 @@ export function IsolationLab() {
         {/* Compact Isolation Guarantee Matrix */}
         <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-zinc-200 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900 font-mono text-[10.5px] uppercase text-slate-500 dark:text-slate-400">
+            <thead className="border-b border-zinc-200 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900 font-mono text-xs uppercase text-slate-500 dark:text-slate-400">
               <tr>
                 <th className="px-3 py-2">Isolation Level</th>
                 <th className="px-3 py-2">Dirty Read</th>

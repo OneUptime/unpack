@@ -270,7 +270,7 @@ export function CanaryDeploymentLab() {
                   {st.name}
                 </span>
                 <span
-                  className={`rounded-full px-2 py-0.5 font-mono text-[9.5px] font-bold ${
+                  className={`rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
                     st.id === 'canary'
                       ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                       : st.id === 'blue-green'
@@ -306,7 +306,7 @@ export function CanaryDeploymentLab() {
           <Bug className="h-4 w-4" />
           <span>Inject Hidden 8% Checkout Bug in v2:</span>
           <span
-            className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-extrabold ${
+            className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-extrabold ${
               injectBug ? 'bg-rose-600 text-white' : 'bg-zinc-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
             }`}
           >
@@ -364,10 +364,10 @@ export function CanaryDeploymentLab() {
         {/* SVG Traffic Topology */}
         <div className="lg:col-span-8 rounded-xl border border-zinc-200/90 dark:border-slate-800 bg-white dark:bg-slate-950/90 p-4 overflow-hidden">
           <div className="flex items-center justify-between mb-2">
-            <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+            <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">
               Live Traffic Routing &amp; Error Particles
             </span>
-            <div className="flex items-center gap-3 font-mono text-[10px]">
+            <div className="flex items-center gap-3 font-mono text-xs">
               <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                 <span className="h-2 w-2 rounded-full bg-emerald-500" /> 200 OK
               </span>
@@ -454,7 +454,7 @@ export function CanaryDeploymentLab() {
                 x="44"
                 y="47"
                 textAnchor="middle"
-                className="fill-slate-500 dark:fill-slate-400 font-mono text-[9.5px]"
+                className="fill-slate-500 dark:fill-slate-400 font-mono text-xs"
               >
                 100 req/sec
               </text>
@@ -481,7 +481,7 @@ export function CanaryDeploymentLab() {
                 x="46"
                 y="46"
                 textAnchor="middle"
-                className="fill-emerald-600 dark:fill-emerald-400 font-mono text-[10px] font-bold"
+                className="fill-emerald-600 dark:fill-emerald-400 font-mono text-xs font-bold"
               >
                 v1: {v1Pct}%
               </text>
@@ -489,7 +489,7 @@ export function CanaryDeploymentLab() {
                 x="46"
                 y="62"
                 textAnchor="middle"
-                className="fill-rose-600 dark:fill-rose-400 font-mono text-[10px] font-bold"
+                className="fill-rose-600 dark:fill-rose-400 font-mono text-xs font-bold"
               >
                 v2: {v2Pct}%
               </text>
@@ -514,7 +514,7 @@ export function CanaryDeploymentLab() {
               <text
                 x="14"
                 y="44"
-                className="fill-emerald-700/80 dark:fill-emerald-300/80 font-mono text-[10px]"
+                className="fill-emerald-700/80 dark:fill-emerald-300/80 font-mono text-xs"
               >
                 Traffic: {v1Pct}% · 0.0% 5xx
               </text>
@@ -560,7 +560,7 @@ export function CanaryDeploymentLab() {
               <text
                 x="14"
                 y="44"
-                className="fill-slate-600 dark:fill-slate-300 font-mono text-[10px]"
+                className="fill-slate-600 dark:fill-slate-300 font-mono text-xs"
               >
                 Traffic: {v2Pct}% · {observedV2ErrorRate.toFixed(1)}% 5xx
               </text>
@@ -589,7 +589,7 @@ export function CanaryDeploymentLab() {
                 <Users className="h-3.5 w-3.5 text-rose-500" />
                 Impacted Users (HTTP 500)
               </span>
-              <span className="font-mono text-[10.5px] text-slate-400">
+              <span className="font-mono text-xs text-slate-400">
                 of {totalRequests} reqs
               </span>
             </div>
@@ -642,7 +642,7 @@ export function CanaryDeploymentLab() {
                   }}
                 />
               </div>
-              <div className="mt-1 flex justify-between font-mono text-[9.5px] text-slate-400">
+              <div className="mt-1 flex justify-between font-mono text-xs text-slate-400">
                 <span>0%</span>
                 <span>1% Auto-Rollback Gate</span>
                 <span>10%+</span>

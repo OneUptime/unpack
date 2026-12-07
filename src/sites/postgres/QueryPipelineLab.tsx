@@ -310,12 +310,12 @@ export function QueryPipelineLab() {
         </div>
 
         {/* Active SQL Input */}
-        <div className="rounded-xl border border-slate-800 bg-[#0d1117] px-4 py-3 font-mono text-xs text-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-xl border border-slate-800 bg-[#14161c] px-4 py-3 font-mono text-xs text-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div className="overflow-x-auto">
             <span className="text-slate-500 select-none mr-2">psql&gt;</span>
             <span>{scenario.sql}</span>
           </div>
-          <span className="rounded-full bg-blue-500/20 text-blue-300 px-2.5 py-0.5 text-[10px] font-bold">
+          <span className="rounded-full bg-blue-500/20 text-blue-300 px-2.5 py-0.5 text-xs font-bold">
             {scenario.badge}
           </span>
         </div>
@@ -362,7 +362,7 @@ export function QueryPipelineLab() {
                   )}
                 </div>
                 <div className="text-xs font-bold text-slate-900 dark:text-white">{st.label}</div>
-                <div className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">
+                <div className="font-mono text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {st.short}
                 </div>
               </button>
@@ -435,7 +435,7 @@ export function QueryPipelineLab() {
                   {scenario.rewriteNote}
                 </p>
                 <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/8 dark:bg-emerald-950/30 p-3.5">
-                  <div className="font-mono text-[10.5px] font-bold uppercase text-emerald-700 dark:text-emerald-300 mb-1.5">
+                  <div className="font-mono text-xs font-bold uppercase text-emerald-700 dark:text-emerald-300 mb-1.5">
                     Canonical Rewritten Query Tree
                   </div>
                   <div className="font-mono text-xs text-slate-800 dark:text-slate-200 break-words">
@@ -486,7 +486,7 @@ export function QueryPipelineLab() {
                               {cand.name}
                             </span>
                             {cand.winner && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                                 <Sparkles className="h-2.5 w-2.5" />
                                 Chosen Plan
                               </span>
@@ -553,7 +553,7 @@ export function QueryPipelineLab() {
                         <Database className="h-3.5 w-3.5 text-blue-500" />
                         Shared Buffers (RAM Pool)
                       </span>
-                      <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                      <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                         8 KB slots
                       </span>
                     </div>
@@ -568,7 +568,7 @@ export function QueryPipelineLab() {
                             key={pg}
                             animate={highlighted ? { scale: [1, 1.08, 1] } : {}}
                             transition={{ duration: 0.6 }}
-                            className={`rounded-lg border px-2 py-2 text-center font-mono text-[10.5px] font-bold ${
+                            className={`rounded-lg border px-2 py-2 text-center font-mono text-xs font-bold ${
                               highlighted
                                 ? scenario.isWrite
                                   ? 'border-amber-500 bg-amber-500/20 text-amber-800 dark:text-amber-200'
@@ -577,7 +577,7 @@ export function QueryPipelineLab() {
                             }`}
                           >
                             {pg}
-                            <div className="text-[9px] font-normal opacity-80">
+                            <div className="text-xs font-normal opacity-80">
                               {highlighted ? (scenario.isWrite ? 'DIRTY' : 'HIT') : '8 KB'}
                             </div>
                           </motion.div>
@@ -595,11 +595,11 @@ export function QueryPipelineLab() {
                       <span className="text-xs font-bold text-slate-900 dark:text-white">
                         Inside {scenario.pageId} (8,192 bytes)
                       </span>
-                      <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                      <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                         {warmCache ? 'RAM (~0.01ms)' : 'NVMe/SSD (~1.5ms)'}
                       </span>
                     </div>
-                    <div className="space-y-1.5 font-mono text-[10.5px]">
+                    <div className="space-y-1.5 font-mono text-xs">
                       <div className="flex items-center justify-between rounded bg-slate-200/80 dark:bg-slate-800 px-2.5 py-1 text-slate-700 dark:text-slate-300">
                         <span>PageHeaderData (LSN, checksum)</span>
                         <span>24 B</span>

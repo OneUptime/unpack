@@ -234,7 +234,7 @@ export function HpaAutoscalerLab() {
                   key={preset.label}
                   type="button"
                   onClick={() => setRps(preset.val)}
-                  className={`rounded-lg border px-2.5 py-1 font-mono text-[10.5px] font-bold transition cursor-pointer ${
+                  className={`rounded-lg border px-2.5 py-1 font-mono text-xs font-bold transition cursor-pointer ${
                     Math.abs(rps - preset.val) < 40
                       ? 'border-indigo-500 bg-indigo-600 text-white'
                       : 'border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-indigo-400'
@@ -257,7 +257,7 @@ export function HpaAutoscalerLab() {
             className="unpack-slider w-full"
           />
 
-          <div className="flex items-center justify-between font-mono text-[10px] text-slate-400">
+          <div className="flex items-center justify-between font-mono text-xs text-slate-400">
             <span>100 RPS (quiet night)</span>
             <span>minReplicas: {MIN_REPLICAS} · maxReplicas: {MAX_REPLICAS} · targetCPU: {TARGET_CPU}%</span>
             <span>2,000 RPS (traffic surge)</span>
@@ -267,7 +267,7 @@ export function HpaAutoscalerLab() {
         {/* Live HPA Formula Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 bg-indigo-50/70 dark:bg-indigo-950/30 px-4 py-3">
           <div className="font-mono text-xs text-indigo-950 dark:text-indigo-200">
-            <span className="text-[10.5px] uppercase font-bold tracking-wider text-indigo-600 dark:text-indigo-400 block mb-0.5">
+            <span className="text-xs uppercase font-bold tracking-wider text-indigo-600 dark:text-indigo-400 block mb-0.5">
               HPA Scaling Formula (evaluated every 15s in prod)
             </span>
             desiredReplicas = ceil({readyReplicas} × ({latest.cpu}% / {TARGET_CPU}%)) ={' '}
@@ -325,7 +325,7 @@ export function HpaAutoscalerLab() {
                 x={chartW - 4}
                 y={targetLineY - 4}
                 textAnchor="end"
-                className="fill-amber-600 dark:fill-amber-400 font-mono text-[9.5px] font-bold"
+                className="fill-amber-600 dark:fill-amber-400 font-mono text-xs font-bold"
               >
                 Target 60%
               </text>
@@ -418,7 +418,7 @@ export function HpaAutoscalerLab() {
                 return (
                   <div
                     key={idx}
-                    className="flex h-20 items-center justify-center rounded-xl border border-dashed border-zinc-200 dark:border-slate-800 bg-zinc-50/50 dark:bg-slate-900/30 font-mono text-[10.5px] text-slate-400 dark:text-slate-600"
+                    className="flex h-20 items-center justify-center rounded-xl border border-dashed border-zinc-200 dark:border-slate-800 bg-zinc-50/50 dark:bg-slate-900/30 font-mono text-xs text-slate-400 dark:text-slate-600"
                   >
                     slot-{idx + 1} (idle)
                   </div>
@@ -458,12 +458,12 @@ export function HpaAutoscalerLab() {
                   </div>
 
                   {isPending ? (
-                    <div className="font-mono text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
+                    <div className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">
                       ContainerCreating...
                     </div>
                   ) : (
                     <div>
-                      <div className="flex items-center justify-between font-mono text-[10px] mb-1">
+                      <div className="flex items-center justify-between font-mono text-xs mb-1">
                         <span className="text-slate-500 dark:text-slate-400">CPU</span>
                         <span className="font-bold text-slate-800 dark:text-slate-200">{podCpu}%</span>
                       </div>

@@ -412,7 +412,7 @@ export function Lab1ScrapeLoop() {
                 <div className="font-display text-sm font-extrabold text-slate-900 dark:text-white">
                   Service Discovery
                 </div>
-                <div className="font-mono text-[10px] text-sky-600 dark:text-sky-400">
+                <div className="font-mono text-xs text-sky-600 dark:text-sky-400">
                   kubernetes_sd_configs
                 </div>
               </div>
@@ -420,7 +420,7 @@ export function Lab1ScrapeLoop() {
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-3">
               Watches cluster API for new or terminated pods and feeds target IPs to Prometheus automatically.
             </p>
-            <div className="rounded-lg bg-zinc-50 dark:bg-slate-950/70 border border-zinc-200/80 dark:border-slate-800 p-2 font-mono text-[10.5px] space-y-1">
+            <div className="rounded-lg bg-zinc-50 dark:bg-slate-950/70 border border-zinc-200/80 dark:border-slate-800 p-2 font-mono text-xs space-y-1">
               <div className="flex justify-between text-slate-500 dark:text-slate-400">
                 <span>Discovered Targets</span>
                 <span className="font-bold text-slate-900 dark:text-white">{targets.length}</span>
@@ -434,7 +434,7 @@ export function Lab1ScrapeLoop() {
 
           {/* Animated connector SD -> Prometheus (Desktop horizontal / mobile vertical) */}
           <div className="flex lg:hidden justify-center py-2">
-            <div className="font-mono text-[10px] px-2.5 py-0.5 rounded-full bg-sky-500/12 text-sky-700 dark:text-sky-300">
+            <div className="font-mono text-xs px-2.5 py-0.5 rounded-full bg-sky-500/12 text-sky-700 dark:text-sky-300">
               ↓ target list ({targets.length} endpoints)
             </div>
           </div>
@@ -455,7 +455,7 @@ export function Lab1ScrapeLoop() {
                 <div className="font-display text-sm font-extrabold text-slate-900 dark:text-white">
                   Prometheus Server
                 </div>
-                <div className="font-mono text-[10px] text-orange-700 dark:text-orange-300">
+                <div className="font-mono text-xs text-orange-700 dark:text-orange-300">
                   Pull Engine + TSDB
                 </div>
               </div>
@@ -485,7 +485,7 @@ export function Lab1ScrapeLoop() {
             </div>
 
             {/* Pull Pulse indicator */}
-            <div className="mt-3 flex items-center justify-center gap-1.5 font-mono text-[10px] text-slate-500 dark:text-slate-400">
+            <div className="mt-3 flex items-center justify-center gap-1.5 font-mono text-xs text-slate-500 dark:text-slate-400">
               <span
                 className={`h-2 w-2 rounded-full transition-colors ${
                   isPulsing ? 'bg-orange-500 animate-ping' : 'bg-emerald-500'
@@ -570,12 +570,12 @@ export function Lab1ScrapeLoop() {
                               {target.name}
                             </span>
                             {target.dynamic && (
-                              <span className="rounded bg-sky-500/15 px-1 py-0.2 font-mono text-[9px] font-bold text-sky-700 dark:text-sky-300">
+                              <span className="rounded bg-sky-500/15 px-1 py-0.2 font-mono text-xs font-bold text-sky-700 dark:text-sky-300">
                                 K8s SD
                               </span>
                             )}
                           </div>
-                          <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                          <div className="font-mono text-xs text-slate-500 dark:text-slate-400 truncate">
                             {target.endpoint}
                           </div>
                         </div>
@@ -588,7 +588,7 @@ export function Lab1ScrapeLoop() {
                           toggleTargetHealth(target.id);
                         }}
                         title={isUp ? 'Crash this target' : 'Recover this target'}
-                        className={`rounded-lg px-2 py-1 font-mono text-[10px] font-bold transition cursor-pointer shrink-0 ${
+                        className={`rounded-lg px-2 py-1 font-mono text-xs font-bold transition cursor-pointer shrink-0 ${
                           isUp
                             ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-rose-500/20 hover:text-rose-700 dark:hover:text-rose-300'
                             : 'bg-rose-500 text-white hover:bg-emerald-600'
@@ -598,7 +598,7 @@ export function Lab1ScrapeLoop() {
                       </button>
                     </div>
 
-                    <div className="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-slate-800/80 font-mono text-[10px]">
+                    <div className="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-slate-800/80 font-mono text-xs">
                       {isUp ? (
                         <>
                           <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
@@ -632,7 +632,7 @@ export function Lab1ScrapeLoop() {
       {/* Bottom Split: Live /metrics HTTP Payload Inspector + Scrape Event Feed */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Raw /metrics payload */}
-        <div className="lg:col-span-7 overflow-hidden rounded-xl border border-slate-800 bg-[#0d1117] text-slate-100">
+        <div className="lg:col-span-7 overflow-hidden rounded-xl border border-slate-800 bg-[#14161c] text-slate-100">
           <div className="flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
             <div className="flex items-center gap-2 font-mono text-xs">
               <Terminal className="h-3.5 w-3.5 text-orange-400" />
@@ -641,7 +641,7 @@ export function Lab1ScrapeLoop() {
               </span>
             </div>
             <span
-              className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded-full ${
+              className={`font-mono text-xs font-bold px-2 py-0.5 rounded-full ${
                 selectedTarget.healthy
                   ? 'bg-emerald-500/20 text-emerald-300'
                   : 'bg-rose-500/20 text-rose-300'
@@ -682,7 +682,7 @@ scrape_samples_scraped{instance="${selectedTarget.name}"} 0`}</code>
             <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Scrape & Discovery Log
             </span>
-            <span className="inline-flex items-center gap-1 font-mono text-[10px] text-orange-600 dark:text-orange-400">
+            <span className="inline-flex items-center gap-1 font-mono text-xs text-orange-600 dark:text-orange-400">
               <Zap className="h-3 w-3" />
               Click any card to inspect
             </span>

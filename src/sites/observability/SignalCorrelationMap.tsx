@@ -269,7 +269,7 @@ export function SignalCorrelationMap() {
                       >
                         <Icon className="h-4 w-4" />
                       </span>
-                      <span className="font-mono text-[10px] font-bold text-slate-400">
+                      <span className="font-mono text-xs font-bold text-slate-400">
                         STEP 0{idx + 1}
                       </span>
                     </div>
@@ -279,7 +279,7 @@ export function SignalCorrelationMap() {
                     </div>
 
                     <div
-                      className={`mb-2 inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold break-all ${
+                      className={`mb-2 inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-xs font-semibold break-all ${
                         viewMode === 'unified'
                           ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
                           : 'bg-rose-500/12 text-rose-700 dark:text-rose-300'
@@ -341,7 +341,7 @@ export function SignalCorrelationMap() {
               </p>
             </div>
             <div className="shrink-0 rounded-xl bg-white dark:bg-slate-950 border border-zinc-200 dark:border-slate-800 px-3.5 py-2 text-center">
-              <div className="text-[10px] font-mono uppercase text-slate-400">
+              <div className="text-xs font-mono uppercase text-slate-400">
                 Time to Root Cause
               </div>
               <div

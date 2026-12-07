@@ -383,7 +383,7 @@ export function IncidentCommandLab() {
               >
                 <div className="flex items-center justify-between gap-1">
                   <span
-                    className={`font-mono text-[10px] font-bold ${
+                    className={`font-mono text-xs font-bold ${
                       isCurrent
                         ? 'text-rose-600 dark:text-rose-400'
                         : reached
@@ -485,7 +485,7 @@ export function IncidentCommandLab() {
           }`}
         >
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+            <span className="font-mono text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
               Tactical Decision 1 · 00:04 Comms
             </span>
             <Globe className="h-3.5 w-3.5 text-amber-500" />
@@ -501,7 +501,7 @@ export function IncidentCommandLab() {
               }`}
             >
               <div>Post Status Page Now</div>
-              <div className="mt-0.5 text-[10.5px] font-normal opacity-80">
+              <div className="mt-0.5 text-xs font-normal opacity-80">
                 Transparent &ldquo;Investigating&rdquo;
               </div>
             </button>
@@ -515,7 +515,7 @@ export function IncidentCommandLab() {
               }`}
             >
               <div>Wait Until Fixed</div>
-              <div className="mt-0.5 text-[10.5px] font-normal opacity-80">
+              <div className="mt-0.5 text-xs font-normal opacity-80">
                 Avoid alarming users?
               </div>
             </button>
@@ -530,7 +530,7 @@ export function IncidentCommandLab() {
           }`}
         >
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+            <span className="font-mono text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
               Tactical Decision 2 · 00:13 Mitigation
             </span>
             <RotateCcw className="h-3.5 w-3.5 text-rose-500" />
@@ -546,7 +546,7 @@ export function IncidentCommandLab() {
               }`}
             >
               <div>Rollback First (v2.14.2)</div>
-              <div className="mt-0.5 text-[10.5px] font-normal opacity-80">
+              <div className="mt-0.5 text-xs font-normal opacity-80">
                 Restore users fast
               </div>
             </button>
@@ -560,7 +560,7 @@ export function IncidentCommandLab() {
               }`}
             >
               <div>Debug Live in Prod</div>
-              <div className="mt-0.5 text-[10.5px] font-normal opacity-80">
+              <div className="mt-0.5 text-xs font-normal opacity-80">
                 Hot-patch index in place
               </div>
             </button>
@@ -587,7 +587,7 @@ export function IncidentCommandLab() {
                     ? currentStage.lateTime
                     : currentStage.baseTime}
                 </span>
-                <span className="rounded-md bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-slate-600 dark:text-slate-300">
+                <span className="rounded-md bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs font-semibold text-slate-600 dark:text-slate-300">
                   Phase: {currentStage.phase}
                 </span>
               </div>
@@ -599,8 +599,8 @@ export function IncidentCommandLab() {
               </p>
 
               {/* Simulated Slack / War Room Transcript */}
-              <div className="mt-3.5 rounded-xl border border-slate-800 bg-[#0d1117] p-3 text-slate-200">
-                <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+              <div className="mt-3.5 rounded-xl border border-slate-800 bg-[#14161c] p-3 text-slate-200">
+                <div className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
                   <Terminal className="h-3.5 w-3.5 text-emerald-400" />
                   #inc-4821-checkout · Live War Room
                 </div>
@@ -641,7 +641,7 @@ export function IncidentCommandLab() {
                       <span className="text-[11px] font-extrabold">{meta.name}</span>
                       {active && <Radio className="h-3 w-3 animate-pulse shrink-0" />}
                     </div>
-                    <p className="mt-1 text-[10.5px] leading-snug opacity-90">{meta.desc}</p>
+                    <p className="mt-1 text-xs leading-snug opacity-90">{meta.desc}</p>
                   </div>
                 );
               })}
@@ -655,7 +655,7 @@ export function IncidentCommandLab() {
                 <MessageSquare className="h-3.5 w-3.5 text-rose-500" />
                 Public Status Page Preview
               </span>
-              <span className="font-mono text-[10px] text-slate-400">status.acme.dev</span>
+              <span className="font-mono text-xs text-slate-400">status.acme.dev</span>
             </div>
 
             <div

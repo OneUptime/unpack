@@ -1,375 +1,217 @@
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import {
-  Activity,
-  AlertOctagon,
-  CheckCircle2,
-  Database,
-  FileText,
-  Gauge,
-  RefreshCw,
-  ShieldCheck,
-  ShoppingCart,
-  Waypoints,
-} from 'lucide-react';
+import { useState } from 'react';
+import { motion } from 'framer-motion';
 
-interface HeroSpan {
+interface TraceSpan {
   id: string;
   service: string;
-  operation: string;
+  op: string;
   startPct: number;
   widthPct: number;
-  durationMs: number;
-  errorDurationMs: number;
-  errorWidthPct: number;
-  errorStartPct: number;
-  isErrorOrigin?: boolean;
-  cascadesError?: boolean;
-  icon: 'gateway' | 'auth' | 'checkout' | 'db';
+  ms: number;
+  status: 'ok' | 'slow' | 'error';
+  explanation: string;
 }
 
-const HERO_SPANS: HeroSpan[] = [
+const HEALTHY_SPANS: TraceSpan[] = [
   {
-    id: 'sp-1',
-    service: 'API Gateway',
-    operation: 'POST /v1/checkout',
+    id: 'frontend',
+    service: 'Web App',
+    op: 'POST /checkout',
     startPct: 0,
     widthPct: 100,
-    durationMs: 148,
-    errorStartPct: 0,
-    errorWidthPct: 100,
-    errorDurationMs: 612,
-    cascadesError: true,
-    icon: 'gateway',
+    ms: 48,
+    status: 'ok',
+    explanation: 'The root span tracks the entire checkout request from start to finish.',
   },
   {
-    id: 'sp-2',
+    id: 'api',
+    service: 'Checkout API',
+    op: 'validateOrder()',
+    startPct: 12,
+    widthPct: 74,
+    ms: 35,
+    status: 'ok',
+    explanation: 'Receives the traceparent header and starts a child span automatically.',
+  },
+  {
+    id: 'auth',
     service: 'Auth Service',
-    operation: 'jwt.verify_session',
-    startPct: 6,
+    op: 'verifyToken',
+    startPct: 18,
     widthPct: 22,
-    durationMs: 31,
-    errorStartPct: 3,
-    errorWidthPct: 9,
-    errorDurationMs: 31,
-    icon: 'auth',
+    ms: 10,
+    status: 'ok',
+    explanation: 'Verifies the user JWT in 10 ms with cached signing keys.',
   },
   {
-    id: 'sp-3',
-    service: 'Checkout',
-    operation: 'order.reserve_stock',
-    startPct: 28,
-    widthPct: 66,
-    durationMs: 98,
-    errorStartPct: 12,
-    errorWidthPct: 84,
-    errorDurationMs: 540,
-    cascadesError: true,
-    icon: 'checkout',
-  },
-  {
-    id: 'sp-4',
-    service: 'Postgres',
-    operation: 'INSERT INTO orders',
+    id: 'db',
+    service: 'PostgreSQL',
+    op: 'INSERT INTO orders',
     startPct: 44,
-    widthPct: 42,
-    durationMs: 62,
-    errorStartPct: 22,
-    errorWidthPct: 71,
-    errorDurationMs: 468,
-    isErrorOrigin: true,
-    icon: 'db',
+    widthPct: 36,
+    ms: 17,
+    status: 'ok',
+    explanation: 'Writes the order row using an indexed primary key — fast and healthy.',
   },
 ];
 
-const TRACE_IDS = [
-  '4bf92f3577b34da6a3ce929d0e0e4736',
-  '8a10c4e291d044f1b73e12a9881bc09f',
-  'c3d7901f662a48bc95410e7ab32f811d',
+const SLOW_SPANS: TraceSpan[] = [
+  {
+    id: 'frontend',
+    service: 'Web App',
+    op: 'POST /checkout',
+    startPct: 0,
+    widthPct: 100,
+    ms: 1420,
+    status: 'error',
+    explanation: 'The customer waited 1.4 seconds — without tracing, you wouldn’t know which service stalled.',
+  },
+  {
+    id: 'api',
+    service: 'Checkout API',
+    op: 'validateOrder()',
+    startPct: 4,
+    widthPct: 92,
+    ms: 1310,
+    status: 'slow',
+    explanation: 'Checkout API was mostly blocked waiting on a downstream call.',
+  },
+  {
+    id: 'auth',
+    service: 'Auth Service',
+    op: 'verifyToken',
+    startPct: 6,
+    widthPct: 4,
+    ms: 11,
+    status: 'ok',
+    explanation: 'Auth was completely fine (11 ms) — immediately ruled out!',
+  },
+  {
+    id: 'db',
+    service: 'PostgreSQL',
+    op: 'SELECT * FROM inventory',
+    startPct: 12,
+    widthPct: 82,
+    ms: 1190,
+    status: 'error',
+    explanation: 'Root cause found in 2 seconds: an unindexed lock wait in Postgres consumed 84% of the request.',
+  },
 ];
-
-function SpanIcon({ kind }: { kind: HeroSpan['icon'] }) {
-  switch (kind) {
-    case 'gateway':
-      return <Waypoints className="h-3.5 w-3.5" />;
-    case 'auth':
-      return <ShieldCheck className="h-3.5 w-3.5" />;
-    case 'checkout':
-      return <ShoppingCart className="h-3.5 w-3.5" />;
-    case 'db':
-      return <Database className="h-3.5 w-3.5" />;
-  }
-}
 
 export function HeroTraceWidget() {
-  const [hasError, setHasError] = useState(false);
-  const [pulseCount, setPulseCount] = useState(0);
-  const [traceIdx, setTraceIdx] = useState(0);
-  const [totalRequests, setTotalRequests] = useState(1248);
-  const [errorCount, setErrorCount] = useState(3);
-  const [logCount, setLogCount] = useState(4992);
+  const [scenario, setScenario] = useState<'healthy' | 'slow'>('healthy');
+  const [selectedId, setSelectedId] = useState<string>('db');
 
-  // Live gentle pulse every 3.8s to keep the telemetry card feeling alive
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setPulseCount((c) => c + 1);
-      setTotalRequests((n) => n + 1);
-      setLogCount((n) => n + 4);
-      setErrorCount((n) => (hasError ? n + 1 : n));
-    }, 3800);
-    return () => window.clearInterval(timer);
-  }, [hasError]);
-
-  const handleToggleError = () => {
-    const next = !hasError;
-    setHasError(next);
-    setTraceIdx((i) => (i + 1) % TRACE_IDS.length);
-    setPulseCount((c) => c + 1);
-    setTotalRequests((n) => n + 1);
-    setLogCount((n) => n + (next ? 6 : 4));
-    if (next) {
-      setErrorCount((n) => n + 1);
-    }
-  };
-
-  const traceId = TRACE_IDS[traceIdx];
-  const totalMs = hasError ? 612 : 148;
+  const spans = scenario === 'healthy' ? HEALTHY_SPANS : SLOW_SPANS;
+  const activeSpan = spans.find((s) => s.id === selectedId) ?? spans[spans.length - 1];
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 shadow-xl shadow-violet-950/5 dark:shadow-black/40">
-      {/* Subtle top accent gradient line */}
-      <div
-        className="h-1 w-full transition-colors duration-300"
-        style={{
-          background: hasError
-            ? 'linear-gradient(90deg, #e11d48, #f97316)'
-            : 'linear-gradient(90deg, #7c3aed, #ec4899)',
-        }}
-      />
+    <div className="bg-white dark:bg-[#151821]">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200/75 dark:border-zinc-800/80 px-6 sm:px-9 py-5">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="h-2 w-2 rounded-full bg-violet-500" />
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+              Live Distributed Trace
+            </span>
+          </div>
+          <h2 className="font-display text-lg sm:text-xl font-semibold text-zinc-950 dark:text-white">
+            Pinpoint slow services in one glance
+          </h2>
+        </div>
 
-      {/* Top Window Chrome */}
-      <div className="flex items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-slate-800 bg-zinc-50/90 dark:bg-slate-950/60 px-4 py-2.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="relative flex h-2.5 w-2.5 shrink-0">
-            <span
-              className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
-                hasError ? 'bg-rose-500' : 'bg-emerald-500'
-              }`}
-            />
-            <span
-              className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
-                hasError ? 'bg-rose-500' : 'bg-emerald-500'
-              }`}
-            />
-          </span>
-          <span className="font-mono text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate">
-            OTLP Live Trace
-          </span>
-          <span
-            className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
-              hasError
-                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+        <div className="inline-flex rounded-full border border-zinc-200/90 dark:border-zinc-800 bg-[#fafaf8] dark:bg-[#0f1117] p-1">
+          <button
+            type="button"
+            onClick={() => setScenario('healthy')}
+            className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+              scenario === 'healthy'
+                ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950'
+                : 'text-zinc-600 dark:text-zinc-400'
             }`}
           >
-            {hasError ? 'HTTP 500 · ERROR' : 'HTTP 200 · OK'}
-          </span>
-        </div>
-
-        <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
-          {totalMs}ms
-        </span>
-      </div>
-
-      {/* Trace ID strip */}
-      <div className="flex items-center justify-between gap-2 border-b border-zinc-100 dark:border-slate-800/80 px-4 py-2 bg-white dark:bg-slate-900/50">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400 dark:text-slate-500 shrink-0">
-            trace_id
-          </span>
-          <motion.code
-            key={traceId}
-            initial={{ opacity: 0, y: -3 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="font-mono text-[11px] font-semibold text-violet-600 dark:text-violet-400 truncate"
+            Healthy (48 ms)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setScenario('slow');
+              setSelectedId('db');
+            }}
+            className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+              scenario === 'slow'
+                ? 'bg-rose-600 text-white'
+                : 'text-zinc-600 dark:text-zinc-400'
+            }`}
           >
-            {traceId}
-          </motion.code>
+            Slow Checkout (1,420 ms)
+          </button>
         </div>
-        <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500 shrink-0">
-          4 spans
-        </span>
       </div>
 
-      {/* Live Mini Waterfall */}
-      <div className="p-4 space-y-2.5 bg-dot-grid">
-        {HERO_SPANS.map((span, idx) => {
-          const isErrored = hasError && (span.isErrorOrigin || span.cascadesError);
-          const startPct = hasError ? span.errorStartPct : span.startPct;
-          const widthPct = hasError ? span.errorWidthPct : span.widthPct;
-          const duration = hasError ? span.errorDurationMs : span.durationMs;
+      <div className="bg-dot-grid px-5 py-8 sm:px-10 sm:py-10">
+        {/* Clean Spacious Waterfall */}
+        <div className="space-y-3">
+          {spans.map((span) => {
+            const isSelected = span.id === activeSpan.id;
+            const barColor =
+              span.status === 'error'
+                ? 'bg-rose-500'
+                : span.status === 'slow'
+                  ? 'bg-amber-500'
+                  : 'bg-violet-600 dark:bg-violet-400';
 
-          const barGradient = isErrored
-            ? span.isErrorOrigin
-              ? 'from-rose-600 to-rose-500'
-              : 'from-rose-500/85 to-amber-500/85'
-            : idx === 0
-              ? 'from-violet-600 to-fuchsia-500'
-              : idx === 1
-                ? 'from-sky-500 to-cyan-500'
-                : idx === 2
-                  ? 'from-violet-500 to-purple-500'
-                  : 'from-emerald-500 to-teal-500';
-
-          return (
-            <div
-              key={span.id}
-              className="rounded-xl border border-zinc-200/80 dark:border-slate-800/90 bg-white/95 dark:bg-slate-950/75 px-3 py-2 shadow-xs"
-            >
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ${
-                      isErrored
-                        ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                        : 'bg-violet-500/12 text-violet-600 dark:text-violet-400'
-                    }`}
-                  >
-                    <SpanIcon kind={span.icon} />
-                  </span>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+            return (
+              <button
+                key={span.id}
+                type="button"
+                onClick={() => setSelectedId(span.id)}
+                className={`w-full rounded-2xl border px-5 py-4 text-left transition cursor-pointer grid grid-cols-1 md:grid-cols-12 gap-3 md:items-center ${
+                  isSelected
+                    ? 'border-violet-400 dark:border-violet-500 bg-white dark:bg-[#191d28] shadow-xs'
+                    : 'border-zinc-200/80 dark:border-zinc-800 bg-white/85 dark:bg-[#151821] hover:border-zinc-300 dark:hover:border-zinc-700'
+                }`}
+              >
+                <div className="md:col-span-4 min-w-0">
+                  <div className="text-sm font-semibold text-zinc-950 dark:text-white">
                     {span.service}
-                  </span>
-                  <span className="hidden sm:inline font-mono text-[10.5px] text-slate-400 dark:text-slate-500 truncate">
-                    {span.operation}
-                  </span>
+                  </div>
+                  <div className="font-mono text-xs text-zinc-400 truncate">{span.op}</div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {hasError && span.isErrorOrigin && (
-                    <span className="rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-rose-600 dark:text-rose-400">
-                      DEADLOCK
-                    </span>
-                  )}
-                  <span
-                    className={`font-mono text-[11px] font-semibold ${
-                      isErrored
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : 'text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    {duration}ms
-                  </span>
+                <div className="md:col-span-6">
+                  <div className="relative h-7 w-full rounded-full bg-zinc-100 dark:bg-zinc-900 overflow-hidden">
+                    <motion.div
+                      layout
+                      initial={false}
+                      animate={{
+                        left: `${span.startPct}%`,
+                        width: `${Math.max(5, span.widthPct)}%`,
+                      }}
+                      transition={{ type: 'spring', stiffness: 220, damping: 24 }}
+                      className={`absolute top-1 bottom-1 rounded-full ${barColor}`}
+                    />
+                  </div>
                 </div>
-              </div>
 
-              {/* Waterfall Track */}
-              <div className="relative h-2.5 w-full rounded-full bg-zinc-100 dark:bg-slate-800/90 overflow-hidden">
-                <motion.div
-                  key={`${span.id}-${hasError}-${pulseCount}`}
-                  initial={{ scaleX: 0.25, opacity: 0.6 }}
-                  animate={{ scaleX: 1, opacity: 1 }}
-                  transition={{ duration: 0.45, delay: idx * 0.06, ease: 'easeOut' }}
-                  style={{
-                    left: `${startPct}%`,
-                    width: `${widthPct}%`,
-                    transformOrigin: 'left',
-                  }}
-                  className={`absolute top-0 bottom-0 rounded-full bg-gradient-to-r ${barGradient}`}
-                />
-              </div>
-            </div>
-          );
-        })}
-
-        {/* Correlated Log Snippet Preview */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={hasError ? 'err-log' : 'ok-log'}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.2 }}
-            className={`rounded-xl border px-3 py-2 font-mono text-[11px] leading-relaxed ${
-              hasError
-                ? 'border-rose-300/80 dark:border-rose-500/30 bg-rose-50/90 dark:bg-rose-950/35 text-rose-800 dark:text-rose-200'
-                : 'border-zinc-200/80 dark:border-slate-800 bg-zinc-50/95 dark:bg-slate-950/80 text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            <div className="flex items-center gap-1.5">
-              <FileText className="h-3.5 w-3.5 shrink-0 opacity-75" />
-              <span className="font-bold">{hasError ? 'ERROR' : 'INFO'}</span>
-              <span className="opacity-60">trace_id={traceId.slice(0, 8)}…</span>
-            </div>
-            <div className="mt-0.5 truncate">
-              {hasError
-                ? 'pq: deadlock detected on table "orders" (sqlstate 40P01)'
-                : 'order #ord_88412 committed in 62ms — receipt queued'}
-            </div>
-          </motion.div>
-        </AnimatePresence>
-      </div>
-
-      {/* Live Correlated Signal Counters + CTA Button */}
-      <div className="border-t border-zinc-200/80 dark:border-slate-800 bg-zinc-50/90 dark:bg-slate-950/75 px-4 py-3">
-        <div className="grid grid-cols-3 gap-2 mb-3">
-          <div className="rounded-lg border border-zinc-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5">
-            <div className="flex items-center gap-1 text-[10px] font-medium text-slate-500 dark:text-slate-400">
-              <Activity className="h-3 w-3 text-violet-500" />
-              Traces
-            </div>
-            <div className="font-mono text-xs font-bold text-slate-900 dark:text-white">
-              {totalRequests.toLocaleString()}
-            </div>
-          </div>
-          <div className="rounded-lg border border-zinc-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5">
-            <div className="flex items-center gap-1 text-[10px] font-medium text-slate-500 dark:text-slate-400">
-              <FileText className="h-3 w-3 text-sky-500" />
-              Linked Logs
-            </div>
-            <div className="font-mono text-xs font-bold text-slate-900 dark:text-white">
-              {logCount.toLocaleString()}
-            </div>
-          </div>
-          <div className="rounded-lg border border-zinc-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5">
-            <div className="flex items-center gap-1 text-[10px] font-medium text-slate-500 dark:text-slate-400">
-              <Gauge className="h-3 w-3 text-rose-500" />
-              Error Spans
-            </div>
-            <div
-              className={`font-mono text-xs font-bold ${
-                hasError
-                  ? 'text-rose-600 dark:text-rose-400'
-                  : 'text-slate-900 dark:text-white'
-              }`}
-            >
-              {errorCount}
-            </div>
-          </div>
+                <div className="md:col-span-2 md:text-right font-mono text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                  {`${span.ms} ms`}
+                </div>
+              </button>
+            );
+          })}
         </div>
 
-        <button
-          type="button"
-          onClick={handleToggleError}
-          className={`flex w-full items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold transition cursor-pointer shadow-sm ${
-            hasError
-              ? 'border border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
-              : 'bg-rose-600 hover:bg-rose-700 text-white'
-          }`}
-        >
-          {hasError ? (
-            <>
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Restore Healthy Trace
-              <RefreshCw className="h-3 w-3 opacity-80" />
-            </>
-          ) : (
-            <>
-              <AlertOctagon className="h-3.5 w-3.5" />
-              Simulate Error Span
-            </>
-          )}
-        </button>
+        {/* Plain-English Inspector */}
+        <div className="mt-6 rounded-2xl border border-zinc-200/85 dark:border-zinc-800 bg-white dark:bg-[#151821] px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-[15px] text-zinc-700 dark:text-zinc-300">
+            <strong className="text-zinc-950 dark:text-white mr-2">{activeSpan.service}:</strong>
+            {activeSpan.explanation}
+          </p>
+          <span className="font-mono text-xs text-zinc-400 shrink-0">
+            trace_id=4bf92f3577b3
+          </span>
+        </div>
       </div>
     </div>
   );

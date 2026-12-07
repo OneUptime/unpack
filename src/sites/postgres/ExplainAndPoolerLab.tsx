@@ -277,7 +277,7 @@ export function ExplainAndPoolerLab() {
             className="space-y-4"
           >
             {/* Query & Tuning Switch */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#0d1117] px-4 py-3">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#14161c] px-4 py-3">
               <div className="font-mono text-xs text-slate-200 overflow-x-auto">
                 <span className="text-sky-400">EXPLAIN (ANALYZE, BUFFERS)</span> SELECT o.id,
                 u.email FROM orders o JOIN users u ON u.id = o.user_id WHERE o.status = &apos;paid&apos;
@@ -358,7 +358,7 @@ export function ExplainAndPoolerLab() {
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="rounded bg-blue-500/15 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-blue-700 dark:text-blue-300 shrink-0">
+                            <span className="rounded bg-blue-500/15 px-1.5 py-0.5 font-mono text-xs font-bold text-blue-700 dark:text-blue-300 shrink-0">
                               Exec #{node.stepOrder}
                             </span>
                             <span className="font-mono text-xs font-extrabold text-slate-900 dark:text-white truncate">
@@ -368,18 +368,18 @@ export function ExplainAndPoolerLab() {
                               <AlertTriangle className="h-3.5 w-3.5 text-rose-500 shrink-0" />
                             )}
                           </div>
-                          <div className="flex items-center gap-2 font-mono text-[10.5px]">
+                          <div className="flex items-center gap-2 font-mono text-xs">
                             <span className="font-bold text-slate-700 dark:text-slate-200">
                               {node.totalMs.toFixed(2)} ms
                             </span>
                             {!tuned && misestimateRatio > 10 && (
-                              <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9.5px] font-bold text-rose-700 dark:text-rose-300">
+                              <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-xs font-bold text-rose-700 dark:text-rose-300">
                                 {Math.round(misestimateRatio)}× off
                               </span>
                             )}
                           </div>
                         </div>
-                        <div className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400 mt-1 truncate">
+                        <div className="font-mono text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
                           {node.target}
                         </div>
                       </button>
@@ -395,25 +395,25 @@ export function ExplainAndPoolerLab() {
                     <span className="text-xs font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400">
                       Node Inspector · {selectedNode.name}
                     </span>
-                    <span className="font-mono text-[10.5px] text-slate-400">
+                    <span className="font-mono text-xs text-slate-400">
                       Exec step #{selectedNode.stepOrder}
                     </span>
                   </div>
 
-                  <div className="rounded-lg bg-[#0d1117] border border-slate-800 p-2.5 font-mono text-[10.5px] text-slate-300 break-words">
+                  <div className="rounded-lg bg-[#14161c] border border-slate-800 p-2.5 font-mono text-xs text-slate-300 break-words">
                     {selectedNode.rawLine}
                   </div>
 
                   {/* Timing */}
                   <div className="grid grid-cols-2 gap-2 font-mono text-xs">
                     <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900 p-2.5">
-                      <div className="text-[10px] text-slate-400">Startup Time</div>
+                      <div className="text-xs text-slate-400">Startup Time</div>
                       <div className="font-extrabold text-slate-900 dark:text-white mt-0.5">
                         {selectedNode.startupMs.toFixed(2)} ms
                       </div>
                     </div>
                     <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900 p-2.5">
-                      <div className="text-[10px] text-slate-400">Total Time</div>
+                      <div className="text-xs text-slate-400">Total Time</div>
                       <div className="font-extrabold text-blue-600 dark:text-blue-400 mt-0.5">
                         {selectedNode.totalMs.toFixed(2)} ms
                       </div>
@@ -425,7 +425,7 @@ export function ExplainAndPoolerLab() {
                     <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-200">
                       <span>Rows: Estimated vs Actual</span>
                       {selectedNode.warning && (
-                        <span className="text-[10px] text-rose-600 dark:text-rose-400">
+                        <span className="text-xs text-rose-600 dark:text-rose-400">
                           Stale Stats!
                         </span>
                       )}
@@ -456,7 +456,7 @@ export function ExplainAndPoolerLab() {
                   <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900 p-3 space-y-2">
                     <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-200">
                       <span>Buffers (8 KB Pages)</span>
-                      <span className="font-mono text-[10px] text-slate-500">
+                      <span className="font-mono text-xs text-slate-500">
                         hit={selectedNode.sharedHit} · read={selectedNode.sharedRead}
                       </span>
                     </div>
@@ -490,7 +490,7 @@ export function ExplainAndPoolerLab() {
                         In-memory operator (processes rows streamed from child nodes).
                       </div>
                     )}
-                    <div className="flex justify-between text-[10px] text-slate-500">
+                    <div className="flex justify-between text-xs text-slate-500">
                       <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
                         ■ Shared Hit (RAM)
                       </span>
@@ -546,7 +546,7 @@ export function ExplainAndPoolerLab() {
                   onChange={(e) => setAppConns(Number(e.target.value))}
                   className="w-full unpack-slider"
                 />
-                <div className="flex justify-between font-mono text-[10px] text-slate-400">
+                <div className="flex justify-between font-mono text-xs text-slate-400">
                   <span>10</span>
                   <span>300 (typical max_connections)</span>
                   <span>1,000</span>
@@ -590,7 +590,7 @@ export function ExplainAndPoolerLab() {
                       <Server className="h-4 w-4 text-sky-500" />
                       Application Pods
                     </span>
-                    <span className="font-mono text-[10.5px] font-bold text-sky-600 dark:text-sky-400">
+                    <span className="font-mono text-xs font-bold text-sky-600 dark:text-sky-400">
                       {appConns} sockets
                     </span>
                   </div>
@@ -633,7 +633,7 @@ export function ExplainAndPoolerLab() {
                       <Layers className="h-4 w-4 text-emerald-500" />
                       {usePgBouncer ? 'PgBouncer Proxy' : 'Direct TCP (No Pooler)'}
                     </span>
-                    <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                    <span className="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                       {usePgBouncer ? 'Tx Mode' : '1 : 1'}
                     </span>
                   </div>
@@ -680,7 +680,7 @@ export function ExplainAndPoolerLab() {
                       PostgreSQL Server
                     </span>
                     <span
-                      className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      className={`font-mono text-xs font-bold px-2 py-0.5 rounded-full ${
                         isOverLimit
                           ? 'bg-rose-600 text-white'
                           : isStrained
@@ -722,7 +722,7 @@ export function ExplainAndPoolerLab() {
                   </div>
                 </div>
 
-                <div className="font-mono text-[10.5px]">
+                <div className="font-mono text-xs">
                   {isOverLimit ? (
                     <span className="text-rose-600 dark:text-rose-400 font-bold">
                       FATAL: sorry, too many clients already (max_connections=300)
@@ -740,7 +740,7 @@ export function ExplainAndPoolerLab() {
             {/* Bottom Summary Telemetry Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono text-xs">
               <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3">
-                <div className="text-[10px] text-slate-400 flex items-center gap-1">
+                <div className="text-xs text-slate-400 flex items-center gap-1">
                   <Cpu className="h-3 w-3" /> PG Backend PIDs
                 </div>
                 <div className="text-base font-extrabold text-slate-900 dark:text-white mt-0.5">
@@ -748,7 +748,7 @@ export function ExplainAndPoolerLab() {
                 </div>
               </div>
               <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3">
-                <div className="text-[10px] text-slate-400 flex items-center gap-1">
+                <div className="text-xs text-slate-400 flex items-center gap-1">
                   <HardDrive className="h-3 w-3" /> Connection RAM
                 </div>
                 <div
@@ -762,7 +762,7 @@ export function ExplainAndPoolerLab() {
                 </div>
               </div>
               <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3">
-                <div className="text-[10px] text-slate-400 flex items-center gap-1">
+                <div className="text-xs text-slate-400 flex items-center gap-1">
                   <Zap className="h-3 w-3" /> Est. Query p99
                 </div>
                 <div
@@ -776,7 +776,7 @@ export function ExplainAndPoolerLab() {
                 </div>
               </div>
               <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3">
-                <div className="text-[10px] text-slate-400 flex items-center gap-1">
+                <div className="text-xs text-slate-400 flex items-center gap-1">
                   <CheckCircle2 className="h-3 w-3" /> Savings
                 </div>
                 <div className="text-base font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">

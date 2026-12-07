@@ -373,7 +373,7 @@ export function SamplingSimulatorLab() {
                   {row.name}
                 </span>
                 {row.id === 'tail' && (
-                  <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-700 dark:text-emerald-400">
+                  <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400">
                     RECOMMENDED
                   </span>
                 )}
@@ -395,7 +395,7 @@ export function SamplingSimulatorLab() {
               Live Trace Stream → {activeRow.name}
             </span>
           </div>
-          <div className="flex items-center gap-3 text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-3 text-xs font-mono text-slate-500 dark:text-slate-400">
             <span className="inline-flex items-center gap-1">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
               Healthy
@@ -415,10 +415,10 @@ export function SamplingSimulatorLab() {
           {/* Incoming Stream */}
           <div className="md:col-span-4 rounded-xl border border-zinc-200/90 dark:border-slate-800 bg-zinc-50/80 dark:bg-slate-900/70 p-3">
             <div className="flex items-center justify-between mb-2">
-              <span className="font-mono text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">
+              <span className="font-mono text-xs font-bold uppercase text-slate-500 dark:text-slate-400">
                 Incoming Traces
               </span>
-              <span className="font-mono text-[10px] text-slate-400">
+              <span className="font-mono text-xs text-slate-400">
                 seen: {streamStats.totalSeen}
               </span>
             </div>
@@ -431,7 +431,7 @@ export function SamplingSimulatorLab() {
                     animate={{ opacity: 1, scale: 1, x: 0 }}
                     exit={{ opacity: 0, scale: 0.7 }}
                     transition={{ duration: 0.22 }}
-                    className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-bold ${
+                    className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold ${
                       pkt.kind === 'error'
                         ? 'bg-rose-500 text-white'
                         : pkt.kind === 'slow'
@@ -449,11 +449,11 @@ export function SamplingSimulatorLab() {
           {/* Sampler Gate Decision Output: Stored vs Dropped */}
           <div className="md:col-span-4 rounded-xl border border-emerald-300/80 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-3">
             <div className="flex items-center justify-between mb-2">
-              <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">
+              <span className="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Stored in Backend
               </span>
-              <span className="font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+              <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
                 {streamStats.kept}
               </span>
             </div>
@@ -466,7 +466,7 @@ export function SamplingSimulatorLab() {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-bold ${
+                    className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold ${
                       pkt.kind === 'error'
                         ? 'bg-rose-500 text-white ring-2 ring-rose-500/30'
                         : pkt.kind === 'slow'
@@ -483,11 +483,11 @@ export function SamplingSimulatorLab() {
 
           <div className="md:col-span-4 rounded-xl border border-zinc-200/90 dark:border-slate-800 bg-zinc-50/80 dark:bg-slate-900/50 p-3">
             <div className="flex items-center justify-between mb-2">
-              <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase text-slate-500 dark:text-slate-400">
                 <XCircle className="h-3.5 w-3.5" />
                 Dropped (Cost Saved)
               </span>
-              <span className="font-mono text-[10px] font-bold text-slate-500 dark:text-slate-400">
+              <span className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
                 {streamStats.dropped}
               </span>
             </div>
@@ -500,7 +500,7 @@ export function SamplingSimulatorLab() {
                     animate={{ opacity: pkt.kind === 'error' ? 1 : 0.65, scale: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-bold line-through ${
+                    className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold line-through ${
                       pkt.kind === 'error'
                         ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/60'
                         : pkt.kind === 'slow'
@@ -603,7 +603,7 @@ export function SamplingSimulatorLab() {
       <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/80">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-zinc-200 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900/90 font-mono text-[10.5px] uppercase text-slate-500 dark:text-slate-400">
+            <tr className="border-b border-zinc-200 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900/90 font-mono text-xs uppercase text-slate-500 dark:text-slate-400">
               <th className="py-2.5 px-3.5">Strategy</th>
               <th className="py-2.5 px-3">Errors Kept</th>
               <th className="py-2.5 px-3">Slow Kept</th>

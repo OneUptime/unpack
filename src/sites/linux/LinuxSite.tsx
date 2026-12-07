@@ -145,7 +145,7 @@ function ProductionTriageWorkbench() {
             Interactive Production Incident Triage Playbook
           </span>
         </div>
-        <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
+        <span className="font-mono text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
           USE Method
         </span>
       </div>
@@ -165,7 +165,7 @@ function ProductionTriageWorkbench() {
                     : 'border-zinc-200 dark:border-slate-800 bg-zinc-50/70 dark:bg-slate-950/50 hover:border-zinc-300 dark:hover:border-slate-700'
                 }`}
               >
-                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 mb-1">
+                <div className="font-mono text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 mb-1">
                   {item.useAxis}
                 </div>
                 <div className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white leading-snug">
@@ -183,7 +183,7 @@ function ProductionTriageWorkbench() {
           transition={{ duration: 0.2 }}
           className="space-y-3"
         >
-          <div className="rounded-xl border border-slate-800 bg-[#0d1117] p-3.5 text-slate-200">
+          <div className="rounded-xl border border-slate-800 bg-[#14161c] p-3.5 text-slate-200">
             <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-emerald-400 mb-2">
               <Terminal className="h-3.5 w-3.5" />$ {current.command}
             </div>
