@@ -54,12 +54,16 @@ export function getSiteUrl(target: SiteConfig): string {
     return `https://${target.domain}`;
   }
   const host = window.location.hostname.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  const lang = params.get('lang');
+  const langSuffix = lang && lang !== 'en' ? `?lang=${encodeURIComponent(lang)}` : '';
+
   // On dedicated unpack*.com domains, link directly to the real sibling domain!
   if (!isLocalOrPreviewHost(host) && DOMAIN_TO_SLUG[host]) {
-    return `https://${target.domain}`;
+    return `https://${target.domain}${langSuffix ? `/${langSuffix}` : ''}`;
   }
   // Locally or on preview URLs, route cleanly inside the dev server so switching works seamlessly
-  return target.slug === 'hub' ? '/' : `/${target.slug}`;
+  return `${target.slug === 'hub' ? '/' : `/${target.slug}`}${langSuffix}`;
 }
 
 export function isExternalSiteLink(target: SiteConfig): boolean {

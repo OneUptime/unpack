@@ -46,12 +46,13 @@ export default {
       );
     }
 
-    // 3. Static asset passthrough (/assets/*, /brand/*, /favicon.svg)
+    // 3. Static asset passthrough (/assets/*, /brand/*, /i18n/*, /favicon.svg)
     const isStaticAsset =
       url.pathname.startsWith('/assets/') ||
       url.pathname.startsWith('/brand/') ||
+      url.pathname.startsWith('/i18n/') ||
       url.pathname === '/favicon.svg' ||
-      /\.(js|css|svg|png|jpg|jpeg|webp|woff2?|ico|map)$/i.test(url.pathname);
+      /\.(js|css|json|svg|png|jpg|jpeg|webp|woff2?|ico|map)$/i.test(url.pathname);
 
     if (isStaticAsset) {
       return env.ASSETS.fetch(request);

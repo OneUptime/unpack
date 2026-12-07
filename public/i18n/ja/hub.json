@@ -1,0 +1,1 @@
+{"Browser resolves DNS, completes TCP 3-way handshake, negotiates TLS 1.3, and hits the edge load balancer.":"ブラウザがDNSを解決し、TCP 3ウェイハンドシェイクを完了してTLS 1.3をネゴシエートし、エッジロードバランサーに到達します。","DNS, TCP & TLS 1.3":"DNS・TCP・TLS 1.3","Open":"開く","Stage":"ステージ","Step":"ステップ","interactive labs · ~":"件のインタラクティブラボ · 約","min":"分","ms elapsed":"ms 経過"}

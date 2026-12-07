@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { SITES, type SiteSlug } from './data/sites';
+import { I18nProvider, useI18n } from './i18n';
 import { resolveCurrentSiteSlug } from './utils/siteRouting';
 import { ThemeProvider } from './utils/theme';
 
@@ -18,6 +19,7 @@ const McpSite = lazy(() => import('./sites/mcp/McpSite'));
 
 function SiteLoadingFallback({ slug }: { slug: SiteSlug }) {
   const site = SITES[slug];
+  const { t } = useI18n();
   return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <div className="flex flex-col items-center gap-3">
@@ -25,7 +27,9 @@ function SiteLoadingFallback({ slug }: { slug: SiteSlug }) {
           className="h-9 w-9 rounded-full border-2 border-t-transparent animate-spin"
           style={{ borderColor: `${site.accent}40`, borderTopColor: site.accent }}
         />
-        <span className="font-mono text-xs text-slate-500">Unpacking {site.topic}...</span>
+        <span className="font-mono text-xs text-slate-500">
+          {t(`Unpacking ${site.topic}...`)}
+        </span>
       </div>
     </div>
   );
@@ -44,8 +48,11 @@ export default function App() {
   }, []);
 
   const handleNavigateSite = (nextSlug: SiteSlug) => {
+    const currentParams = new URLSearchParams(window.location.search);
+    const lang = currentParams.get('lang');
     const nextPath = nextSlug === 'hub' ? '/' : `/${nextSlug}`;
-    window.history.pushState({}, '', nextPath);
+    const nextSearch = lang ? `?lang=${encodeURIComponent(lang)}` : '';
+    window.history.pushState({}, '', `${nextPath}${nextSearch}`);
     setSlug(nextSlug);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
@@ -82,7 +89,9 @@ export default function App() {
 
   return (
     <ThemeProvider>
-      <Suspense fallback={<SiteLoadingFallback slug={slug} />}>{renderSite()}</Suspense>
+      <I18nProvider siteSlug={slug}>
+        <Suspense fallback={<SiteLoadingFallback slug={slug} />}>{renderSite()}</Suspense>
+      </I18nProvider>
     </ThemeProvider>
   );
 }

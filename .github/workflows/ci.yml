@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck:
+    name: TypeScript Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+
+  test:
+    name: Unit, Worker, i18n & Render Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  build-and-seo:
+    name: Production Build & Per-Domain SEO Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Verify all 12 site HTML, sitemap, and robots artifacts
+        run: |
+          node -e '
+          const fs = require("node:fs");
+          const sites = [
+            ["hub", "unpackdev.com"],
+            ["docker", "unpackdocker.com"],
+            ["kubernetes", "unpackkubernetes.com"],
+            ["networking", "unpacknetworking.com"],
+            ["opentelemetry", "unpackopentelemetry.com"],
+            ["observability", "unpackobservability.com"],
+            ["sre", "unpacksre.com"],
+            ["prometheus", "unpackprometheus.com"],
+            ["linux", "unpacklinux.com"],
+            ["terraform", "unpackterraform.com"],
+            ["postgres", "unpackpostgres.com"],
+            ["mcp", "unpackmcp.com"],
+          ];
+          for (const [slug, domain] of sites) {
+            const html = fs.readFileSync(`dist/_sites/${slug}.html`, "utf8");
+            if (!html.includes(`https://${domain}/`)) {
+              throw new Error(`Missing canonical domain ${domain} in dist/_sites/${slug}.html`);
+            }
+            if (!html.includes(`window.__UNPACK_SITE__="${slug}"`)) {
+              throw new Error(`Missing site bootstrap for ${slug}`);
+            }
+            const sitemap = fs.readFileSync(`dist/_sitemaps/${slug}.xml`, "utf8");
+            if (!sitemap.includes(`https://${domain}/`)) {
+              throw new Error(`Invalid sitemap for ${slug}`);
+            }
+            const robots = fs.readFileSync(`dist/_robots/${slug}.txt`, "utf8");
+            if (!robots.includes(`https://${domain}/sitemap.xml`)) {
+              throw new Error(`Invalid robots.txt for ${slug}`);
+            }
+          }
+          console.log(`Verified SEO artifacts for all ${sites.length} Unpack sites.`);
+          '

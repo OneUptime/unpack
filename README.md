@@ -19,6 +19,13 @@ Interactive, visual, beginner-to-advanced engineering guides — free and open s
 | **UnpackPostgres** | `unpackpostgres.com` | — | Query planner, B-Tree vs Seq Scan, MVCC & VACUUM, WAL crash recovery, EXPLAIN |
 | **UnpackMCP** | `unpackmcp.com` | — | M×N collapse, JSON-RPC 2.0, Tools/Resources/Prompts, transports, security, AI SRE |
 
+## Localization (8 Languages + RTL)
+
+Every Unpack site supports **8 global languages** out of the box via the header language switcher (auto-detected from `?lang=`, `localStorage`, or browser locale):
+
+- English (`en`), Español (`es`), Français (`fr`), Deutsch (`de`), Português (`pt`), 日本語 (`ja`), 简体中文 (`zh`), and العربية (`ar` with full RTL layout).
+- Translation dictionaries live in `public/i18n/<lang>/<site>.json` and are lazy-loaded per site & language so English visitors download zero translation overhead.
+
 ## Local Development
 
 ```bash
