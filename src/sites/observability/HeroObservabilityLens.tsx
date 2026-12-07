@@ -47,7 +47,7 @@ export function HeroObservabilityLens() {
         </div>
       </div>
 
-      <div className="px-4 py-7 sm:px-10 sm:py-9 bg-[var(--bg-paper)]/55 dark:bg-[#110f1d]">
+      <div className="px-4 py-7 sm:px-10 sm:py-9 bg-gradient-to-b from-white via-[var(--bg-paper)]/50 to-[var(--bg-paper)]/80 dark:from-[#151224] dark:to-[#0e0c18]">
         <svg
           viewBox="0 0 920 232"
           className="w-full h-auto select-none"

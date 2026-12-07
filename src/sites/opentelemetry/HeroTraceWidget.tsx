@@ -70,13 +70,18 @@ export function HeroTraceWidget() {
         </div>
       </div>
 
-      <div className="px-4 py-6 sm:px-10 sm:py-8 bg-[var(--bg-paper)]/55 dark:bg-[#120e1e]">
+      <div className="px-4 py-6 sm:px-10 sm:py-8 bg-gradient-to-b from-white via-[var(--bg-paper)]/50 to-[var(--bg-paper)]/80 dark:from-[#161026] dark:to-[#0e0a19]">
         <svg
           viewBox="0 0 920 264"
           className="w-full h-auto select-none"
           role="img"
           aria-label="Glass prism diagram showing one user request splitting via OpenTelemetry into Traces, Metrics, and Logs"
         >
+          <defs>
+            <filter id="otelShadow" x="-25%" y="-25%" width="150%" height="150%">
+              <feDropShadow dx="0" dy="10" stdDeviation="12" floodColor="#4c1d95" floodOpacity={isDark ? '0.45' : '0.09'} />
+            </filter>
+          </defs>
           {/* Incoming Beam */}
           <line x1="210" y1="132" x2="352" y2="132" stroke={slow ? rose : ink} strokeWidth="3.5" strokeLinecap="round" />
 

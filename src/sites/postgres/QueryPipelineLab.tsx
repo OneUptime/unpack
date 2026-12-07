@@ -1,684 +1,446 @@
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import {
-  ArrowRight,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Cpu,
-  Database,
-  FileCode2,
-  HardDrive,
-  Layers,
-  Pause,
-  Play,
-  Sparkles,
-} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { Play } from 'lucide-react';
 import { InteractiveLab } from '../../components/LearningBlocks';
+import { useTheme } from '../../utils/theme';
 
-type QueryId = 'select' | 'join' | 'insert';
+type PresetId = 'user' | 'orders' | 'noindex';
 
-interface PlanCandidate {
-  name: string;
-  cost: number;
-  maxCost: number;
-  winner: boolean;
-  reason: string;
-}
-
-interface QueryScenario {
-  id: QueryId;
+interface QueryPreset {
+  id: PresetId;
   label: string;
-  badge: string;
   sql: string;
-  parseNodes: { type: string; value: string; indent: number }[];
-  rewriteNote: string;
-  rewriteSql: string;
-  candidates: PlanCandidate[];
-  pageAction: string;
-  pageId: string;
-  warmMs: number;
-  coldMs: number;
-  isWrite: boolean;
-  resultColumns: string[];
-  resultRows: string[][];
+  clauseTag: string;
+  parserDetail: string;
+  planName: string;
+  planShort: string;
+  pagesLabel: string;
+  pagesRead: number;
+  totalPages: number;
+  latencyLabel: string;
+  tone: 'emerald' | 'blue' | 'amber';
+  takeaway: string;
 }
 
-const SCENARIOS: Record<QueryId, QueryScenario> = {
-  select: {
-    id: 'select',
-    label: 'SELECT by ID',
-    badge: 'Point Lookup',
-    sql: 'SELECT id, email, plan FROM users WHERE id = 4821;',
-    parseNodes: [
-      { type: 'SelectStmt', value: 'TargetList: [id, email, plan]', indent: 0 },
-      { type: 'RangeVar', value: 'relation: public.users (OID 16402)', indent: 1 },
-      { type: 'A_Expr (=)', value: 'ColumnRef(id) = Const(4821::int4)', indent: 1 },
-    ],
-    rewriteNote:
-      'No views or rewrite rules apply on public.users. Catalog metadata confirms users.id has a unique B-Tree index (users_pkey).',
-    rewriteSql: 'SELECT id, email, plan FROM public.users WHERE id = 4821::integer;',
-    candidates: [
-      {
-        name: 'Index Scan using users_pkey',
-        cost: 8.44,
-        maxCost: 18420,
-        winner: true,
-        reason: '3 B-Tree hops + 1 heap page fetch (estimated 1 row)',
-      },
-      {
-        name: 'Seq Scan on users',
-        cost: 18420,
-        maxCost: 18420,
-        winner: false,
-        reason: 'Must read all 14,285 8 KB pages (1,000,000 rows)',
-      },
-    ],
-    pageAction: 'Fetch 8 KB Heap Page #412 via ctid=(412, 7)',
-    pageId: 'Page #412',
-    warmMs: 0.35,
-    coldMs: 4.8,
-    isWrite: false,
-    resultColumns: ['id', 'email', 'plan'],
-    resultRows: [['4821', 'maya@acme.dev', 'enterprise']],
-  },
-  join: {
-    id: 'join',
-    label: 'JOIN orders + users',
-    badge: 'Hash Join',
-    sql: "SELECT u.email, o.total_cents FROM orders o JOIN users u ON u.id = o.user_id WHERE o.status = 'paid' LIMIT 3;",
-    parseNodes: [
-      { type: 'SelectStmt', value: 'TargetList: [u.email, o.total_cents] · LIMIT 3', indent: 0 },
-      { type: 'JoinExpr (INNER)', value: 'orders o ⋈ users u ON (u.id = o.user_id)', indent: 1 },
-      { type: 'A_Expr (=)', value: "Filter: o.status = 'paid'::text", indent: 2 },
-    ],
-    rewriteNote:
-      'Rewriter resolves table aliases (o, u), checks column types, and pushes the WHERE filter down to the orders scan before joining.',
-    rewriteSql:
-      "SELECT u.email, o.total_cents FROM public.orders o INNER JOIN public.users u ON (u.id = o.user_id) WHERE o.status = 'paid' LIMIT 3;",
-    candidates: [
-      {
-        name: 'Hash Join (Index Scan orders + Hash users)',
-        cost: 142.6,
-        maxCost: 9840,
-        winner: true,
-        reason: 'Builds small in-memory hash table in work_mem, probes in O(1)',
-      },
-      {
-        name: 'Nested Loop Join',
-        cost: 2940,
-        maxCost: 9840,
-        winner: false,
-        reason: 'Repeated inner lookups are pricier when thousands of paid orders match',
-      },
-      {
-        name: 'Merge Join (Requires Sort)',
-        cost: 9840,
-        maxCost: 9840,
-        winner: false,
-        reason: 'Sorting both relations adds heavy CPU & temp-file cost',
-      },
-    ],
-    pageAction: 'Probe Hash Table in work_mem + read matched 8 KB heap pages',
-    pageId: 'Pages #88, #412',
-    warmMs: 2.1,
-    coldMs: 18.4,
-    isWrite: false,
-    resultColumns: ['email', 'total_cents'],
-    resultRows: [
-      ['maya@acme.dev', '9900'],
-      ['liam@orbital.io', '24500'],
-      ['sara@finops.co', '4900'],
-    ],
-  },
-  insert: {
-    id: 'insert',
-    label: 'INSERT new order',
-    badge: 'Write + WAL',
-    sql: "INSERT INTO orders (user_id, total_cents, status) VALUES (4821, 9900, 'paid') RETURNING id;",
-    parseNodes: [
-      { type: 'InsertStmt', value: 'relation: public.orders (OID 16419)', indent: 0 },
-      { type: 'ValuesList', value: '(4821, 9900, \'paid\') + DEFAULT nextval(orders_id_seq)', indent: 1 },
-      { type: 'ReturningList', value: 'RETURNING id', indent: 1 },
-    ],
-    rewriteNote:
-      'Rewriter fills default expressions (id = nextval(), created_at = now()) and verifies NOT NULL + foreign-key trigger checks.',
-    rewriteSql:
-      "INSERT INTO public.orders (id, user_id, total_cents, status) VALUES (90412, 4821, 9900, 'paid') RETURNING id;",
-    candidates: [
-      {
-        name: 'ModifyTable (Insert) + Free Space Map lookup',
-        cost: 0.01,
-        maxCost: 1,
-        winner: true,
-        reason: 'Finds an 8 KB page with free bytes via FSM, appends tuple, logs WAL',
-      },
-    ],
-    pageAction: 'Write new tuple into 8 KB Page #904 (marked DIRTY) + append WAL LSN',
-    pageId: 'Page #904 (DIRTY)',
-    warmMs: 1.1,
-    coldMs: 3.4,
-    isWrite: true,
-    resultColumns: ['id (RETURNING)'],
-    resultRows: [['90412']],
-  },
-};
+const TOTAL_TABLE_PAGES = 14285;
 
-const PIPELINE_STEPS = [
-  { id: 'parse', label: '1. Parser', short: 'AST Tree', icon: FileCode2 },
-  { id: 'rewrite', label: '2. Rewriter', short: 'Views & Rules', icon: Layers },
-  { id: 'plan', label: '3. Cost Planner', short: 'Best Plan', icon: Cpu },
-  { id: 'execute', label: '4. Executor', short: '8 KB Pages', icon: HardDrive },
-  { id: 'result', label: '5. Result', short: 'Rows Sent', icon: CheckCircle2 },
-] as const;
+const PRESETS: QueryPreset[] = [
+  {
+    id: 'user',
+    label: 'Find 1 User',
+    sql: 'SELECT email, plan FROM users WHERE id = 4821;',
+    clauseTag: 'WHERE id = 4821',
+    parserDetail: 'users_pkey index',
+    planName: 'B-Tree Index Scan',
+    planShort: 'B-Tree Index',
+    pagesLabel: '4 pages · 32 KB',
+    pagesRead: 4,
+    totalPages: TOTAL_TABLE_PAGES,
+    latencyLabel: '0.4 ms',
+    tone: 'emerald',
+    takeaway:
+      'Because users.id has a primary-key B-Tree index, Postgres jumps directly to 1 row in 4 pages (0.4 ms) instead of reading the whole table.',
+  },
+  {
+    id: 'orders',
+    label: 'Top 10 Orders',
+    sql: 'SELECT id, total FROM orders ORDER BY created_at DESC LIMIT 10;',
+    clauseTag: 'ORDER BY + LIMIT 10',
+    parserDetail: 'created_at index',
+    planName: 'Index Scan Backward',
+    planShort: 'Sorted Index',
+    pagesLabel: '12 pages · 96 KB',
+    pagesRead: 12,
+    totalPages: TOTAL_TABLE_PAGES,
+    latencyLabel: '1.8 ms',
+    tone: 'blue',
+    takeaway:
+      'Walking the created_at index in reverse lets Postgres return the 10 newest orders immediately and stop — avoiding an expensive full-table sort.',
+  },
+  {
+    id: 'noindex',
+    label: 'Filter Without Index',
+    sql: "SELECT email FROM users WHERE country = 'JP';",
+    clauseTag: "WHERE country = 'JP'",
+    parserDetail: 'No index on country',
+    planName: 'Sequential Scan',
+    planShort: 'Full Table Scan',
+    pagesLabel: '14,285 pages · 114 MB',
+    pagesRead: TOTAL_TABLE_PAGES,
+    totalPages: TOTAL_TABLE_PAGES,
+    latencyLabel: '148 ms',
+    tone: 'amber',
+    takeaway:
+      'Without an index on country, the Planner has no shortcut — the Executor must scan all 14,285 pages (1,000,000 rows), taking 370× longer.',
+  },
+];
 
 export function QueryPipelineLab() {
-  const [queryId, setQueryId] = useState<QueryId>('select');
-  const [step, setStep] = useState<number>(0);
-  const [playing, setPlaying] = useState<boolean>(false);
-  const [warmCache, setWarmCache] = useState<boolean>(true);
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
 
-  const scenario = SCENARIOS[queryId];
+  const [presetId, setPresetId] = useState<PresetId>('user');
+  const [activeStage, setActiveStage] = useState<number>(3); // 0..3 lit progress
+  const timersRef = useRef<number[]>([]);
+
+  const preset = PRESETS.find((p) => p.id === presetId) ?? PRESETS[0];
+
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  }, []);
 
   useEffect(() => {
-    if (!playing) return;
-    if (step >= PIPELINE_STEPS.length - 1) {
-      setPlaying(false);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setStep((s) => Math.min(PIPELINE_STEPS.length - 1, s + 1));
-    }, 1500);
-    return () => window.clearTimeout(timer);
-  }, [playing, step]);
+    return () => clearTimers();
+  }, [clearTimers]);
 
-  const handleSelectQuery = (nextId: QueryId) => {
-    setQueryId(nextId);
-    setStep(0);
-    setPlaying(false);
+  const animatePipeline = useCallback(() => {
+    clearTimers();
+    setActiveStage(0);
+    [1, 2, 3].forEach((stageNum, idx) => {
+      const id = window.setTimeout(() => {
+        timersRef.current = timersRef.current.filter((t) => t !== id);
+        setActiveStage(stageNum);
+      }, (idx + 1) * 260);
+      timersRef.current.push(id);
+    });
+  }, [clearTimers]);
+
+  const handleSelectPreset = (id: PresetId) => {
+    setPresetId(id);
+    animatePipeline();
   };
 
   const handleReset = () => {
-    setStep(0);
-    setPlaying(false);
+    clearTimers();
+    setPresetId('user');
+    setActiveStage(3);
   };
 
-  const handleTogglePlay = () => {
-    if (playing) {
-      setPlaying(false);
-    } else {
-      if (step >= PIPELINE_STEPS.length - 1) {
-        setStep(0);
-      }
-      setPlaying(true);
-    }
-  };
+  // Theme-aware museum-grade SVG palette
+  const accent =
+    preset.tone === 'emerald'
+      ? isDark
+        ? '#34d399'
+        : '#059669'
+      : preset.tone === 'blue'
+        ? isDark
+          ? '#60a5fa'
+          : '#1d4ed8'
+        : isDark
+          ? '#fbbf24'
+          : '#d97706';
 
-  const latencyMs = warmCache ? scenario.warmMs : scenario.coldMs;
+  const accentSoftBg =
+    preset.tone === 'emerald'
+      ? isDark
+        ? 'rgba(52,211,153,0.13)'
+        : '#ecfdf5'
+      : preset.tone === 'blue'
+        ? isDark
+          ? 'rgba(96,165,250,0.14)'
+          : '#eff6ff'
+        : isDark
+          ? 'rgba(251,191,36,0.14)'
+          : '#fffbeb';
+
+  const cardFill = isDark ? '#1a1e2c' : '#ffffff';
+  const cardStroke = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.09)';
+  const wireIdle = isDark ? 'rgba(255,255,255,0.13)' : 'rgba(15,23,42,0.13)';
+  const ink = isDark ? '#f5f5f7' : '#0f1115';
+  const muted = isDark ? '#9ca3af' : '#64748b';
+
+  const stages = [
+    {
+      index: 0,
+      step: '01',
+      title: 'SQL Query',
+      detail: preset.clauseTag,
+      sub: '1,000,000 rows',
+      x: 20,
+      emphasis: false,
+    },
+    {
+      index: 1,
+      step: '02',
+      title: 'Parser',
+      detail: 'Syntax Verified',
+      sub: preset.parserDetail,
+      x: 240,
+      emphasis: false,
+    },
+    {
+      index: 2,
+      step: '03',
+      title: 'Planner',
+      detail: preset.planShort,
+      sub: preset.tone === 'amber' ? 'High I/O cost' : 'Cheapest path',
+      x: 460,
+      emphasis: true,
+    },
+    {
+      index: 3,
+      step: '04',
+      title: 'Executor',
+      detail: preset.latencyLabel,
+      sub: preset.pagesLabel,
+      x: 680,
+      emphasis: true,
+    },
+  ];
+
+  const scanPct =
+    preset.pagesRead >= preset.totalPages
+      ? 100
+      : Math.max(1.6, (preset.pagesRead / preset.totalPages) * 100);
 
   return (
     <InteractiveLab
-      title="Query Execution Pipeline Animator"
-      subtitle="Step through how PostgreSQL turns raw SQL text into 8 KB page reads and result rows"
-      badge="Lab 1 · Engine Internals"
+      title="How PostgreSQL Plans & Executes a Query"
+      subtitle="Choose a query preset to trace it through SQL → Parser → Planner → Executor and see the chosen scan plan."
       onReset={handleReset}
       controls={
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleTogglePlay}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 text-xs font-bold shadow-xs transition cursor-pointer"
-          >
-            {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            {playing ? 'Pause' : step >= 4 ? 'Replay' : 'Auto-Play'}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setPlaying(false);
-              setStep((s) => Math.max(0, s - 1));
-            }}
-            disabled={step === 0}
-            aria-label="Previous stage"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-40 hover:bg-zinc-100 dark:hover:bg-slate-700 transition cursor-pointer disabled:cursor-not-allowed"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setPlaying(false);
-              setStep((s) => Math.min(PIPELINE_STEPS.length - 1, s + 1));
-            }}
-            disabled={step === PIPELINE_STEPS.length - 1}
-            aria-label="Next stage"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-40 hover:bg-zinc-100 dark:hover:bg-slate-700 transition cursor-pointer disabled:cursor-not-allowed"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={animatePipeline}
+          className="inline-flex items-center gap-1.5 rounded-full bg-zinc-950 dark:bg-white px-4 py-2 text-xs font-semibold text-white dark:text-zinc-950 hover:opacity-90 transition cursor-pointer"
+        >
+          <Play className="h-3 w-3 fill-current" />
+          Replay
+        </button>
       }
     >
       <div className="space-y-5">
-        {/* Query Selector & Cache Toggle */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
-            {(Object.keys(SCENARIOS) as QueryId[]).map((id) => {
-              const item = SCENARIOS[id];
-              const active = id === queryId;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => handleSelectQuery(id)}
-                  className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                    active
-                      ? 'border-blue-500 bg-blue-600 text-white shadow-xs'
-                      : 'border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-blue-400/60'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="inline-flex items-center rounded-xl border border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1 self-start sm:self-auto">
-            <button
-              type="button"
-              onClick={() => setWarmCache(true)}
-              className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
-                warmCache
-                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
+        {/* Main Luminous Porcelain Stage */}
+        <div className="rounded-3xl border border-zinc-900/8 dark:border-white/10 bg-white dark:bg-[#151821] p-5 sm:p-8 shadow-[0_18px_50px_-30px_rgba(15,23,42,0.16)] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.6)]">
+          {/* Top Bar: 3 Preset Query Pills + Headline Latency & Plan */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-zinc-900/6 dark:border-white/8">
+            <div
+              role="group"
+              aria-label="SQL query presets"
+              className="inline-flex flex-wrap items-center rounded-full border border-zinc-900/8 dark:border-white/10 bg-zinc-100/85 dark:bg-white/[0.05] p-1 gap-0.5"
             >
-              Warm Shared Buffers
-            </button>
-            <button
-              type="button"
-              onClick={() => setWarmCache(false)}
-              className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
-                !warmCache
-                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              Cold Disk Read
-            </button>
-          </div>
-        </div>
+              {PRESETS.map((item) => {
+                const active = item.id === presetId;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleSelectPreset(item.id)}
+                    className={`rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                      active
+                        ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 shadow-xs'
+                        : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
 
-        {/* Active SQL Input */}
-        <div className="rounded-xl border border-slate-800 bg-[#14161c] px-4 py-3 font-mono text-xs text-slate-200 flex flex-wrap items-center justify-between gap-2">
-          <div className="overflow-x-auto">
-            <span className="text-slate-500 select-none mr-2">psql&gt;</span>
-            <span>{scenario.sql}</span>
-          </div>
-          <span className="rounded-full bg-blue-500/20 text-blue-300 px-2.5 py-0.5 text-xs font-bold">
-            {scenario.badge}
-          </span>
-        </div>
-
-        {/* Horizontal 5-Stage Pipeline Track */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-          {PIPELINE_STEPS.map((st, idx) => {
-            const Icon = st.icon;
-            const isActive = idx === step;
-            const isPast = idx < step;
-            return (
-              <button
-                key={st.id}
-                type="button"
-                onClick={() => {
-                  setPlaying(false);
-                  setStep(idx);
-                }}
-                className={`relative rounded-xl border p-3 text-left transition cursor-pointer ${
-                  isActive
-                    ? 'border-blue-500 bg-blue-500/12 dark:bg-blue-500/18 shadow-[0_0_0_3px_rgba(37,99,235,0.16)]'
-                    : isPast
-                      ? 'border-emerald-500/40 bg-emerald-500/8 dark:bg-emerald-500/10'
-                      : 'border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700'
+            <div className="flex items-center gap-3">
+              <span
+                className={`rounded-full px-3 py-1 font-mono text-xs font-semibold ${
+                  preset.tone === 'emerald'
+                    ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                    : preset.tone === 'blue'
+                      ? 'bg-blue-500/12 text-blue-700 dark:text-blue-300'
+                      : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
                 }`}
               >
-                <div className="flex items-center justify-between mb-1.5">
-                  <div
-                    className={`flex h-7 w-7 items-center justify-center rounded-lg ${
-                      isActive
-                        ? 'bg-blue-600 text-white'
-                        : isPast
-                          ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-zinc-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                  </div>
-                  {isActive && (
-                    <motion.span
-                      layoutId="pg-pipeline-pulse"
-                      className="h-2 w-2 rounded-full bg-blue-500 animate-ping"
+                {preset.planName}
+              </span>
+              <span
+                className="font-mono text-2xl sm:text-3xl font-bold tracking-tight"
+                style={{ color: accent }}
+              >
+                {preset.latencyLabel}
+              </span>
+            </div>
+          </div>
+
+          {/* Airy Luminous SQL Ribbon */}
+          <div className="mt-6 rounded-2xl border border-zinc-900/8 dark:border-white/10 bg-zinc-50/90 dark:bg-white/[0.03] px-5 py-3.5 font-mono text-xs sm:text-[14.5px] text-zinc-800 dark:text-zinc-200 overflow-x-auto">
+            <span className="text-zinc-400 dark:text-zinc-500 select-none mr-2.5">SQL</span>
+            <span>{preset.sql}</span>
+          </div>
+
+          {/* Spacious 4-Stage Horizontal Pipeline SVG */}
+          <div className="pt-6 pb-2">
+            <svg
+              viewBox="0 0 880 174"
+              className="w-full h-auto select-none"
+              role="img"
+              aria-label="Four-stage PostgreSQL query pipeline from SQL Query through Parser and Planner to Executor"
+            >
+              <defs>
+                <filter id="qpLabShadow" x="-15%" y="-20%" width="130%" height="150%">
+                  <feDropShadow
+                    dx="0"
+                    dy="8"
+                    stdDeviation="10"
+                    floodColor="#0f172a"
+                    floodOpacity={isDark ? '0.4' : '0.07'}
+                  />
+                </filter>
+                <radialGradient id="qpLabAura" cx="65%" cy="50%" r="48%">
+                  <stop offset="0%" stopColor={accent} stopOpacity={isDark ? '0.15' : '0.09'} />
+                  <stop offset="100%" stopColor={accent} stopOpacity="0" />
+                </radialGradient>
+              </defs>
+
+              <ellipse cx="560" cy="88" rx="310" ry="76" fill="url(#qpLabAura)" />
+
+              {/* Connectors Between the 4 Stages */}
+              {[0, 1, 2].map((connIdx) => {
+                const x1 = 202 + connIdx * 220;
+                const x2 = x1 + 32;
+                const lit = activeStage > connIdx;
+                return (
+                  <g key={connIdx}>
+                    <line
+                      x1={x1}
+                      y1="86"
+                      x2={x2}
+                      y2="86"
+                      stroke={lit ? accent : wireIdle}
+                      strokeWidth={lit ? 2.6 : 1.8}
+                      strokeLinecap="round"
                     />
-                  )}
-                </div>
-                <div className="text-xs font-bold text-slate-900 dark:text-white">{st.label}</div>
-                <div className="font-mono text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  {st.short}
-                </div>
-              </button>
-            );
-          })}
+                    <polygon
+                      points={`${x2 + 6},86 ${x2 - 3},81 ${x2 - 3},91`}
+                      fill={lit ? accent : wireIdle}
+                    />
+                  </g>
+                );
+              })}
+
+              {/* 4 Sculptural Stage Cards */}
+              {stages.map((st) => {
+                const reached = activeStage >= st.index;
+                const isCurrent = activeStage === st.index;
+                const highlightCard = reached && st.emphasis;
+                const cx = st.x + 91;
+
+                return (
+                  <motion.g
+                    key={st.step}
+                    filter="url(#qpLabShadow)"
+                    initial={false}
+                    animate={{
+                      y: isCurrent ? -3 : 0,
+                      opacity: reached ? 1 : 0.45,
+                    }}
+                    transition={{ duration: 0.28, ease: 'easeOut' }}
+                  >
+                    <rect
+                      x={st.x}
+                      y="24"
+                      width="182"
+                      height="124"
+                      rx="20"
+                      fill={highlightCard ? accentSoftBg : cardFill}
+                      stroke={
+                        highlightCard
+                          ? accent
+                          : reached
+                            ? isDark
+                              ? 'rgba(255,255,255,0.2)'
+                              : 'rgba(15,23,42,0.18)'
+                            : cardStroke
+                      }
+                      strokeWidth={highlightCard || isCurrent ? 2 : 1.3}
+                    />
+
+                    {/* Step Index Eyebrow */}
+                    <text
+                      x={cx}
+                      y="50"
+                      textAnchor="middle"
+                      fontSize="11"
+                      fontFamily="JetBrains Mono, monospace"
+                      fontWeight="600"
+                      letterSpacing="1.2"
+                      fill={highlightCard ? accent : muted}
+                    >
+                      {`STAGE ${st.step}`}
+                    </text>
+
+                    {/* Stage Name */}
+                    <text
+                      x={cx}
+                      y="78"
+                      textAnchor="middle"
+                      fontSize="18"
+                      fontFamily="Inter, -apple-system, sans-serif"
+                      fontWeight="700"
+                      fill={ink}
+                    >
+                      {st.title}
+                    </text>
+
+                    {/* Primary Stage Output */}
+                    <text
+                      x={cx}
+                      y="107"
+                      textAnchor="middle"
+                      fontSize={st.index === 3 ? '17' : '13'}
+                      fontFamily="JetBrains Mono, monospace"
+                      fontWeight="700"
+                      fill={highlightCard ? accent : ink}
+                    >
+                      {st.detail}
+                    </text>
+
+                    {/* Concise Supporting Fact */}
+                    <text
+                      x={cx}
+                      y="130"
+                      textAnchor="middle"
+                      fontSize="11.5"
+                      fontFamily="Inter, -apple-system, sans-serif"
+                      fill={muted}
+                    >
+                      {st.sub}
+                    </text>
+                  </motion.g>
+                );
+              })}
+            </svg>
+          </div>
+
+          {/* Clean Pages Scanned Proportion Bar */}
+          <div className="mt-4 pt-5 border-t border-zinc-900/6 dark:border-white/8">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 text-sm">
+              <span className="font-medium text-zinc-600 dark:text-zinc-400">
+                8 KB Table Pages Read
+              </span>
+              <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100">
+                {preset.pagesRead.toLocaleString()} / {preset.totalPages.toLocaleString()} pages
+              </span>
+            </div>
+            <div className="h-3 w-full rounded-full bg-zinc-100 dark:bg-white/[0.06] overflow-hidden">
+              <motion.div
+                initial={false}
+                animate={{ width: `${scanPct}%` }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                style={{ backgroundColor: accent }}
+                className="h-full rounded-full"
+              />
+            </div>
+          </div>
         </div>
 
-        {/* Stage Deep Visual Inspector */}
-        <div className="rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/90 p-4 sm:p-5 min-h-[245px]">
-          <AnimatePresence mode="wait">
-            {step === 0 && (
-              <motion.div
-                key="stage-parse"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                className="space-y-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                    Stage 1 · Parser & Semantic Analyzer
-                  </span>
-                  <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                    Catalog check: pg_class · pg_attribute
-                  </span>
-                </div>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                  Postgres checks your SQL grammar and converts raw text into an internal{' '}
-                  <strong className="text-slate-900 dark:text-white">Parse Tree (AST)</strong>,
-                  verifying that every table and column exists and types match.
-                </p>
-                <div className="space-y-2 rounded-xl border border-zinc-200/80 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900/80 p-3.5 font-mono text-xs">
-                  {scenario.parseNodes.map((node, i) => (
-                    <motion.div
-                      key={node.type + i}
-                      initial={{ opacity: 0, x: -8 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: i * 0.1 }}
-                      style={{ marginLeft: `${node.indent * 20}px` }}
-                      className="flex flex-wrap items-center gap-2 rounded-lg border border-blue-500/25 bg-white dark:bg-slate-950 px-3 py-1.5"
-                    >
-                      <span className="font-bold text-blue-600 dark:text-blue-400">
-                        {node.type}
-                      </span>
-                      <ArrowRight className="h-3 w-3 text-slate-400" />
-                      <span className="text-slate-700 dark:text-slate-200">{node.value}</span>
-                    </motion.div>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-
-            {step === 1 && (
-              <motion.div
-                key="stage-rewrite"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                className="space-y-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                    Stage 2 · Query Rewriter
-                  </span>
-                  <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                    pg_rewrite rules & views
-                  </span>
-                </div>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                  {scenario.rewriteNote}
-                </p>
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/8 dark:bg-emerald-950/30 p-3.5">
-                  <div className="font-mono text-xs font-bold uppercase text-emerald-700 dark:text-emerald-300 mb-1.5">
-                    Canonical Rewritten Query Tree
-                  </div>
-                  <div className="font-mono text-xs text-slate-800 dark:text-slate-200 break-words">
-                    {scenario.rewriteSql}
-                  </div>
-                </div>
-              </motion.div>
-            )}
-
-            {step === 2 && (
-              <motion.div
-                key="stage-plan"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                className="space-y-3.5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                    Stage 3 · Cost-Based Query Planner (Optimizer)
-                  </span>
-                  <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                    Uses table stats from pg_statistic
-                  </span>
-                </div>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                  Postgres enumerates possible execution strategies, estimates I/O + CPU cost units
-                  using table histograms, and picks the cheapest plan.
-                </p>
-                <div className="space-y-2.5">
-                  {scenario.candidates.map((cand) => {
-                    const widthPct = Math.max(
-                      6,
-                      Math.min(100, Math.round((cand.cost / cand.maxCost) * 100)),
-                    );
-                    return (
-                      <div
-                        key={cand.name}
-                        className={`rounded-xl border p-3 ${
-                          cand.winner
-                            ? 'border-emerald-500/50 bg-emerald-500/8 dark:bg-emerald-950/25'
-                            : 'border-zinc-200 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900/60'
-                        }`}
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-900 dark:text-white">
-                              {cand.name}
-                            </span>
-                            {cand.winner && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                                <Sparkles className="h-2.5 w-2.5" />
-                                Chosen Plan
-                              </span>
-                            )}
-                          </div>
-                          <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-200">
-                            cost={cand.cost.toLocaleString()}
-                          </span>
-                        </div>
-                        <div className="h-2 w-full rounded-full bg-zinc-200 dark:bg-slate-800 overflow-hidden mb-1.5">
-                          <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: `${widthPct}%` }}
-                            transition={{ duration: 0.5 }}
-                            className={`h-full rounded-full ${
-                              cand.winner ? 'bg-emerald-500' : 'bg-amber-500/80'
-                            }`}
-                          />
-                        </div>
-                        <div className="text-[11.5px] text-slate-500 dark:text-slate-400">
-                          {cand.reason}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </motion.div>
-            )}
-
-            {step === 3 && (
-              <motion.div
-                key="stage-exec"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                className="space-y-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                    Stage 4 · Executor, Shared Buffers & 8 KB Pages
-                  </span>
-                  <span
-                    className={`font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-                      warmCache
-                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                    }`}
-                  >
-                    {warmCache ? 'Shared Buffer HIT (RAM)' : 'Buffer MISS → Disk Fetch'}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                  {/* Shared Buffers RAM */}
-                  <div
-                    className={`rounded-xl border p-3.5 ${
-                      warmCache
-                        ? 'border-emerald-500/45 bg-emerald-500/6 dark:bg-emerald-950/20'
-                        : 'border-blue-500/40 bg-blue-500/6 dark:bg-blue-950/20'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                        <Database className="h-3.5 w-3.5 text-blue-500" />
-                        Shared Buffers (RAM Pool)
-                      </span>
-                      <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                        8 KB slots
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-4 gap-1.5 mb-2.5">
-                      {['#12', '#88', '#412', '#904'].map((pg) => {
-                        const highlighted =
-                          (queryId === 'select' && pg === '#412') ||
-                          (queryId === 'join' && (pg === '#88' || pg === '#412')) ||
-                          (queryId === 'insert' && pg === '#904');
-                        return (
-                          <motion.div
-                            key={pg}
-                            animate={highlighted ? { scale: [1, 1.08, 1] } : {}}
-                            transition={{ duration: 0.6 }}
-                            className={`rounded-lg border px-2 py-2 text-center font-mono text-xs font-bold ${
-                              highlighted
-                                ? scenario.isWrite
-                                  ? 'border-amber-500 bg-amber-500/20 text-amber-800 dark:text-amber-200'
-                                  : 'border-emerald-500 bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'
-                                : 'border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400'
-                            }`}
-                          >
-                            {pg}
-                            <div className="text-xs font-normal opacity-80">
-                              {highlighted ? (scenario.isWrite ? 'DIRTY' : 'HIT') : '8 KB'}
-                            </div>
-                          </motion.div>
-                        );
-                      })}
-                    </div>
-                    <div className="text-[11.5px] text-slate-600 dark:text-slate-300">
-                      {scenario.pageAction}
-                    </div>
-                  </div>
-
-                  {/* Anatomy of one 8 KB Heap Page */}
-                  <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-zinc-50 dark:bg-slate-900/70 p-3.5">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-bold text-slate-900 dark:text-white">
-                        Inside {scenario.pageId} (8,192 bytes)
-                      </span>
-                      <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                        {warmCache ? 'RAM (~0.01ms)' : 'NVMe/SSD (~1.5ms)'}
-                      </span>
-                    </div>
-                    <div className="space-y-1.5 font-mono text-xs">
-                      <div className="flex items-center justify-between rounded bg-slate-200/80 dark:bg-slate-800 px-2.5 py-1 text-slate-700 dark:text-slate-300">
-                        <span>PageHeaderData (LSN, checksum)</span>
-                        <span>24 B</span>
-                      </div>
-                      <div className="flex items-center justify-between rounded bg-blue-500/15 px-2.5 py-1 text-blue-700 dark:text-blue-300">
-                        <span>ItemId Line Pointers →</span>
-                        <span>4 B × N</span>
-                      </div>
-                      <div className="flex items-center justify-center rounded border border-dashed border-zinc-300 dark:border-slate-700 px-2.5 py-1.5 text-slate-400 dark:text-slate-500">
-                        ← Free Space (grows inward) →
-                      </div>
-                      <div className="flex items-center justify-between rounded bg-emerald-500/15 px-2.5 py-1 text-emerald-700 dark:text-emerald-300">
-                        <span>Heap Tuples (Rows + xmin/xmax)</span>
-                        <span>Bottom-up</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-
-            {step === 4 && (
-              <motion.div
-                key="stage-result"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                className="space-y-3.5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                    Stage 5 · Result Streamed to Client
-                  </span>
-                  <div className="flex items-center gap-2 font-mono text-xs">
-                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-bold text-emerald-700 dark:text-emerald-300">
-                      {latencyMs.toFixed(2)} ms
-                    </span>
-                    <span className="text-slate-500 dark:text-slate-400">
-                      {warmCache ? 'Buffers: shared hit' : 'Buffers: shared read (disk)'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-slate-800">
-                  <table className="w-full text-left font-mono text-xs">
-                    <thead className="bg-zinc-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-b border-zinc-200 dark:border-slate-800">
-                      <tr>
-                        {scenario.resultColumns.map((col) => (
-                          <th key={col} className="px-3.5 py-2 font-bold">
-                            {col}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-200/70 dark:divide-slate-800 bg-white dark:bg-slate-950">
-                      {scenario.resultRows.map((row, rIdx) => (
-                        <tr key={rIdx}>
-                          {row.map((cell, cIdx) => (
-                            <td
-                              key={cIdx}
-                              className="px-3.5 py-2 text-slate-800 dark:text-slate-200"
-                            >
-                              {cell}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {warmCache
-                    ? 'Because the 8 KB pages were already hot in Shared Buffers (RAM), Postgres avoided disk I/O completely and returned in milliseconds.'
-                    : 'Because the cache was cold, Postgres had to read 8 KB pages from disk into Shared Buffers first — next time this query runs, it will be a RAM hit!'}
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
+        {/* Single Crisp Plain-English Takeaway Line */}
+        <div className="flex items-center gap-3 rounded-2xl border border-zinc-900/8 dark:border-white/10 bg-white dark:bg-[#151821] px-6 py-4 shadow-[0_6px_22px_-16px_rgba(15,23,42,0.14)]">
+          <span
+            className="h-2.5 w-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: accent }}
+          />
+          <p className="text-sm sm:text-[15.5px] leading-relaxed text-zinc-700 dark:text-zinc-300">
+            {preset.takeaway}
+          </p>
         </div>
       </div>
     </InteractiveLab>

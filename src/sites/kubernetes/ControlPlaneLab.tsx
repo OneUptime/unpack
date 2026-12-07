@@ -1,156 +1,50 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  CheckCircle2,
-  Cpu,
-  Database,
-  Gauge,
-  GitCompare,
-  Radio,
-  Server,
-  ServerOff,
-  Skull,
-  Terminal,
-} from 'lucide-react';
+import { Flame, Server } from 'lucide-react';
 import { InteractiveLab } from '../../components/LearningBlocks';
+import { useTheme } from '../../utils/theme';
 
-type ControlComponentId =
-  | 'kubectl'
-  | 'apiserver'
-  | 'etcd'
-  | 'controller'
-  | 'scheduler'
-  | 'kubelet';
-
-type LabPodPhase = 'Pending' | 'Creating' | 'Running' | 'Terminating';
+type FlowStage = 'idle' | 'apiserver' | 'etcd' | 'scheduler' | 'workers';
+type PodStatus = 'running' | 'creating' | 'crashed';
+type WorkerNodeId = 'node-1' | 'node-2';
 
 interface ClusterPod {
   id: string;
-  name: string;
-  node: 'node-1' | 'node-2' | 'unassigned';
-  phase: LabPodPhase;
+  label: string;
+  node: WorkerNodeId;
+  status: PodStatus;
 }
-
-interface ClusterEvent {
-  id: string;
-  time: string;
-  type: 'Normal' | 'Warning';
-  reason: string;
-  source: string;
-  message: string;
-}
-
-const COMPONENT_INFO: Record<
-  ControlComponentId,
-  { title: string; subtitle: string; role: string }
-> = {
-  kubectl: {
-    title: 'kubectl (User / CI)',
-    subtitle: 'Declarative CLI',
-    role: 'Sends your desired state YAML/JSON over HTTPS to kube-apiserver. Never talks to worker nodes directly.',
-  },
-  apiserver: {
-    title: 'kube-apiserver',
-    subtitle: 'Front Door & Hub',
-    role: 'Authenticates, validates, and persists requests to etcd. Every single component communicates strictly through the API Server.',
-  },
-  etcd: {
-    title: 'etcd',
-    subtitle: 'Cluster Brain (KV Store)',
-    role: 'Distributed, Raft-consistent key-value store holding the single source of truth for desired and actual cluster state.',
-  },
-  controller: {
-    title: 'kube-controller-manager',
-    subtitle: 'Reconciliation Loop',
-    role: 'Continuously compares Desired vs Actual state. When replicas fall short (or exceed target), it creates or deletes Pod specs via the API Server.',
-  },
-  scheduler: {
-    title: 'kube-scheduler',
-    subtitle: 'Pod Matchmaker',
-    role: 'Watches for newly created Pods with nodeName="" (Pending), filters healthy nodes with capacity, scores them, and binds the Pod to the best node.',
-  },
-  kubelet: {
-    title: 'kubelet (on Worker Nodes)',
-    subtitle: 'Node Agent',
-    role: 'Watches the API Server for Pods bound to its node, pulls container images via containerd, starts containers, and reports status back.',
-  },
-};
-
-const HOP_ORDER: { id: ControlComponentId; label: string }[] = [
-  { id: 'kubectl', label: 'kubectl' },
-  { id: 'apiserver', label: 'API Server' },
-  { id: 'etcd', label: 'etcd' },
-  { id: 'controller', label: 'Controller' },
-  { id: 'scheduler', label: 'Scheduler' },
-  { id: 'kubelet', label: 'Kubelet' },
-];
 
 const INITIAL_PODS: ClusterPod[] = [
-  { id: 'p-1', name: 'web-a1c4', node: 'node-1', phase: 'Running' },
-  { id: 'p-2', name: 'web-b8e2', node: 'node-2', phase: 'Running' },
-  { id: 'p-3', name: 'web-c5f9', node: 'node-1', phase: 'Running' },
+  { id: 'pod-1', label: 'web-1', node: 'node-1', status: 'running' },
+  { id: 'pod-2', label: 'web-2', node: 'node-2', status: 'running' },
+  { id: 'pod-3', label: 'web-3', node: 'node-1', status: 'running' },
 ];
 
-function formatTime(): string {
-  const d = new Date();
-  return d.toTimeString().slice(0, 8);
-}
-
-const SHORT_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
-function shortHash(n: number): string {
-  let s = '';
-  let v = n * 9301 + 49297;
-  for (let i = 0; i < 4; i++) {
-    v = (v * 9301 + 49297) % 233280;
-    s += SHORT_CHARS[v % SHORT_CHARS.length];
-  }
-  return s;
-}
-
 export function ControlPlaneLab() {
-  const [desired, setDesired] = useState(3);
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+
+  const [desired, setDesired] = useState<number>(3);
   const [pods, setPods] = useState<ClusterPod[]>(INITIAL_PODS);
-  const [node2Healthy, setNode2Healthy] = useState(true);
-  const [activeHop, setActiveHop] = useState<ControlComponentId | null>(null);
-  const [activeEdge, setActiveEdge] = useState<string | null>(null);
-  const [hopMessage, setHopMessage] = useState(
-    'Cluster converged: Actual (3) == Desired (3). Change replicas or inject a failure below.',
+  const [stage, setStage] = useState<FlowStage>('idle');
+  const [targetNode, setTargetNode] = useState<WorkerNodeId | 'both' | null>(null);
+  const [takeaway, setTakeaway] = useState<string>(
+    'Cluster in sync — 3 of 3 Pods are running across both Worker Nodes. Adjust Desired Pods or crash one to watch Kubernetes self-heal.',
   );
-  const [lastCommand, setLastCommand] = useState('kubectl get pods -w');
-  const [slowMo, setSlowMo] = useState(false);
-  const [selectedInfo, setSelectedInfo] = useState<ControlComponentId>('apiserver');
-  const [isBusy, setIsBusy] = useState(false);
-  const [events, setEvents] = useState<ClusterEvent[]>([
-    {
-      id: 'init-1',
-      time: '00:00:01',
-      type: 'Normal',
-      reason: 'Converged',
-      source: 'replicaset-controller',
-      message: 'Deployment web converged with 3/3 Running pods across 2 worker nodes.',
-    },
-  ]);
 
   const timersRef = useRef<number[]>([]);
-  const seqRef = useRef(12);
-  const podsRef = useRef<ClusterPod[]>(pods);
-  const node2Ref = useRef<boolean>(node2Healthy);
-  const desiredRef = useRef<number>(desired);
+  const nextNumRef = useRef<number>(4);
+  const podsRef = useRef<ClusterPod[]>(INITIAL_PODS);
+  const desiredRef = useRef<number>(3);
 
-  useEffect(() => {
-    podsRef.current = pods;
-  }, [pods]);
-
-  useEffect(() => {
-    node2Ref.current = node2Healthy;
-  }, [node2Healthy]);
-
-  useEffect(() => {
-    desiredRef.current = desired;
-  }, [desired]);
+  const updatePods = useCallback((next: ClusterPod[]) => {
+    podsRef.current = next;
+    setPods(next);
+  }, []);
 
   const clearTimers = useCallback(() => {
-    timersRef.current.forEach((t) => window.clearTimeout(t));
+    timersRef.current.forEach((id) => window.clearTimeout(id));
     timersRef.current = [];
   }, []);
 
@@ -158,865 +52,608 @@ export function ControlPlaneLab() {
     return () => clearTimers();
   }, [clearTimers]);
 
-  const pushEvent = useCallback(
-    (type: 'Normal' | 'Warning', reason: string, source: string, message: string) => {
-      seqRef.current += 1;
-      const ev: ClusterEvent = {
-        id: `ev-${seqRef.current}`,
-        time: formatTime(),
-        type,
-        reason,
-        source,
-        message,
-      };
-      setEvents((prev) => [ev, ...prev].slice(0, 8));
-    },
-    [],
-  );
-
-  const scheduleStep = useCallback((delayMs: number, fn: () => void) => {
+  const schedule = useCallback((ms: number, fn: () => void) => {
     const id = window.setTimeout(() => {
       timersRef.current = timersRef.current.filter((t) => t !== id);
       fn();
-    }, delayMs);
+    }, ms);
     timersRef.current.push(id);
   }, []);
 
-  const pickBestNode = useCallback((currentPods: ClusterPod[], n2Healthy: boolean): 'node-1' | 'node-2' => {
-    if (!n2Healthy) return 'node-1';
-    const n1Count = currentPods.filter((p) => p.node === 'node-1' && p.phase !== 'Terminating').length;
-    const n2Count = currentPods.filter((p) => p.node === 'node-2' && p.phase !== 'Terminating').length;
-    return n1Count <= n2Count ? 'node-1' : 'node-2';
+  const pickLeastLoadedNode = useCallback((list: ClusterPod[]): WorkerNodeId => {
+    const n1 = list.filter((p) => p.node === 'node-1' && p.status !== 'crashed').length;
+    const n2 = list.filter((p) => p.node === 'node-2' && p.status !== 'crashed').length;
+    return n1 <= n2 ? 'node-1' : 'node-2';
   }, []);
 
-  const stepMs = slowMo ? 900 : 520;
-
-  const runScaleTo = useCallback(
+  const handleScale = useCallback(
     (nextDesired: number) => {
       clearTimers();
       const clamped = Math.max(1, Math.min(5, nextDesired));
-      setDesired(clamped);
       desiredRef.current = clamped;
-      setLastCommand(`kubectl scale deploy/web --replicas=${clamped}`);
+      setDesired(clamped);
 
-      const livePods = podsRef.current.filter((p) => p.phase !== 'Terminating');
-      const diff = clamped - livePods.length;
+      const cleanLive = podsRef.current
+        .filter((p) => p.status !== 'crashed')
+        .map((p) => (p.status === 'creating' ? { ...p, status: 'running' as const } : p));
+      updatePods(cleanLive);
 
+      const diff = clamped - cleanLive.length;
       if (diff === 0) {
-        setHopMessage(`Desired is already ${clamped}. Actual == Desired.`);
+        setStage('idle');
+        setTargetNode(null);
+        setTakeaway(
+          `Already converged — ${clamped} of ${clamped} Pods are healthy and balanced across both Worker Nodes.`,
+        );
         return;
       }
 
-      setIsBusy(true);
+      setStage('apiserver');
+      setTargetNode(null);
+      setTakeaway(
+        `API Server received your new goal: Desired Pods = ${clamped}.`,
+      );
 
-      // Step 1: kubectl -> API Server
-      setActiveHop('kubectl');
-      setActiveEdge('kubectl-api');
-      setHopMessage(`1/6 kubectl sends PATCH deploy/web { replicas: ${clamped} } to kube-apiserver.`);
-
-      scheduleStep(stepMs, () => {
-        setActiveHop('apiserver');
-        setActiveEdge('api-etcd');
-        setHopMessage(`2/6 kube-apiserver validates request and writes desired=${clamped} into etcd.`);
-      });
-
-      scheduleStep(stepMs * 2, () => {
-        setActiveHop('etcd');
-        setActiveEdge('api-etcd');
-        pushEvent(
-          'Normal',
-          'UpdatedSpec',
-          'kube-apiserver',
-          `Persisted Deployment/web spec.replicas=${clamped} in etcd.`,
+      schedule(360, () => {
+        setStage('etcd');
+        setTakeaway(
+          `etcd saved Desired = ${clamped} and alerted the Control Plane that reality (${cleanLive.length}) differs from your goal.`,
         );
-        setHopMessage(`3/6 etcd commits state via Raft consensus and emits a Watch event.`);
       });
 
       if (diff > 0) {
-        // Scale UP
-        const newPods: ClusterPod[] = [];
+        const working = [...cleanLive];
+        const added: ClusterPod[] = [];
+        const touchedNodes = new Set<WorkerNodeId>();
+
         for (let i = 0; i < diff; i++) {
-          seqRef.current += 1;
-          newPods.push({
-            id: `p-${seqRef.current}`,
-            name: `web-${shortHash(seqRef.current)}`,
-            node: 'unassigned',
-            phase: 'Pending',
-          });
+          const num = nextNumRef.current++;
+          const chosen = pickLeastLoadedNode(working);
+          touchedNodes.add(chosen);
+          const pod: ClusterPod = {
+            id: `pod-${num}`,
+            label: `web-${num}`,
+            node: chosen,
+            status: 'creating',
+          };
+          working.push(pod);
+          added.push(pod);
         }
 
-        scheduleStep(stepMs * 3, () => {
-          setActiveHop('controller');
-          setActiveEdge('api-controller');
-          setHopMessage(
-            `4/6 Controller Manager sees Actual (${livePods.length}) < Desired (${clamped}) → creates ${diff} Pending pod(s).`,
-          );
-          setPods((prev) => [...prev.filter((p) => p.phase !== 'Terminating'), ...newPods]);
-          pushEvent(
-            'Normal',
-            'ScalingReplicaSet',
-            'deployment-controller',
-            `Scaled up ReplicaSet web to ${clamped} (+${diff} Pending pod${diff > 1 ? 's' : ''}).`,
+        const branchTarget: WorkerNodeId | 'both' =
+          touchedNodes.size > 1 ? 'both' : Array.from(touchedNodes)[0] ?? 'node-1';
+
+        schedule(760, () => {
+          setStage('scheduler');
+          setTargetNode(branchTarget);
+          setTakeaway(
+            `Scheduler picked the least-loaded Worker Node${touchedNodes.size > 1 ? 's' : ''} for ${added.map((p) => p.label).join(', ')}.`,
           );
         });
 
-        scheduleStep(stepMs * 4, () => {
-          setActiveHop('scheduler');
-          setActiveEdge('api-scheduler');
-          const working = [...podsRef.current.filter((p) => p.phase !== 'Terminating')];
-          const assignments: Record<string, 'node-1' | 'node-2'> = {};
-          for (const np of newPods) {
-            const chosen = pickBestNode(working, node2Ref.current);
-            assignments[np.id] = chosen;
-            const idx = working.findIndex((x) => x.id === np.id);
-            if (idx >= 0) {
-              working[idx] = { ...working[idx], node: chosen, phase: 'Creating' };
-            }
-          }
-          setPods(working);
-          const summary = newPods.map((p) => `${p.name}→${assignments[p.id]}`).join(', ');
-          setHopMessage(`5/6 kube-scheduler scores healthy nodes and binds: ${summary}.`);
-          pushEvent('Normal', 'Scheduled', 'default-scheduler', `Successfully assigned ${summary}`);
+        schedule(1140, () => {
+          setStage('workers');
+          updatePods(working);
         });
 
-        scheduleStep(stepMs * 5, () => {
-          setActiveHop('kubelet');
-          setActiveEdge('api-kubelet');
-          setHopMessage(`6/6 Kubelet pulls images, starts containers, and reports Running status.`);
-        });
-
-        scheduleStep(stepMs * 6, () => {
-          setPods((prev) =>
-            prev.map((p) => (p.phase === 'Creating' || p.phase === 'Pending' ? { ...p, phase: 'Running' } : p)),
-          );
-          setActiveHop(null);
-          setActiveEdge(null);
-          setIsBusy(false);
-          setHopMessage(`Converged! Actual (${clamped}) == Desired (${clamped}). All Pods Running.`);
-          pushEvent(
-            'Normal',
-            'Started',
-            'kubelet',
-            `Started ${diff} container(s). Actual == Desired (${clamped}/${clamped}).`,
+        schedule(1620, () => {
+          updatePods(working.map((p) => ({ ...p, status: 'running' })));
+          setStage('idle');
+          setTargetNode(null);
+          setTakeaway(
+            `Scaled up smoothly — ${clamped} of ${clamped} Pods are now running and evenly balanced across your two Worker Nodes.`,
           );
         });
       } else {
-        // Scale DOWN
-        const toRemoveCount = Math.abs(diff);
-        const victims = livePods.slice(-toRemoveCount);
-        const victimIds = new Set(victims.map((v) => v.id));
+        const keep = cleanLive.slice(0, clamped);
+        const removed = cleanLive.slice(clamped);
+        const removedNodes = new Set(removed.map((p) => p.node));
+        const branchTarget: WorkerNodeId | 'both' =
+          removedNodes.size > 1 ? 'both' : Array.from(removedNodes)[0] ?? 'node-1';
 
-        scheduleStep(stepMs * 3, () => {
-          setActiveHop('controller');
-          setActiveEdge('api-controller');
-          setHopMessage(
-            `4/5 Controller Manager sees Actual (${livePods.length}) > Desired (${clamped}) → marks ${toRemoveCount} pod(s) Terminating.`,
-          );
-          setPods((prev) =>
-            prev.map((p) => (victimIds.has(p.id) ? { ...p, phase: 'Terminating' } : p)),
-          );
-          pushEvent(
-            'Normal',
-            'ScalingReplicaSet',
-            'deployment-controller',
-            `Scaled down ReplicaSet web to ${clamped} (terminating ${victims.map((v) => v.name).join(', ')}).`,
+        schedule(760, () => {
+          setStage('workers');
+          setTargetNode(branchTarget);
+          updatePods(keep);
+          setTakeaway(
+            `Worker Nodes gracefully stopped ${removed.length} extra Pod${removed.length > 1 ? 's' : ''} to match Desired = ${clamped}.`,
           );
         });
 
-        scheduleStep(stepMs * 4, () => {
-          setActiveHop('kubelet');
-          setActiveEdge('api-kubelet');
-          setHopMessage(`5/5 Kubelet sends SIGTERM to containers and removes terminated pods.`);
-        });
-
-        scheduleStep(stepMs * 5, () => {
-          setPods((prev) => prev.filter((p) => !victimIds.has(p.id)));
-          setActiveHop(null);
-          setActiveEdge(null);
-          setIsBusy(false);
-          setHopMessage(`Converged! Actual (${clamped}) == Desired (${clamped}).`);
-          pushEvent(
-            'Normal',
-            'Killing',
-            'kubelet',
-            `Stopped ${victims.map((v) => v.name).join(', ')}. Cluster converged at ${clamped}/${clamped}.`,
+        schedule(1220, () => {
+          setStage('idle');
+          setTargetNode(null);
+          setTakeaway(
+            `Scaled down cleanly — ${clamped} of ${clamped} Pods are running, matching your exact desired state.`,
           );
         });
       }
     },
-    [clearTimers, pickBestNode, pushEvent, scheduleStep, stepMs],
+    [clearTimers, pickLeastLoadedNode, schedule, updatePods],
   );
 
-  const handleKillPod = () => {
-    const running = podsRef.current.filter((p) => p.phase === 'Running');
-    if (running.length === 0) return;
+  const handleCrashPod = useCallback(
+    (specificId?: string) => {
+      const running = podsRef.current.filter((p) => p.status === 'running');
+      if (running.length === 0) return;
 
-    clearTimers();
-    setIsBusy(true);
-    const victim = running[running.length - 1];
-    setLastCommand(`kubectl delete pod ${victim.name} --force`);
+      clearTimers();
+      const victim =
+        (specificId ? running.find((p) => p.id === specificId) : undefined) ??
+        running[running.length - 1];
 
-    seqRef.current += 1;
-    const replacement: ClusterPod = {
-      id: `p-${seqRef.current}`,
-      name: `web-${shortHash(seqRef.current)}`,
-      node: 'unassigned',
-      phase: 'Pending',
-    };
+      const marked = podsRef.current
+        .filter((p) => p.status !== 'crashed')
+        .map((p) => (p.id === victim.id ? { ...p, status: 'crashed' as const } : p));
+      updatePods(marked);
 
-    setActiveHop('kubelet');
-    setActiveEdge('api-kubelet');
-    setPods((prev) => prev.map((p) => (p.id === victim.id ? { ...p, phase: 'Terminating' } : p)));
-    setHopMessage(`1/5 Pod ${victim.name} crashed on ${victim.node} — Kubelet reports failure to API Server.`);
-    pushEvent('Warning', 'PodKilled', 'kubelet', `Container in ${victim.name} exited unexpectedly.`);
-
-    scheduleStep(stepMs, () => {
-      setActiveHop('etcd');
-      setActiveEdge('api-etcd');
-      setPods((prev) => prev.filter((p) => p.id !== victim.id));
-      setHopMessage(`2/5 API Server updates etcd: actual running pods dropped to ${running.length - 1}/${desiredRef.current}.`);
-    });
-
-    scheduleStep(stepMs * 2, () => {
-      setActiveHop('controller');
-      setActiveEdge('api-controller');
-      setPods((prev) => [...prev, replacement]);
-      setHopMessage(`3/5 Controller Manager detects drift (${running.length - 1} ≠ ${desiredRef.current}) → creates ${replacement.name}.`);
-      pushEvent('Normal', 'SuccessfulCreate', 'replicaset-controller', `Created replacement pod: ${replacement.name}`);
-    });
-
-    scheduleStep(stepMs * 3, () => {
-      setActiveHop('scheduler');
-      setActiveEdge('api-scheduler');
-      const targetNode = pickBestNode(podsRef.current, node2Ref.current);
-      setPods((prev) =>
-        prev.map((p) => (p.id === replacement.id ? { ...p, node: targetNode, phase: 'Creating' } : p)),
+      setStage('apiserver');
+      setTargetNode(victim.node);
+      setTakeaway(
+        `${victim.label} crashed on ${victim.node === 'node-1' ? 'Worker Node 1' : 'Worker Node 2'} — the node reported the failure to the API Server.`,
       );
-      setHopMessage(`4/5 kube-scheduler binds ${replacement.name} → ${targetNode}.`);
-      pushEvent('Normal', 'Scheduled', 'default-scheduler', `Assigned ${replacement.name} to ${targetNode}`);
-    });
 
-    scheduleStep(stepMs * 4, () => {
-      setActiveHop('kubelet');
-      setActiveEdge('api-kubelet');
-      setPods((prev) => prev.map((p) => (p.id === replacement.id ? { ...p, phase: 'Running' } : p)));
-      setHopMessage(`5/5 Kubelet starts ${replacement.name} → Running! Self-healing complete.`);
-      pushEvent('Normal', 'Started', 'kubelet', `Started ${replacement.name}. Actual == Desired (${desiredRef.current}/${desiredRef.current}).`);
-      scheduleStep(stepMs * 0.7, () => {
-        setActiveHop(null);
-        setActiveEdge(null);
-        setIsBusy(false);
-      });
-    });
-  };
+      const survivors = marked
+        .filter((p) => p.id !== victim.id)
+        .map((p) => (p.status === 'creating' ? { ...p, status: 'running' as const } : p));
 
-  const handleToggleNode2 = () => {
-    clearTimers();
-    if (node2Healthy) {
-      // Crash worker-node-2
-      setIsBusy(true);
-      setNode2Healthy(false);
-      node2Ref.current = false;
-      setLastCommand('# Simulated outage: worker-node-2 power lost!');
+      const num = nextNumRef.current++;
+      const replacementNode = pickLeastLoadedNode(survivors);
+      const replacement: ClusterPod = {
+        id: `pod-${num}`,
+        label: `web-${num}`,
+        node: replacementNode,
+        status: 'creating',
+      };
 
-      const doomed = podsRef.current.filter((p) => p.node === 'node-2' && p.phase !== 'Terminating');
-      const doomedIds = new Set(doomed.map((p) => p.id));
-
-      setActiveHop('apiserver');
-      setActiveEdge('api-kubelet');
-      setHopMessage(`1/5 Node heartbeat timeout! API Server marks worker-node-2 as NotReady.`);
-      pushEvent('Warning', 'NodeNotReady', 'node-controller', `Node worker-node-2 stopped responding to heartbeats.`);
-
-      if (doomed.length === 0) {
-        scheduleStep(stepMs * 1.4, () => {
-          setActiveHop(null);
-          setActiveEdge(null);
-          setIsBusy(false);
-          setHopMessage(`worker-node-2 is NotReady. No pods were running on it; Actual == Desired.`);
-        });
-        return;
-      }
-
-      const replacements: ClusterPod[] = doomed.map(() => {
-        seqRef.current += 1;
-        return {
-          id: `p-${seqRef.current}`,
-          name: `web-${shortHash(seqRef.current)}`,
-          node: 'unassigned',
-          phase: 'Pending',
-        };
-      });
-
-      scheduleStep(stepMs, () => {
-        setActiveHop('etcd');
-        setActiveEdge('api-etcd');
-        setPods((prev) => prev.map((p) => (doomedIds.has(p.id) ? { ...p, phase: 'Terminating' } : p)));
-        setHopMessage(`2/5 Evicting ${doomed.length} pod(s) from dead worker-node-2 in etcd.`);
-      });
-
-      scheduleStep(stepMs * 2, () => {
-        setActiveHop('controller');
-        setActiveEdge('api-controller');
-        setPods((prev) => [...prev.filter((p) => !doomedIds.has(p.id)), ...replacements]);
-        setHopMessage(`3/5 Controller spawns ${replacements.length} replacement pod(s) to restore Desired=${desiredRef.current}.`);
-        pushEvent(
-          'Normal',
-          'RecreatingPods',
-          'replicaset-controller',
-          `Replacing ${doomed.length} evicted pod(s): ${replacements.map((r) => r.name).join(', ')}`,
+      schedule(460, () => {
+        updatePods(survivors);
+        setStage('etcd');
+        setTakeaway(
+          `etcd sees ${survivors.length} running ≠ ${desiredRef.current} desired — Kubernetes automatically triggers a replacement.`,
         );
       });
 
-      scheduleStep(stepMs * 3, () => {
-        setActiveHop('scheduler');
-        setActiveEdge('api-scheduler');
-        const repIds = new Set(replacements.map((r) => r.id));
-        setPods((prev) =>
-          prev.map((p) => (repIds.has(p.id) ? { ...p, node: 'node-1', phase: 'Creating' } : p)),
+      schedule(920, () => {
+        setStage('scheduler');
+        setTargetNode(replacementNode);
+        setTakeaway(
+          `Scheduler assigns fresh Pod ${replacement.label} to ${replacementNode === 'node-1' ? 'Worker Node 1' : 'Worker Node 2'}.`,
         );
-        setHopMessage(`4/5 Scheduler filters out NotReady node-2 and schedules all ${replacements.length} pod(s) onto surviving worker-node-1!`);
-        pushEvent('Normal', 'Scheduled', 'default-scheduler', `Rescheduled ${replacements.length} pod(s) onto worker-node-1.`);
       });
 
-      scheduleStep(stepMs * 4, () => {
-        setActiveHop('kubelet');
-        setActiveEdge('api-kubelet');
-        setPods((prev) => prev.map((p) => ({ ...p, phase: 'Running' })));
-        setHopMessage(`5/5 All ${desiredRef.current} pods now Running on worker-node-1 despite node-2 outage!`);
-        pushEvent('Normal', 'Started', 'kubelet', `Cluster recovered on surviving node-1 (${desiredRef.current}/${desiredRef.current} Ready).`);
-        scheduleStep(stepMs * 0.7, () => {
-          setActiveHop(null);
-          setActiveEdge(null);
-          setIsBusy(false);
-        });
+      schedule(1340, () => {
+        setStage('workers');
+        updatePods([...survivors, replacement]);
       });
-    } else {
-      // Restore worker-node-2
-      setNode2Healthy(true);
-      node2Ref.current = true;
-      setLastCommand('kubectl uncordon worker-node-2');
-      setHopMessage(`worker-node-2 rejoined Ready! New pods will now spread across both nodes.`);
-      pushEvent('Normal', 'NodeReady', 'kubelet', `Node worker-node-2 status is now: Ready.`);
-    }
-  };
 
-  const handleReset = () => {
+      schedule(1820, () => {
+        updatePods([...survivors, { ...replacement, status: 'running' }]);
+        setStage('idle');
+        setTargetNode(null);
+        setTakeaway(
+          `Self-healed! ${replacement.label} replaced ${victim.label} automatically — back to ${desiredRef.current} of ${desiredRef.current} healthy Pods.`,
+        );
+      });
+    },
+    [clearTimers, pickLeastLoadedNode, schedule, updatePods],
+  );
+
+  const handleReset = useCallback(() => {
     clearTimers();
-    setDesired(3);
     desiredRef.current = 3;
-    setPods(INITIAL_PODS);
-    podsRef.current = INITIAL_PODS;
-    setNode2Healthy(true);
-    node2Ref.current = true;
-    setActiveHop(null);
-    setActiveEdge(null);
-    setIsBusy(false);
-    setLastCommand('kubectl get pods -w');
-    setHopMessage('Cluster converged: Actual (3) == Desired (3). Change replicas or inject a failure below.');
-    setEvents([
-      {
-        id: 'reset-1',
-        time: formatTime(),
-        type: 'Normal',
-        reason: 'Reset',
-        source: 'cluster',
-        message: 'Cluster reset to 3/3 Running pods across 2 healthy nodes.',
-      },
-    ]);
-  };
+    nextNumRef.current = 4;
+    setDesired(3);
+    updatePods(INITIAL_PODS);
+    setStage('idle');
+    setTargetNode(null);
+    setTakeaway(
+      'Cluster in sync — 3 of 3 Pods are running across both Worker Nodes. Adjust Desired Pods or crash one to watch Kubernetes self-heal.',
+    );
+  }, [clearTimers, updatePods]);
 
-  const runningCount = pods.filter((p) => p.phase === 'Running').length;
-  const pendingPods = pods.filter((p) => p.node === 'unassigned');
+  const runningCount = pods.filter((p) => p.status === 'running').length;
+  const isReconciling = stage !== 'idle' || runningCount !== desired;
   const node1Pods = pods.filter((p) => p.node === 'node-1');
   const node2Pods = pods.filter((p) => p.node === 'node-2');
 
-  const isHighlighted = (id: ControlComponentId) => activeHop === id;
+  // Theme-aware museum-grade SVG palette
+  const indigo = isDark ? '#818cf8' : '#4f46e5';
+  const emerald = isDark ? '#34d399' : '#059669';
+  const cardFill = isDark ? '#1a1e2c' : '#ffffff';
+  const cardBorder = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.09)';
+  const wireIdle = isDark ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.14)';
+  const ink = isDark ? '#f5f5f7' : '#0f1115';
+  const muted = isDark ? '#9ca3af' : '#64748b';
+
+  const cpNodes: {
+    id: Exclude<FlowStage, 'idle' | 'workers'>;
+    title: string;
+    subtitle: string;
+    x: number;
+    cx: number;
+  }[] = [
+    { id: 'apiserver', title: 'API Server', subtitle: 'Front Door', x: 46, cx: 149 },
+    { id: 'etcd', title: 'etcd', subtitle: `Goal: ${desired} Pods`, x: 327, cx: 430 },
+    { id: 'scheduler', title: 'Scheduler', subtitle: 'Picks Best Node', x: 608, cx: 711 },
+  ];
+
+  const stageOrder: FlowStage[] = ['idle', 'apiserver', 'etcd', 'scheduler', 'workers'];
+  const stageIdx = stageOrder.indexOf(stage);
+  const edgeApiEtcdLit = stageIdx >= 2;
+  const edgeEtcdSchedLit = stageIdx >= 3;
+  const branch1Lit =
+    (stage === 'scheduler' || stage === 'workers') &&
+    (targetNode === 'node-1' || targetNode === 'both');
+  const branch2Lit =
+    (stage === 'scheduler' || stage === 'workers') &&
+    (targetNode === 'node-2' || targetNode === 'both');
 
   return (
     <InteractiveLab
-      title="Control Plane & Reconciliation Loop Animator"
-      subtitle="Adjust desired replicas or crash a pod/node to trace every signal through the Kubernetes control plane."
-      badge="Lab 01 · Live Animator"
+      title="Control Plane & Self-Healing Loop"
+      subtitle="Set how many Pods you want or crash a live one to watch Kubernetes converge reality back to your goal."
       onReset={handleReset}
       controls={
         <button
           type="button"
-          onClick={() => setSlowMo((s) => !s)}
-          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-            slowMo
-              ? 'border-indigo-500 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
-              : 'border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-          }`}
+          onClick={() => handleCrashPod()}
+          disabled={runningCount === 0}
+          className="inline-flex items-center gap-1.5 rounded-full bg-zinc-950 dark:bg-white px-4 py-2 text-xs font-semibold text-white dark:text-zinc-950 hover:opacity-90 disabled:opacity-35 transition cursor-pointer"
         >
-          <Gauge className="h-3.5 w-3.5" />
-          {slowMo ? 'Slow-Mo: ON' : 'Slow-Mo'}
+          <Flame className="h-3.5 w-3.5" />
+          Crash a Pod
         </button>
       }
     >
-      <div className="space-y-4">
-        {/* Interactive Control Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/75 p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs font-bold text-slate-600 dark:text-slate-300">
-              Desired Replicas:
-            </span>
-            <div className="inline-flex rounded-lg border border-zinc-200 dark:border-slate-800 bg-zinc-100/80 dark:bg-slate-900 p-0.5">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => runScaleTo(n)}
-                  className={`h-7 w-8 rounded-md font-mono text-xs font-bold transition cursor-pointer ${
-                    desired === n
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-            <span
-              className={`ml-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11px] font-bold ${
-                runningCount === desired && !isBusy
-                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-              }`}
-            >
-              {runningCount === desired && !isBusy ? (
-                <CheckCircle2 className="h-3.5 w-3.5" />
-              ) : (
-                <Radio className="h-3.5 w-3.5 animate-pulse" />
-              )}
-              Actual: {runningCount} / Desired: {desired}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleKillPod}
-              disabled={runningCount === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-40 px-3 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-300 transition cursor-pointer"
-            >
-              <Skull className="h-3.5 w-3.5" />
-              Kill Random Pod
-            </button>
-            <button
-              type="button"
-              onClick={handleToggleNode2}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                node2Healthy
-                  ? 'border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300'
-                  : 'border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
-              }`}
-            >
-              <ServerOff className="h-3.5 w-3.5" />
-              {node2Healthy ? 'Crash Node 2' : 'Restore Node 2'}
-            </button>
-          </div>
-        </div>
-
-        {/* Live Signal Pipeline Stepper */}
-        <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/70 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-            <div className="flex items-center gap-2 font-mono text-xs text-slate-500 dark:text-slate-400">
-              <Terminal className="h-3.5 w-3.5 text-indigo-500" />
-              <span className="font-semibold text-slate-800 dark:text-slate-200">{lastCommand}</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-1">
-              {HOP_ORDER.map((hop, i) => {
-                const active = activeHop === hop.id;
-                return (
-                  <div key={hop.id} className="flex items-center gap-1">
-                    <span
-                      className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold transition-all ${
+      <div className="space-y-5">
+        {/* Main Luminous Architectural Stage */}
+        <div className="rounded-3xl border border-zinc-900/8 dark:border-white/10 bg-white dark:bg-[#151821] p-5 sm:p-8 shadow-[0_18px_50px_-30px_rgba(15,23,42,0.16)] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.6)]">
+          {/* Top Bar: Desired Pods Stepper + Big Live Headline Metric */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-zinc-900/6 dark:border-white/8">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">
+                Desired Pods
+              </span>
+              <div
+                role="group"
+                aria-label="Desired Pods"
+                className="inline-flex items-center rounded-full border border-zinc-900/8 dark:border-white/10 bg-zinc-100/80 dark:bg-white/[0.05] p-1"
+              >
+                {[1, 2, 3, 4, 5].map((n) => {
+                  const active = desired === n;
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => handleScale(n)}
+                      className={`h-8 w-9 rounded-full font-mono text-sm font-semibold transition cursor-pointer ${
                         active
-                          ? 'bg-indigo-600 text-white scale-105 shadow-sm'
-                          : 'bg-zinc-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                          ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 shadow-xs'
+                          : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
                       }`}
                     >
-                      {hop.label}
-                    </span>
-                    {i < HOP_ORDER.length - 1 && (
-                      <span className="text-slate-300 dark:text-slate-700 text-xs">→</span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="rounded-lg bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/80 dark:border-indigo-800/60 px-3 py-2 text-xs font-medium text-indigo-950 dark:text-indigo-200">
-            {hopMessage}
-          </div>
-        </div>
-
-        {/* Architecture Canvas */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-          {/* Control Plane Box */}
-          <div className="lg:col-span-7 rounded-2xl border-2 border-dashed border-indigo-300/80 dark:border-indigo-700/60 bg-white/85 dark:bg-slate-950/60 p-4">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                Control Plane (The Brain)
-              </span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                Click any component to inspect
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* kubectl + API Server */}
-              <ComponentCard
-                id="kubectl"
-                icon={<Terminal className="h-4 w-4" />}
-                title="kubectl"
-                subtitle="User / CI Client"
-                detail={`spec.replicas = ${desired}`}
-                active={isHighlighted('kubectl')}
-                selected={selectedInfo === 'kubectl'}
-                onClick={() => setSelectedInfo('kubectl')}
-              />
-
-              <ComponentCard
-                id="apiserver"
-                icon={<Radio className="h-4 w-4" />}
-                title="kube-apiserver"
-                subtitle="Central REST Hub"
-                detail={activeEdge ? `Routing: ${activeEdge}` : 'Watching HTTPS :6443'}
-                active={isHighlighted('apiserver')}
-                selected={selectedInfo === 'apiserver'}
-                onClick={() => setSelectedInfo('apiserver')}
-              />
-
-              <ComponentCard
-                id="etcd"
-                icon={<Database className="h-4 w-4" />}
-                title="etcd"
-                subtitle="Raft KV Store"
-                detail={`{ desired: ${desired}, actual: ${runningCount} }`}
-                active={isHighlighted('etcd')}
-                selected={selectedInfo === 'etcd'}
-                onClick={() => setSelectedInfo('etcd')}
-              />
-
-              <ComponentCard
-                id="controller"
-                icon={<GitCompare className="h-4 w-4" />}
-                title="Controller Manager"
-                subtitle="Reconcile Loop"
-                detail={
-                  runningCount === desired
-                    ? 'Diff: 0 (Converged)'
-                    : `Diff: ${desired - runningCount > 0 ? '+' : ''}${desired - runningCount} pod(s)`
-                }
-                active={isHighlighted('controller')}
-                selected={selectedInfo === 'controller'}
-                onClick={() => setSelectedInfo('controller')}
-              />
-
-              <div className="sm:col-span-2">
-                <ComponentCard
-                  id="scheduler"
-                  icon={<Cpu className="h-4 w-4" />}
-                  title="kube-scheduler"
-                  subtitle="Filter & Score Engine"
-                  detail={
-                    pendingPods.length > 0
-                      ? `Assigning ${pendingPods.length} Pending pod(s)...`
-                      : node2Healthy
-                        ? 'Ready · 2/2 nodes schedulable'
-                        : 'Ready · 1/2 nodes schedulable (node-2 NotReady)'
-                  }
-                  active={isHighlighted('scheduler')}
-                  selected={selectedInfo === 'scheduler'}
-                  onClick={() => setSelectedInfo('scheduler')}
-                />
+                      {n}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Animated Control-to-Worker Signal Wire SVG */}
-            <div className="mt-3">
-              <svg viewBox="0 0 420 26" className="w-full h-6 overflow-visible">
-                <line
-                  x1="10"
-                  y1="13"
-                  x2="410"
-                  y2="13"
-                  stroke="currentColor"
-                  className="text-zinc-300 dark:text-slate-700"
-                  strokeWidth="2"
-                  strokeDasharray="6 6"
-                />
-                {activeHop && (
-                  <motion.circle
-                    key={`${activeHop}-${seqRef.current}`}
-                    r="5"
-                    cy="13"
-                    fill="#6366f1"
-                    initial={{ cx: 20, opacity: 0.4 }}
-                    animate={{ cx: 400, opacity: 1 }}
-                    transition={{ duration: slowMo ? 0.8 : 0.45, ease: 'easeInOut' }}
-                  />
-                )}
-              </svg>
-            </div>
-
-            {/* Component Inspector Footer */}
-            <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-zinc-50/90 dark:bg-slate-900/80 p-3 text-xs">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
-                  {COMPONENT_INFO[selectedInfo].title}
-                </span>
-                <span className="text-slate-400">·</span>
-                <span className="text-slate-500 dark:text-slate-400">
-                  {COMPONENT_INFO[selectedInfo].subtitle}
-                </span>
-              </div>
-              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                {COMPONENT_INFO[selectedInfo].role}
-              </p>
-            </div>
-          </div>
-
-          {/* Worker Plane (Data Plane) */}
-          <div className="lg:col-span-5 flex flex-col gap-3">
-            {/* Pending Queue if any */}
-            <AnimatePresence>
-              {pendingPods.length > 0 && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="overflow-hidden rounded-xl border border-dashed border-amber-500/60 bg-amber-50/70 dark:bg-amber-950/30 p-3"
-                >
-                  <div className="font-mono text-xs font-bold uppercase text-amber-700 dark:text-amber-300 mb-1.5">
-                    Unassigned Queue (Waiting for Scheduler)
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {pendingPods.map((p) => (
-                      <span
-                        key={p.id}
-                        className="rounded-md border border-amber-500/40 bg-white dark:bg-slate-900 px-2 py-1 font-mono text-[11px] font-bold text-amber-700 dark:text-amber-300"
-                      >
-                        {p.name} · Pending
-                      </span>
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Worker Node 1 */}
-            <WorkerNodeBox
-              name="worker-node-1"
-              healthy
-              kubeletActive={isHighlighted('kubelet')}
-              pods={node1Pods}
-              onInspectKubelet={() => setSelectedInfo('kubelet')}
-            />
-
-            {/* Worker Node 2 */}
-            <WorkerNodeBox
-              name="worker-node-2"
-              healthy={node2Healthy}
-              kubeletActive={isHighlighted('kubelet') && node2Healthy}
-              pods={node2Pods}
-              onInspectKubelet={() => setSelectedInfo('kubelet')}
-            />
-          </div>
-        </div>
-
-        {/* Live kubectl Events Feed */}
-        <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#14161c] text-slate-200">
-          <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
-            <span className="font-mono text-[11px] font-bold text-slate-300">
-              kubectl get events --sort-by=.lastTimestamp
-            </span>
-            <span className="font-mono text-xs text-emerald-400">● live stream</span>
-          </div>
-          <div className="max-h-36 overflow-y-auto p-3 font-mono text-[11.5px] space-y-1.5">
-            {events.map((ev) => (
-              <div key={ev.id} className="flex items-start gap-2 leading-snug">
-                <span className="text-slate-500 shrink-0">{ev.time}</span>
+            <div className="flex items-center gap-3.5">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                  isReconciling
+                    ? 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300'
+                    : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                }`}
+              >
                 <span
-                  className={`shrink-0 rounded px-1.5 text-xs font-bold ${
-                    ev.type === 'Warning'
-                      ? 'bg-rose-500/20 text-rose-300'
-                      : 'bg-indigo-500/20 text-indigo-300'
+                  className={`h-2 w-2 rounded-full ${
+                    isReconciling ? 'bg-indigo-500' : 'bg-emerald-500'
+                  }`}
+                />
+                {isReconciling ? 'Reconciling' : 'In Sync'}
+              </span>
+              <div className="flex items-baseline gap-1 font-mono">
+                <span
+                  className={`text-2xl sm:text-3xl font-bold tracking-tight ${
+                    isReconciling
+                      ? 'text-indigo-600 dark:text-indigo-400'
+                      : 'text-zinc-950 dark:text-white'
                   }`}
                 >
-                  {ev.reason}
+                  {runningCount}
                 </span>
-                <span className="text-slate-300">{ev.message}</span>
+                <span className="text-lg font-medium text-zinc-400 dark:text-zinc-500">
+                  / {desired}
+                </span>
               </div>
-            ))}
+            </div>
           </div>
+
+          {/* Sculptural Control Plane Flow SVG */}
+          <div className="pt-5 pb-1">
+            <svg
+              viewBox="0 0 860 186"
+              className="w-full h-auto select-none"
+              role="img"
+              aria-label="Kubernetes Control Plane architectural flow from API Server to etcd to Scheduler down to two Worker Nodes"
+            >
+              <defs>
+                <filter id="cpLabShadow" x="-15%" y="-20%" width="130%" height="150%">
+                  <feDropShadow
+                    dx="0"
+                    dy="8"
+                    stdDeviation="10"
+                    floodColor="#1e1b4b"
+                    floodOpacity={isDark ? '0.4' : '0.07'}
+                  />
+                </filter>
+                <radialGradient id="cpLabAura" cx="50%" cy="35%" r="55%">
+                  <stop offset="0%" stopColor={indigo} stopOpacity={isDark ? '0.14' : '0.08'} />
+                  <stop offset="100%" stopColor={indigo} stopOpacity="0" />
+                </radialGradient>
+              </defs>
+
+              <ellipse cx="430" cy="70" rx="390" ry="74" fill="url(#cpLabAura)" />
+
+              {/* Subtle Section Eyebrow */}
+              <text
+                x="46"
+                y="14"
+                fontSize="11"
+                fontFamily="JetBrains Mono, monospace"
+                fontWeight="600"
+                letterSpacing="1.4"
+                fill={muted}
+              >
+                CONTROL PLANE
+              </text>
+
+              {/* Horizontal Connectors: API Server -> etcd -> Scheduler */}
+              <line
+                x1="252"
+                y1="68"
+                x2="321"
+                y2="68"
+                stroke={edgeApiEtcdLit ? indigo : wireIdle}
+                strokeWidth={edgeApiEtcdLit ? 2.6 : 1.8}
+                strokeLinecap="round"
+              />
+              <polygon
+                points="327,68 318,63 318,73"
+                fill={edgeApiEtcdLit ? indigo : wireIdle}
+              />
+
+              <line
+                x1="533"
+                y1="68"
+                x2="602"
+                y2="68"
+                stroke={edgeEtcdSchedLit ? indigo : wireIdle}
+                strokeWidth={edgeEtcdSchedLit ? 2.6 : 1.8}
+                strokeLinecap="round"
+              />
+              <polygon
+                points="608,68 599,63 599,73"
+                fill={edgeEtcdSchedLit ? indigo : wireIdle}
+              />
+
+              {/* Curved Branches: Scheduler -> Worker Node 1 & Worker Node 2 */}
+              <path
+                d="M 711 110 C 711 152, 215 132, 215 182"
+                fill="none"
+                stroke={branch1Lit ? indigo : wireIdle}
+                strokeWidth={branch1Lit ? 2.6 : 1.6}
+                strokeDasharray={branch1Lit ? '6 5' : undefined}
+                className={branch1Lit ? 'animate-dash-flow' : undefined}
+              />
+              <path
+                d="M 711 110 C 711 152, 645 140, 645 182"
+                fill="none"
+                stroke={branch2Lit ? indigo : wireIdle}
+                strokeWidth={branch2Lit ? 2.6 : 1.6}
+                strokeDasharray={branch2Lit ? '6 5' : undefined}
+                className={branch2Lit ? 'animate-dash-flow' : undefined}
+              />
+
+              {/* End anchor dots above the two Worker Nodes */}
+              <circle cx="215" cy="180" r="4" fill={branch1Lit ? indigo : wireIdle} />
+              <circle cx="645" cy="180" r="4" fill={branch2Lit ? indigo : wireIdle} />
+
+              {/* Three Sculptural Control Plane Cards */}
+              {cpNodes.map((node) => {
+                const isActive = stage === node.id;
+                const isPassed =
+                  stage !== 'idle' && stageOrder.indexOf(node.id) < stageIdx;
+                const strokeColor = isActive
+                  ? indigo
+                  : isPassed
+                    ? emerald
+                    : cardBorder;
+
+                return (
+                  <motion.g
+                    key={node.id}
+                    filter="url(#cpLabShadow)"
+                    initial={false}
+                    animate={{ y: isActive ? -3 : 0 }}
+                    transition={{ duration: 0.25, ease: 'easeOut' }}
+                  >
+                    <rect
+                      x={node.x}
+                      y="28"
+                      width="206"
+                      height="80"
+                      rx="18"
+                      fill={
+                        isActive
+                          ? isDark
+                            ? 'rgba(129,140,248,0.14)'
+                            : '#eef2ff'
+                          : cardFill
+                      }
+                      stroke={strokeColor}
+                      strokeWidth={isActive ? 2.2 : 1.4}
+                    />
+                    <text
+                      x={node.cx}
+                      y="62"
+                      textAnchor="middle"
+                      fontSize="17"
+                      fontFamily="Inter, -apple-system, sans-serif"
+                      fontWeight="600"
+                      fill={ink}
+                    >
+                      {node.title}
+                    </text>
+                    <text
+                      x={node.cx}
+                      y="85"
+                      textAnchor="middle"
+                      fontSize="12.5"
+                      fontFamily="JetBrains Mono, monospace"
+                      fill={isActive ? indigo : muted}
+                    >
+                      {node.subtitle}
+                    </text>
+                  </motion.g>
+                );
+              })}
+
+              {/* Calm gliding signal orb across the Control Plane when active */}
+              {stage !== 'idle' && (
+                <motion.circle
+                  r="5.5"
+                  cy="28"
+                  fill={indigo}
+                  initial={false}
+                  animate={{
+                    cx:
+                      stage === 'apiserver'
+                        ? 149
+                        : stage === 'etcd'
+                          ? 430
+                          : 711,
+                    opacity: stage === 'workers' ? 0 : 1,
+                  }}
+                  transition={{ type: 'spring', stiffness: 160, damping: 24 }}
+                />
+              )}
+            </svg>
+          </div>
+
+          {/* Two Spacious Worker Nodes with Big Green Pod Pills */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {(
+              [
+                { id: 'node-1' as const, title: 'Worker Node 1', list: node1Pods },
+                { id: 'node-2' as const, title: 'Worker Node 2', list: node2Pods },
+              ] as const
+            ).map((worker) => {
+              const workerLit =
+                stage === 'workers' &&
+                (targetNode === worker.id || targetNode === 'both');
+              const runningOnNode = worker.list.filter((p) => p.status === 'running').length;
+
+              return (
+                <div
+                  key={worker.id}
+                  className={`rounded-2xl border p-5 sm:p-6 transition-colors duration-300 ${
+                    workerLit
+                      ? 'border-indigo-500/40 bg-indigo-50/40 dark:bg-indigo-500/[0.08]'
+                      : 'border-zinc-900/8 dark:border-white/10 bg-zinc-50/75 dark:bg-white/[0.025]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white dark:bg-[#1c202d] border border-zinc-900/8 dark:border-white/10 text-zinc-700 dark:text-zinc-300">
+                        <Server className="h-4 w-4" />
+                      </span>
+                      <span className="text-sm sm:text-base font-semibold text-zinc-950 dark:text-zinc-50">
+                        {worker.title}
+                      </span>
+                    </div>
+                    <span className="font-mono text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                      {runningOnNode} {runningOnNode === 1 ? 'Pod' : 'Pods'}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 min-h-[56px]">
+                    <AnimatePresence mode="popLayout">
+                      {worker.list.length === 0 ? (
+                        <motion.span
+                          key="empty"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          className="text-sm text-zinc-400 dark:text-zinc-500"
+                        >
+                          Idle — ready for Pods
+                        </motion.span>
+                      ) : (
+                        worker.list.map((pod) => {
+                          const isRunning = pod.status === 'running';
+                          const isCrashed = pod.status === 'crashed';
+                          return (
+                            <motion.button
+                              key={pod.id}
+                              type="button"
+                              layout
+                              initial={{ opacity: 0, scale: 0.88 }}
+                              animate={{ opacity: isCrashed ? 0.55 : 1, scale: 1 }}
+                              exit={{ opacity: 0, scale: 0.86 }}
+                              transition={{ duration: 0.28, ease: 'easeOut' }}
+                              onClick={() => isRunning && handleCrashPod(pod.id)}
+                              title={isRunning ? 'Click to crash this Pod' : undefined}
+                              className={`inline-flex items-center gap-2.5 rounded-full border px-4 py-2 text-sm font-medium transition ${
+                                isRunning
+                                  ? 'border-emerald-500/25 bg-emerald-500/[0.1] dark:bg-emerald-400/[0.12] text-emerald-900 dark:text-emerald-200 hover:border-rose-400/50 cursor-pointer'
+                                  : isCrashed
+                                    ? 'border-rose-500/35 bg-rose-500/[0.1] text-rose-700 dark:text-rose-300 line-through cursor-default'
+                                    : 'border-indigo-500/35 bg-indigo-500/[0.1] text-indigo-800 dark:text-indigo-200 cursor-default'
+                              }`}
+                            >
+                              <span
+                                className={`h-2.5 w-2.5 rounded-full ${
+                                  isRunning
+                                    ? 'bg-emerald-500'
+                                    : isCrashed
+                                      ? 'bg-rose-500'
+                                      : 'bg-indigo-500'
+                                }`}
+                              />
+                              <span className="font-mono font-semibold">{pod.label}</span>
+                              {!isRunning && (
+                                <span className="text-xs opacity-80">
+                                  {isCrashed ? 'Crashed' : 'Starting…'}
+                                </span>
+                              )}
+                            </motion.button>
+                          );
+                        })
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Single Crisp Plain-English Takeaway Line */}
+        <div className="flex items-center gap-3 rounded-2xl border border-zinc-900/8 dark:border-white/10 bg-white dark:bg-[#151821] px-6 py-4 shadow-[0_6px_22px_-16px_rgba(15,23,42,0.14)]">
+          <span
+            className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+              isReconciling ? 'bg-indigo-500' : 'bg-emerald-500'
+            }`}
+          />
+          <p className="text-sm sm:text-[15.5px] leading-relaxed text-zinc-700 dark:text-zinc-300">
+            {takeaway}
+          </p>
         </div>
       </div>
     </InteractiveLab>
-  );
-}
-
-function ComponentCard({
-  icon,
-  title,
-  subtitle,
-  detail,
-  active,
-  selected,
-  onClick,
-}: {
-  id: ControlComponentId;
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  detail: string;
-  active: boolean;
-  selected: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <motion.button
-      type="button"
-      onClick={onClick}
-      animate={active ? { scale: [1, 1.03, 1] } : { scale: 1 }}
-      transition={{ duration: 0.35 }}
-      className={`w-full text-left rounded-xl border p-3 transition cursor-pointer ${
-        active
-          ? 'border-indigo-500 bg-indigo-500/12 dark:bg-indigo-500/20 ring-2 ring-indigo-500/35 shadow-md'
-          : selected
-            ? 'border-indigo-400/70 dark:border-indigo-600/70 bg-white dark:bg-slate-900 shadow-xs'
-            : 'border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 hover:border-indigo-300 dark:hover:border-slate-700'
-      }`}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-              active
-                ? 'bg-indigo-600 text-white'
-                : 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-400'
-            }`}
-          >
-            {icon}
-          </div>
-          <div className="min-w-0">
-            <div className="font-mono text-xs font-bold text-slate-900 dark:text-white truncate">
-              {title}
-            </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
-              {subtitle}
-            </div>
-          </div>
-        </div>
-        {active && <span className="h-2 w-2 rounded-full bg-indigo-500 animate-ping shrink-0" />}
-      </div>
-      <div className="mt-2 rounded-md bg-zinc-100/90 dark:bg-slate-950/90 px-2 py-1 font-mono text-xs text-slate-700 dark:text-slate-300 truncate">
-        {detail}
-      </div>
-    </motion.button>
-  );
-}
-
-function WorkerNodeBox({
-  name,
-  healthy,
-  kubeletActive,
-  pods,
-  onInspectKubelet,
-}: {
-  name: string;
-  healthy: boolean;
-  kubeletActive: boolean;
-  pods: ClusterPod[];
-  onInspectKubelet: () => void;
-}) {
-  return (
-    <div
-      className={`flex-1 rounded-2xl border p-3.5 transition-all ${
-        !healthy
-          ? 'border-rose-500/60 bg-rose-50/70 dark:bg-rose-950/25'
-          : kubeletActive
-            ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/25 ring-2 ring-indigo-500/25'
-            : 'border-zinc-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/70'
-      }`}
-    >
-      <div className="flex items-center justify-between gap-2 mb-2.5">
-        <div className="flex items-center gap-2">
-          <Server
-            className={`h-4 w-4 ${
-              healthy ? 'text-indigo-600 dark:text-indigo-400' : 'text-rose-500'
-            }`}
-          />
-          <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">{name}</span>
-          <span
-            className={`rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
-              healthy
-                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                : 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
-            }`}
-          >
-            {healthy ? 'Ready' : 'NotReady'}
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={onInspectKubelet}
-          className={`rounded-md border px-2 py-0.5 font-mono text-xs font-semibold transition cursor-pointer ${
-            kubeletActive
-              ? 'border-indigo-500 bg-indigo-600 text-white'
-              : 'border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300'
-          }`}
-        >
-          kubelet
-        </button>
-      </div>
-
-      {!healthy ? (
-        <div className="flex items-center justify-center rounded-xl border border-dashed border-rose-400/60 bg-rose-100/50 dark:bg-rose-950/40 p-4 text-center text-xs text-rose-700 dark:text-rose-300 font-medium">
-          Node offline — heartbeats stopped. Scheduler excludes this node.
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-2 min-h-[58px] items-start">
-          <AnimatePresence mode="popLayout">
-            {pods.length === 0 ? (
-              <span className="text-xs text-slate-400 dark:text-slate-500 italic py-2">
-                No pods scheduled on this node yet.
-              </span>
-            ) : (
-              pods.map((pod) => (
-                <motion.div
-                  key={pod.id}
-                  layout
-                  initial={{ opacity: 0, scale: 0.85 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] font-bold ${
-                    pod.phase === 'Running'
-                      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
-                      : pod.phase === 'Terminating'
-                        ? 'border-rose-500/45 bg-rose-500/15 text-rose-700 dark:text-rose-300 line-through'
-                        : 'border-indigo-500/45 bg-indigo-500/12 text-indigo-700 dark:text-indigo-300'
-                  }`}
-                >
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      pod.phase === 'Running'
-                        ? 'bg-emerald-500'
-                        : pod.phase === 'Terminating'
-                          ? 'bg-rose-500 animate-ping'
-                          : 'bg-indigo-500 animate-pulse'
-                    }`}
-                  />
-                  <span>{pod.name}</span>
-                  <span className="text-xs opacity-75">{pod.phase}</span>
-                </motion.div>
-              ))
-            )}
-          </AnimatePresence>
-        </div>
-      )}
-    </div>
   );
 }

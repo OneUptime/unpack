@@ -1,716 +1,570 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import {
-  ArrowDown,
-  ArrowUp,
-  Cpu,
-  HardDrive,
-  Layers,
-  Network,
-  Pause,
-  Play,
-  Shield,
-  SkipForward,
-  Terminal,
-} from 'lucide-react';
+import { Play } from 'lucide-react';
 import { InteractiveLab } from '../../components/LearningBlocks';
+import { useTheme } from '../../utils/theme';
 
-type SyscallId = 'read' | 'fork' | 'socket' | 'mmap';
+type SyscallId = 'read' | 'socket' | 'spawn';
+type CrossingPhase = 'user' | 'gate-down' | 'kernel' | 'gate-up' | 'returned';
 
-interface SyscallSpec {
+interface SyscallScenario {
   id: SyscallId;
   label: string;
-  cCall: string;
-  syscallNum: string;
-  subsystem: 'VFS' | 'Scheduler' | 'Network Stack' | 'MMU / VM';
-  hardware: 'NVMe Disk' | 'CPU & RAM' | 'NIC (eth0)' | 'RAM / TLB';
-  registers: { rax: string; rdi: string; rsi: string; rdx: string };
-  returnRax: string;
-  latency: string;
-  straceLine: string;
-  stepNarratives: {
-    step: number;
-    phase: string;
-    ring: 'Ring 3 (User)' | 'Ring 3 → 0 (Trap)' | 'Ring 0 (Kernel)' | 'Hardware' | 'Ring 0 → 3 (sysret)';
-    layerIndex: number; // 0=User, 1=Trap, 2=Kernel, 3=Hardware
-    direction: 'down' | 'up' | 'idle';
-    summary: string;
-  }[];
+  userCall: string;
+  syscallTag: string;
+  subsystemId: 'vfs' | 'net' | 'sched';
+  returnBadge: string;
+  latencyLabel: string;
+  takeaway: string;
 }
 
-const SYSCALLS: Record<SyscallId, SyscallSpec> = {
-  read: {
+const SCENARIOS: SyscallScenario[] = [
+  {
     id: 'read',
-    label: 'read("file.txt")',
-    cCall: 'read(3, buf, 4096)',
-    syscallNum: 'SYS_read (#0)',
-    subsystem: 'VFS',
-    hardware: 'NVMe Disk',
-    registers: { rax: '0 (read)', rdi: '3 (fd)', rsi: '0x7ffd..buf', rdx: '4096' },
-    returnRax: '28 (bytes read)',
-    latency: '~0.4 µs (Page Cache) / ~95 µs (NVMe)',
-    straceLine: 'read(3, "hello from unpacklinux!\\n...", 4096) = 28',
-    stepNarratives: [
-      {
-        step: 1,
-        phase: '1. User Space Call (libc)',
-        ring: 'Ring 3 (User)',
-        layerIndex: 0,
-        direction: 'down',
-        summary:
-          'Your app calls read(3, buf, 4096). User Space cannot touch disks directly, so glibc loads syscall #0 into CPU register RAX and file descriptor 3 into RDI.',
-      },
-      {
-        step: 2,
-        phase: '2. CPU Privilege Trap (syscall)',
-        ring: 'Ring 3 → 0 (Trap)',
-        layerIndex: 1,
-        direction: 'down',
-        summary:
-          'The x86-64 `syscall` instruction flips the CPU from unprivileged Ring 3 to privileged Ring 0, saves the instruction pointer, and jumps into the kernel entry gate.',
-      },
-      {
-        step: 3,
-        phase: '3. Kernel VFS & Permission Check',
-        ring: 'Ring 0 (Kernel)',
-        layerIndex: 2,
-        direction: 'down',
-        summary:
-          'The Virtual File System (VFS) verifies process ownership of fd 3 (file.txt), checks file permissions, and looks up its data pages in the kernel Page Cache.',
-      },
-      {
-        step: 4,
-        phase: '4. Block Driver & NVMe Hardware',
-        ring: 'Hardware',
-        layerIndex: 3,
-        direction: 'down',
-        summary:
-          'On a cache miss, the NVMe block driver issues a DMA read to the SSD controller and puts the process to sleep until the hardware interrupt signals data is ready.',
-      },
-      {
-        step: 5,
-        phase: '5. Copy to User & sysret',
-        ring: 'Ring 0 → 3 (sysret)',
-        layerIndex: 1,
-        direction: 'up',
-        summary:
-          'Kernel safely copies the 28 bytes into user memory (copy_to_user), places return value 28 into RAX, and executes `sysret` to drop back to Ring 3.',
-      },
-      {
-        step: 6,
-        phase: '6. Resumed in User Space',
-        ring: 'Ring 3 (User)',
-        layerIndex: 0,
-        direction: 'up',
-        summary:
-          'read() returns 28. Your application now has the file contents in `buf` — without ever having direct access to disk hardware.',
-      },
-    ],
+    label: 'Read File',
+    userCall: 'read(fd=3, buf, 4096)',
+    syscallTag: 'SYS_read (#0)',
+    subsystemId: 'vfs',
+    returnBadge: 'Returned: 28 bytes',
+    latencyLabel: '0.4 µs',
+    takeaway:
+      'User apps can never read your SSD directly — read() traps through the Syscall Gate so the Linux Kernel checks permissions and safely returns 28 bytes.',
   },
-  fork: {
-    id: 'fork',
-    label: 'fork()',
-    cCall: 'clone(SIGCHLD, 0)',
-    syscallNum: 'SYS_clone (#56)',
-    subsystem: 'Scheduler',
-    hardware: 'CPU & RAM',
-    registers: { rax: '56 (clone)', rdi: 'SIGCHLD', rsi: '0x0 (stack)', rdx: 'NULL' },
-    returnRax: '4912 (child PID)',
-    latency: '~65 µs (Copy-on-Write)',
-    straceLine: 'clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|SIGCHLD) = 4912',
-    stepNarratives: [
-      {
-        step: 1,
-        phase: '1. User Space Call (fork)',
-        ring: 'Ring 3 (User)',
-        layerIndex: 0,
-        direction: 'down',
-        summary:
-          'A server (like nginx or bash) calls fork(). Modern glibc translates fork() into the Linux `clone` syscall (#56) in register RAX.',
-      },
-      {
-        step: 2,
-        phase: '2. CPU Privilege Trap (syscall)',
-        ring: 'Ring 3 → 0 (Trap)',
-        layerIndex: 1,
-        direction: 'down',
-        summary:
-          'CPU elevates from Ring 3 to Ring 0. Only the kernel is allowed to create new task_struct entries and allocate Process IDs.',
-      },
-      {
-        step: 3,
-        phase: '3. Process Scheduler & Copy-on-Write',
-        ring: 'Ring 0 (Kernel)',
-        layerIndex: 2,
-        direction: 'down',
-        summary:
-          'The kernel duplicates the parent’s task_struct, assigns PID 4912, and marks shared RAM pages Read-Only (Copy-on-Write) instead of copying gigabytes of memory.',
-      },
-      {
-        step: 4,
-        phase: '4. MMU Page Tables & Run Queue',
-        ring: 'Hardware',
-        layerIndex: 3,
-        direction: 'down',
-        summary:
-          'Hardware MMU page table pointers are cloned and the new process is placed onto a CPU core’s run queue for scheduling.',
-      },
-      {
-        step: 5,
-        phase: '5. Dual Return (sysret)',
-        ring: 'Ring 0 → 3 (sysret)',
-        layerIndex: 1,
-        direction: 'up',
-        summary:
-          'Here’s the classic Unix magic: `sysret` returns twice! The parent receives RAX = 4912 (child PID), while the brand-new child receives RAX = 0.',
-      },
-      {
-        step: 6,
-        phase: '6. Two Independent Processes',
-        ring: 'Ring 3 (User)',
-        layerIndex: 0,
-        direction: 'up',
-        summary:
-          'Both processes resume in User Space at the exact next instruction. The child typically calls execve() immediately to launch a new binary.',
-      },
-    ],
-  },
-  socket: {
+  {
     id: 'socket',
-    label: 'socket() + connect()',
-    cCall: 'connect(4, 93.184.216.34:443)',
-    syscallNum: 'SYS_connect (#42)',
-    subsystem: 'Network Stack',
-    hardware: 'NIC (eth0)',
-    registers: { rax: '42 (connect)', rdi: '4 (sockfd)', rsi: 'sockaddr_in', rdx: '16' },
-    returnRax: '0 (connected)',
-    latency: '~12 ms (TCP 3-way handshake)',
-    straceLine: 'connect(4, {sa_family=AF_INET, sin_port=htons(443), sin_addr=inet_addr("93.184.216.34")}, 16) = 0',
-    stepNarratives: [
-      {
-        step: 1,
-        phase: '1. User Space Socket Request',
-        ring: 'Ring 3 (User)',
-        layerIndex: 0,
-        direction: 'down',
-        summary:
-          'After socket(AF_INET, SOCK_STREAM) gives back fd 4, your HTTP client calls connect() with the remote IP and port 443.',
-      },
-      {
-        step: 2,
-        phase: '2. CPU Privilege Trap (syscall)',
-        ring: 'Ring 3 → 0 (Trap)',
-        layerIndex: 1,
-        direction: 'down',
-        summary:
-          'CPU traps into Ring 0. Applications cannot craft raw Ethernet frames or steal other apps’ ports without kernel authorization.',
-      },
-      {
-        step: 3,
-        phase: '3. Kernel TCP/IP Stack',
-        ring: 'Ring 0 (Kernel)',
-        layerIndex: 2,
-        direction: 'down',
-        summary:
-          'The Linux TCP/IP stack picks an ephemeral local port, builds a TCP SYN segment, wraps it in an IPv4 packet, checks iptables/netfilter rules, and selects route eth0.',
-      },
-      {
-        step: 4,
-        phase: '4. Network Card (NIC) TX/RX',
-        ring: 'Hardware',
-        layerIndex: 3,
-        direction: 'down',
-        summary:
-          'The NIC driver writes the frame into the TX ring buffer. SYN travels out over the wire; SYN-ACK returns and raises a hardware IRQ; kernel sends ACK.',
-      },
-      {
-        step: 5,
-        phase: '5. Socket ESTABLISHED & sysret',
-        ring: 'Ring 0 → 3 (sysret)',
-        layerIndex: 1,
-        direction: 'up',
-        summary:
-          'TCP handshake completes! Kernel marks socket fd 4 as ESTABLISHED, wakes the sleeping process, sets RAX = 0, and returns to Ring 3.',
-      },
-      {
-        step: 6,
-        phase: '6. Ready for TLS & HTTP',
-        ring: 'Ring 3 (User)',
-        layerIndex: 0,
-        direction: 'up',
-        summary:
-          'connect() returns 0. Your app can now call write(4, ...) and read(4, ...) on fd 4 just like a regular file!',
-      },
-    ],
+    label: 'Open Socket',
+    userCall: 'connect(fd=4, :443)',
+    syscallTag: 'SYS_connect (#42)',
+    subsystemId: 'net',
+    returnBadge: 'Returned: fd 4 ready',
+    latencyLabel: '12 ms',
+    takeaway:
+      'Applications cannot send raw packets on your network card — connect() crosses into the Kernel TCP/IP stack to complete the handshake and return a live socket.',
   },
-  mmap: {
-    id: 'mmap',
-    label: 'mmap()',
-    cCall: 'mmap(NULL, 65536, PROT_READ|WRITE)',
-    syscallNum: 'SYS_mmap (#9)',
-    subsystem: 'MMU / VM',
-    hardware: 'RAM / TLB',
-    registers: { rax: '9 (mmap)', rdi: '0 (hint)', rsi: '65536 (64KB)', rdx: 'PROT_RW' },
-    returnRax: '0x7f9a40000000',
-    latency: '~1.2 µs (lazy allocation)',
-    straceLine: 'mmap(NULL, 65536, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f9a40000000',
-    stepNarratives: [
-      {
-        step: 1,
-        phase: '1. User Space Memory Allocation',
-        ring: 'Ring 3 (User)',
-        layerIndex: 0,
-        direction: 'down',
-        summary:
-          'Your runtime (glibc malloc, Node V8, or Go) needs 64 KB of fresh memory and invokes mmap() with READ|WRITE protection.',
-      },
-      {
-        step: 2,
-        phase: '2. CPU Privilege Trap (syscall)',
-        ring: 'Ring 3 → 0 (Trap)',
-        layerIndex: 1,
-        direction: 'down',
-        summary:
-          'CPU traps into Ring 0. A Ring 3 process can never edit its own hardware page tables — otherwise it could read another process’s passwords in RAM!',
-      },
-      {
-        step: 3,
-        phase: '3. Kernel Virtual Memory Allocator',
-        ring: 'Ring 0 (Kernel)',
-        layerIndex: 2,
-        direction: 'down',
-        summary:
-          'The kernel reserves a 64 KB Virtual Memory Area (VMA) in the process’s address space. Cleverly, it uses Demand Paging: physical RAM isn’t consumed until you actually touch the pages!',
-      },
-      {
-        step: 4,
-        phase: '4. MMU Page Table & TLB Prep',
-        ring: 'Hardware',
-        layerIndex: 3,
-        direction: 'down',
-        summary:
-          'The Memory Management Unit (MMU) tracks virtual-to-physical mappings. When User Space first writes to 0x7f9a40000000, a minor page fault wires a physical 4 KB RAM frame.',
-      },
-      {
-        step: 5,
-        phase: '5. Return Virtual Address (sysret)',
-        ring: 'Ring 0 → 3 (sysret)',
-        layerIndex: 1,
-        direction: 'up',
-        summary:
-          'Kernel places the new virtual starting address 0x7f9a40000000 in RAX and drops safely back to Ring 3.',
-      },
-      {
-        step: 6,
-        phase: '6. Memory Ready in User Space',
-        ring: 'Ring 3 (User)',
-        layerIndex: 0,
-        direction: 'up',
-        summary:
-          'App receives pointer 0x7f9a40000000. VSZ increases by 64 KB immediately; RSS grows only as the app writes into those pages.',
-      },
-    ],
+  {
+    id: 'spawn',
+    label: 'Spawn Process',
+    userCall: 'clone(SIGCHLD)',
+    syscallTag: 'SYS_clone (#56)',
+    subsystemId: 'sched',
+    returnBadge: 'Returned: PID 4912',
+    latencyLabel: '65 µs',
+    takeaway:
+      'Only the Kernel can create processes and manage CPU cores — clone() traps into Ring 0, wires Copy-on-Write memory, and returns the new child PID 4912.',
   },
-};
+];
 
-const SUBSYSTEMS = [
-  { id: 'VFS' as const, label: 'VFS & Page Cache', icon: HardDrive },
-  { id: 'Scheduler' as const, label: 'Process Scheduler', icon: Cpu },
-  { id: 'Network Stack' as const, label: 'TCP/IP Stack', icon: Network },
-  { id: 'MMU / VM' as const, label: 'MMU / Virtual Mem', icon: Layers },
+const KERNEL_SUBSYSTEMS = [
+  { id: 'vfs' as const, title: 'File System (VFS)', hw: 'Page Cache · NVMe SSD', x: 70 },
+  { id: 'net' as const, title: 'TCP/IP Network', hw: 'Sockets · Network Card', x: 327 },
+  { id: 'sched' as const, title: 'Process Scheduler', hw: 'PIDs · CPU & RAM', x: 584 },
 ];
 
 export function SyscallCrossingLab() {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+
   const [selectedId, setSelectedId] = useState<SyscallId>('read');
-  const [stepIndex, setStepIndex] = useState<number>(0); // 0 = idle, 1..6 = steps
-  const [playing, setPlaying] = useState<boolean>(false);
-  const [straceHistory, setStraceHistory] = useState<string[]>([
-    'openat(AT_FDCWD, "file.txt", O_RDONLY) = 3',
-  ]);
+  const [phase, setPhase] = useState<CrossingPhase>('returned');
+  const timersRef = useRef<number[]>([]);
 
-  const spec = SYSCALLS[selectedId];
-  const currentStep = stepIndex > 0 ? spec.stepNarratives[stepIndex - 1] : null;
+  const scenario = SCENARIOS.find((s) => s.id === selectedId) ?? SCENARIOS[0];
 
-  // Auto-advance timer when playing
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  }, []);
+
   useEffect(() => {
-    if (!playing) return;
-    const timer = window.setTimeout(() => {
-      setStepIndex((prev) => {
-        const next = prev + 1;
-        if (next >= 6) {
-          setPlaying(false);
-          setStraceHistory((hist) => {
-            const updated = [...hist, spec.straceLine];
-            return updated.slice(-5);
-          });
-          return 6;
-        }
-        return next;
-      });
-    }, 900);
-    return () => window.clearTimeout(timer);
-  }, [playing, stepIndex, spec.straceLine]);
+    return () => clearTimers();
+  }, [clearTimers]);
 
-  const handleSelectOp = (id: SyscallId) => {
-    setPlaying(false);
-    setSelectedId(id);
-    setStepIndex(1);
-    setPlaying(true);
-  };
+  const runCrossing = useCallback(() => {
+    clearTimers();
+    setPhase('user');
 
-  const handleStep = () => {
-    setPlaying(false);
-    setStepIndex((prev) => {
-      const next = prev >= 6 ? 1 : prev + 1;
-      if (next === 6) {
-        setStraceHistory((hist) => [...hist, spec.straceLine].slice(-5));
-      }
-      return next;
+    const timeline: [number, CrossingPhase][] = [
+      [260, 'gate-down'],
+      [660, 'kernel'],
+      [1180, 'gate-up'],
+      [1580, 'returned'],
+    ];
+
+    timeline.forEach(([ms, nextPhase]) => {
+      const id = window.setTimeout(() => {
+        timersRef.current = timersRef.current.filter((t) => t !== id);
+        setPhase(nextPhase);
+      }, ms);
+      timersRef.current.push(id);
     });
-  };
+  }, [clearTimers]);
 
-  const handlePlayToggle = () => {
-    if (playing) {
-      setPlaying(false);
-    } else {
-      if (stepIndex === 0 || stepIndex >= 6) {
-        setStepIndex(1);
-      }
-      setPlaying(true);
-    }
+  const handleSelect = (id: SyscallId) => {
+    setSelectedId(id);
+    runCrossing();
   };
 
   const handleReset = () => {
-    setPlaying(false);
-    setStepIndex(0);
-    setStraceHistory(['openat(AT_FDCWD, "file.txt", O_RDONLY) = 3']);
+    clearTimers();
+    setSelectedId('read');
+    setPhase('returned');
   };
 
-  // Packet Y coordinate in our 4-band visual (percentage of height)
-  const packetPercent =
-    currentStep === null
-      ? 12
-      : currentStep.layerIndex === 0
-        ? 12
-        : currentStep.layerIndex === 1
-          ? 37
-          : currentStep.layerIndex === 2
-            ? 64
-            : 89;
+  // Theme-aware museum-grade SVG colors
+  const sky = isDark ? '#38bdf8' : '#0284c7';
+  const amber = isDark ? '#fbbf24' : '#d97706';
+  const emerald = isDark ? '#34d399' : '#059669';
+  const cardFill = isDark ? '#1a1e2c' : '#ffffff';
+  const subFill = isDark ? '#141722' : '#f8fafc';
+  const cardStroke = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.09)';
+  const wireIdle = isDark ? 'rgba(255,255,255,0.13)' : 'rgba(15,23,42,0.13)';
+  const ink = isDark ? '#f5f5f7' : '#0f1115';
+  const muted = isDark ? '#9ca3af' : '#64748b';
 
-  const isReturning = currentStep?.direction === 'up';
+  const downActive = phase === 'user' || phase === 'gate-down' || phase === 'kernel';
+  const gateActive = phase === 'gate-down' || phase === 'gate-up';
+  const kernelActive = phase === 'kernel';
+  const upActive = phase === 'gate-up' || phase === 'returned';
+
+  const ringLabel =
+    phase === 'user'
+      ? 'Ring 3 · User Call'
+      : phase === 'gate-down'
+        ? 'Ring 3 → 0 · Trap'
+        : phase === 'kernel'
+          ? 'Ring 0 · Kernel'
+          : phase === 'gate-up'
+            ? 'Ring 0 → 3 · Return'
+            : 'Ring 3 · Completed';
 
   return (
     <InteractiveLab
-      title="Syscall Privilege Crossing Animator"
-      subtitle="Pick a real Linux operation and watch the CPU cross Ring 3 → Syscall Trap → Ring 0 Kernel → Hardware & back."
-      badge="Lab 01 · Ring 3 ↔ Ring 0"
+      title="Crossing the Syscall Boundary"
+      subtitle="Pick an operation to watch the CPU trap from unprivileged User Space across the Syscall Gate into the Linux Kernel and return."
       onReset={handleReset}
       controls={
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handlePlayToggle}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition cursor-pointer"
-          >
-            {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            {playing ? 'Pause' : stepIndex === 6 ? 'Replay' : 'Run'}
-          </button>
-          <button
-            type="button"
-            onClick={handleStep}
-            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-slate-700 transition cursor-pointer"
-          >
-            <SkipForward className="h-3.5 w-3.5" />
-            Step {stepIndex}/6
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={runCrossing}
+          className="inline-flex items-center gap-1.5 rounded-full bg-zinc-950 dark:bg-white px-4 py-2 text-xs font-semibold text-white dark:text-zinc-950 hover:opacity-90 transition cursor-pointer"
+        >
+          <Play className="h-3 w-3 fill-current" />
+          Trace Again
+        </button>
       }
     >
-      {/* Operation Selector Pills */}
-      <div className="mb-5">
-        <div className="mb-2 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          Choose a real User-Space operation to trace:
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {(Object.keys(SYSCALLS) as SyscallId[]).map((id) => {
-            const item = SYSCALLS[id];
-            const active = selectedId === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => handleSelectOp(id)}
-                className={`rounded-xl border px-3.5 py-2 font-mono text-xs font-bold transition cursor-pointer ${
-                  active
-                    ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300 shadow-xs ring-2 ring-amber-500/20'
-                    : 'border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-amber-500/50'
+      <div className="space-y-5">
+        {/* Main Luminous Porcelain Stage */}
+        <div className="rounded-3xl border border-zinc-900/8 dark:border-white/10 bg-white dark:bg-[#151821] p-5 sm:p-8 shadow-[0_18px_50px_-30px_rgba(15,23,42,0.16)] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.6)]">
+          {/* Top Bar: 3 Simple Operation Buttons + Headline Privilege & Latency */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-zinc-900/6 dark:border-white/8">
+            <div
+              role="group"
+              aria-label="Linux syscall operations"
+              className="inline-flex flex-wrap items-center rounded-full border border-zinc-900/8 dark:border-white/10 bg-zinc-100/85 dark:bg-white/[0.05] p-1 gap-0.5"
+            >
+              {SCENARIOS.map((item) => {
+                const active = item.id === selectedId;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleSelect(item.id)}
+                    className={`rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                      active
+                        ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 shadow-xs'
+                        : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-3.5">
+              <span
+                className={`rounded-full px-3 py-1 font-mono text-xs font-semibold ${
+                  kernelActive || phase === 'gate-down'
+                    ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                    : upActive
+                      ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-sky-500/12 text-sky-700 dark:text-sky-300'
                 }`}
               >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Main Split: Animated 4-Layer Privilege Stack + Live Inspector */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left: 4-Layer Animated Privilege Stack */}
-        <div className="lg:col-span-7 relative rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/80 p-4 overflow-hidden">
-          {/* Vertical animated signal track on the left */}
-          <div className="relative pl-10 space-y-3">
-            {/* Rail line */}
-            <div className="pointer-events-none absolute left-4 top-6 bottom-6 w-1 rounded-full bg-zinc-200 dark:bg-slate-800" />
-
-            {/* Traveling Packet Orb */}
-            <motion.div
-              className="pointer-events-none absolute left-[7px] z-20 flex h-6 w-6 items-center justify-center rounded-full shadow-lg border-2 border-white dark:border-slate-950"
-              animate={{
-                top: `calc(${packetPercent}% - 12px)`,
-                backgroundColor:
-                  stepIndex === 0 ? '#94a3b8' : isReturning ? '#10b981' : '#f59e0b',
-                scale: stepIndex > 0 ? [1, 1.15, 1] : 1,
-              }}
-              transition={{
-                top: { type: 'spring', stiffness: 170, damping: 22 },
-                scale: { duration: 0.7, repeat: playing ? Infinity : 0 },
-              }}
-            >
-              {isReturning ? (
-                <ArrowUp className="h-3.5 w-3.5 text-white" />
-              ) : (
-                <ArrowDown className="h-3.5 w-3.5 text-white" />
-              )}
-            </motion.div>
-
-            {/* Layer 0: User Space (Ring 3) */}
-            <div
-              className={`rounded-xl border p-3.5 transition-all ${
-                currentStep?.layerIndex === 0
-                  ? 'border-sky-500 bg-sky-50/90 dark:bg-sky-950/35 ring-2 ring-sky-500/20'
-                  : 'border-zinc-200 dark:border-slate-800 bg-zinc-50/70 dark:bg-slate-900/60'
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Terminal className="h-4 w-4 text-sky-600 dark:text-sky-400" />
-                  <span className="text-xs font-extrabold uppercase tracking-wide text-slate-900 dark:text-white">
-                    User Space
-                  </span>
-                  <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-xs font-bold text-sky-700 dark:text-sky-300">
-                    CPU Ring 3 · Unprivileged
-                  </span>
-                </div>
-                <span className="font-mono text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                  {spec.cCall}
-                </span>
-              </div>
-              <p className="mt-1 text-[11.5px] text-slate-500 dark:text-slate-400">
-                Dining Room — your app + glibc wrapper. Cannot touch disks, NICs, or other processes’ RAM.
-              </p>
+                {ringLabel}
+              </span>
+              <span className="font-mono text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">
+                {scenario.latencyLabel}
+              </span>
             </div>
+          </div>
 
-            {/* Layer 1: Syscall Trap Boundary */}
-            <div
-              className={`rounded-xl border border-dashed p-3 transition-all ${
-                currentStep?.layerIndex === 1
-                  ? 'border-amber-500 bg-amber-50/90 dark:bg-amber-950/35 ring-2 ring-amber-500/25'
-                  : 'border-amber-400/50 dark:border-amber-700/60 bg-amber-50/30 dark:bg-amber-950/10'
-              }`}
+          {/* Sculptural User Space → Syscall Gate → Linux Kernel SVG */}
+          <div className="pt-6">
+            <svg
+              viewBox="0 0 880 356"
+              className="w-full h-auto select-none"
+              role="img"
+              aria-label="Sculptural Linux architecture showing User Space crossing the Syscall Gate into Linux Kernel and returning"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-bold text-amber-800 dark:text-amber-300">
-                  ⚡ Syscall Interface ({isReturning ? 'sysret ↑' : 'syscall trap ↓'})
-                </span>
-                <span className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-400">
-                  {spec.syscallNum}
-                </span>
-              </div>
-              <div className="mt-1.5 flex flex-wrap gap-1.5 font-mono text-xs">
-                <span className="rounded bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-800 px-2 py-0.5 text-slate-700 dark:text-slate-300">
-                  RAX={isReturning ? spec.returnRax : spec.registers.rax}
-                </span>
-                <span className="rounded bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-800 px-2 py-0.5 text-slate-700 dark:text-slate-300">
-                  RDI={spec.registers.rdi}
-                </span>
-                <span className="rounded bg-white dark:bg-slate-900 border border-zinc-200 dark:border-slate-800 px-2 py-0.5 text-slate-700 dark:text-slate-300">
-                  RSI={spec.registers.rsi}
-                </span>
-              </div>
-            </div>
+              <defs>
+                <filter id="scLabShadow" x="-10%" y="-15%" width="120%" height="140%">
+                  <feDropShadow
+                    dx="0"
+                    dy="8"
+                    stdDeviation="10"
+                    floodColor="#0f172a"
+                    floodOpacity={isDark ? '0.42' : '0.07'}
+                  />
+                </filter>
+                <radialGradient id="scLabGateGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor={amber} stopOpacity={isDark ? '0.16' : '0.1'} />
+                  <stop offset="100%" stopColor={amber} stopOpacity="0" />
+                </radialGradient>
+              </defs>
 
-            {/* Layer 2: Kernel Space (Ring 0) */}
-            <div
-              className={`rounded-xl border p-3.5 transition-all ${
-                currentStep?.layerIndex === 2
-                  ? 'border-amber-500 bg-amber-50/80 dark:bg-amber-950/30 ring-2 ring-amber-500/20'
-                  : 'border-zinc-200 dark:border-slate-800 bg-zinc-50/70 dark:bg-slate-900/60'
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                <div className="flex items-center gap-2">
-                  <Shield className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                  <span className="text-xs font-extrabold uppercase tracking-wide text-slate-900 dark:text-white">
-                    Kernel Space
-                  </span>
-                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-xs font-bold text-amber-800 dark:text-amber-300">
-                    CPU Ring 0 · Full Hardware Privilege
-                  </span>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {SUBSYSTEMS.map((sub) => {
-                  const Icon = sub.icon;
-                  const isTarget = spec.subsystem === sub.id;
-                  const isLit = isTarget && currentStep?.layerIndex === 2;
+              <ellipse cx="440" cy="176" rx="390" ry="64" fill="url(#scLabGateGlow)" />
+
+              {/* Left Downward Crossing Lane: User Space -> Syscall Gate -> Kernel */}
+              <line
+                x1="215"
+                y1="106"
+                x2="215"
+                y2="236"
+                stroke={downActive || upActive ? amber : wireIdle}
+                strokeOpacity={downActive ? 1 : 0.45}
+                strokeWidth={downActive ? 2.8 : 1.8}
+              />
+              <polygon
+                points="215,243 209,233 221,233"
+                fill={downActive || upActive ? amber : wireIdle}
+                fillOpacity={downActive ? 1 : 0.45}
+              />
+
+              {/* Right Upward Return Lane: Kernel -> Syscall Gate -> User Space */}
+              <line
+                x1="665"
+                y1="244"
+                x2="665"
+                y2="114"
+                stroke={upActive ? emerald : wireIdle}
+                strokeWidth={upActive ? 2.8 : 1.8}
+              />
+              <polygon
+                points="665,107 659,117 671,117"
+                fill={upActive ? emerald : wireIdle}
+              />
+
+              {/* ZONE 1: USER SPACE (RING 3) */}
+              <g filter="url(#scLabShadow)">
+                <rect
+                  x="44"
+                  y="14"
+                  width="792"
+                  height="92"
+                  rx="22"
+                  fill={cardFill}
+                  stroke={phase === 'user' ? sky : phase === 'returned' ? emerald : cardStroke}
+                  strokeWidth={phase === 'user' || phase === 'returned' ? 2 : 1.4}
+                />
+                <text
+                  x="72"
+                  y="39"
+                  fontSize="11"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="600"
+                  letterSpacing="1.3"
+                  fill={sky}
+                >
+                  USER SPACE · RING 3 (UNPRIVILEGED)
+                </text>
+                <text
+                  x="808"
+                  y="39"
+                  textAnchor="end"
+                  fontSize="12"
+                  fontFamily="Inter, -apple-system, sans-serif"
+                  fill={muted}
+                >
+                  Your Application
+                </text>
+
+                {/* Outbound C Call Pill */}
+                <rect
+                  x="72"
+                  y="52"
+                  width="286"
+                  height="38"
+                  rx="12"
+                  fill={
+                    phase === 'user'
+                      ? isDark
+                        ? 'rgba(56,189,248,0.14)'
+                        : '#f0f9ff'
+                      : subFill
+                  }
+                  stroke={phase === 'user' ? sky : cardStroke}
+                  strokeWidth={phase === 'user' ? 1.6 : 1.1}
+                />
+                <text
+                  x="215"
+                  y="76"
+                  textAnchor="middle"
+                  fontSize="14"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="600"
+                  fill={ink}
+                >
+                  {scenario.userCall}
+                </text>
+
+                {/* Return Result Pill */}
+                <rect
+                  x="522"
+                  y="52"
+                  width="286"
+                  height="38"
+                  rx="12"
+                  fill={
+                    phase === 'returned'
+                      ? isDark
+                        ? 'rgba(52,211,153,0.15)'
+                        : '#ecfdf5'
+                      : subFill
+                  }
+                  stroke={phase === 'returned' ? emerald : cardStroke}
+                  strokeWidth={phase === 'returned' ? 1.8 : 1.1}
+                />
+                <text
+                  x="665"
+                  y="76"
+                  textAnchor="middle"
+                  fontSize="14"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="600"
+                  fill={phase === 'returned' ? emerald : muted}
+                >
+                  {phase === 'returned' ? scenario.returnBadge : 'Waiting for kernel…'}
+                </text>
+              </g>
+
+              {/* ZONE 2: SYSCALL GATE (PRIVILEGE BOUNDARY) */}
+              <g>
+                <rect
+                  x="44"
+                  y="148"
+                  width="792"
+                  height="54"
+                  rx="16"
+                  fill={isDark ? 'rgba(251,191,36,0.1)' : '#fffbeb'}
+                  stroke={amber}
+                  strokeOpacity={gateActive ? 0.9 : 0.45}
+                  strokeWidth={gateActive ? 2.2 : 1.4}
+                  strokeDasharray="6 4"
+                />
+
+                {/* Left Aperture: syscall trap */}
+                <rect
+                  x="138"
+                  y="160"
+                  width="154"
+                  height="30"
+                  rx="15"
+                  fill={cardFill}
+                  stroke={phase === 'gate-down' ? amber : cardStroke}
+                  strokeWidth={phase === 'gate-down' ? 1.8 : 1.1}
+                />
+                <text
+                  x="215"
+                  y="179"
+                  textAnchor="middle"
+                  fontSize="12.5"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="700"
+                  fill={amber}
+                >
+                  syscall ↓ Ring 0
+                </text>
+
+                {/* Center Label: Syscall Gate & Number */}
+                <text
+                  x="440"
+                  y="171"
+                  textAnchor="middle"
+                  fontSize="12"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="700"
+                  letterSpacing="1.1"
+                  fill={isDark ? '#fde68a' : '#92400e'}
+                >
+                  SYSCALL GATE
+                </text>
+                <text
+                  x="440"
+                  y="190"
+                  textAnchor="middle"
+                  fontSize="12.5"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="600"
+                  fill={amber}
+                >
+                  {scenario.syscallTag}
+                </text>
+
+                {/* Right Aperture: sysret return */}
+                <rect
+                  x="588"
+                  y="160"
+                  width="154"
+                  height="30"
+                  rx="15"
+                  fill={cardFill}
+                  stroke={phase === 'gate-up' ? emerald : cardStroke}
+                  strokeWidth={phase === 'gate-up' ? 1.8 : 1.1}
+                />
+                <text
+                  x="665"
+                  y="179"
+                  textAnchor="middle"
+                  fontSize="12.5"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="700"
+                  fill={emerald}
+                >
+                  sysret ↑ Ring 3
+                </text>
+              </g>
+
+              {/* ZONE 3: LINUX KERNEL (RING 0) */}
+              <g filter="url(#scLabShadow)">
+                <rect
+                  x="44"
+                  y="244"
+                  width="792"
+                  height="100"
+                  rx="22"
+                  fill={cardFill}
+                  stroke={kernelActive ? amber : cardStroke}
+                  strokeWidth={kernelActive ? 2 : 1.4}
+                />
+                <text
+                  x="72"
+                  y="269"
+                  fontSize="11"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="600"
+                  letterSpacing="1.3"
+                  fill={amber}
+                >
+                  LINUX KERNEL · RING 0 (FULL HARDWARE ACCESS)
+                </text>
+                <text
+                  x="808"
+                  y="269"
+                  textAnchor="end"
+                  fontSize="12"
+                  fontFamily="Inter, -apple-system, sans-serif"
+                  fill={muted}
+                >
+                  Protected Subsystems
+                </text>
+
+                {KERNEL_SUBSYSTEMS.map((sub) => {
+                  const isTarget = scenario.subsystemId === sub.id;
+                  const lit = isTarget && (kernelActive || upActive);
                   return (
-                    <div
-                      key={sub.id}
-                      className={`rounded-lg border px-2 py-2 text-center transition-all ${
-                        isLit
-                          ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-md scale-[1.03]'
-                          : isTarget
-                            ? 'border-amber-500/45 bg-amber-500/10 text-amber-800 dark:text-amber-300'
-                            : 'border-zinc-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-950/60 text-slate-500 dark:text-slate-400 opacity-65'
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5 mx-auto mb-1" />
-                      <div className="font-mono text-xs font-bold leading-tight">
-                        {sub.label}
-                      </div>
-                    </div>
+                    <g key={sub.id} opacity={isTarget ? 1 : 0.45}>
+                      <rect
+                        x={sub.x}
+                        y="282"
+                        width="226"
+                        height="48"
+                        rx="14"
+                        fill={
+                          lit
+                            ? isDark
+                              ? 'rgba(251,191,36,0.14)'
+                              : '#fffbeb'
+                            : subFill
+                        }
+                        stroke={lit ? amber : cardStroke}
+                        strokeWidth={lit ? 1.8 : 1.1}
+                      />
+                      <text
+                        x={sub.x + 113}
+                        y="303"
+                        textAnchor="middle"
+                        fontSize="14"
+                        fontFamily="Inter, -apple-system, sans-serif"
+                        fontWeight="600"
+                        fill={ink}
+                      >
+                        {sub.title}
+                      </text>
+                      <text
+                        x={sub.x + 113}
+                        y="321"
+                        textAnchor="middle"
+                        fontSize="11.5"
+                        fontFamily="JetBrains Mono, monospace"
+                        fill={lit ? amber : muted}
+                      >
+                        {sub.hw}
+                      </text>
+                    </g>
                   );
                 })}
-              </div>
-            </div>
+              </g>
 
-            {/* Layer 3: Hardware */}
-            <div
-              className={`rounded-xl border p-3 transition-all ${
-                currentStep?.layerIndex === 3
-                  ? 'border-emerald-500 bg-emerald-50/90 dark:bg-emerald-950/35 ring-2 ring-emerald-500/25'
-                  : 'border-zinc-200 dark:border-slate-800 bg-zinc-50/70 dark:bg-slate-900/60'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Cpu className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                  <span className="text-xs font-extrabold uppercase tracking-wide text-slate-900 dark:text-white">
-                    Physical Hardware
-                  </span>
-                </div>
-                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                  Target: {spec.hardware}
-                </span>
-              </div>
-            </div>
+              {/* Calm Gliding Downward Orb (User -> Gate -> Kernel) */}
+              <motion.circle
+                cx="215"
+                r="6"
+                fill={amber}
+                initial={false}
+                animate={{
+                  cy:
+                    phase === 'user'
+                      ? 112
+                      : phase === 'gate-down'
+                        ? 175
+                        : 236,
+                  opacity: downActive ? 1 : 0,
+                }}
+                transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+              />
+
+              {/* Calm Gliding Return Orb (Kernel -> Gate -> User) */}
+              <motion.circle
+                cx="665"
+                r="6"
+                fill={emerald}
+                initial={false}
+                animate={{
+                  cy:
+                    phase === 'returned'
+                      ? 112
+                      : phase === 'gate-up'
+                        ? 175
+                        : 236,
+                  opacity: phase === 'gate-up' ? 1 : 0,
+                }}
+                transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+              />
+            </svg>
           </div>
         </div>
 
-        {/* Right: Step Explanation & Live strace Output */}
-        <div className="lg:col-span-5 flex flex-col justify-between gap-4">
-          {/* Active Step Card */}
-          <div className="rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-4 flex-1">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">
-                Execution Inspector
-              </span>
-              <span
-                className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-bold ${
-                  currentStep?.ring.includes('Ring 0') || currentStep?.ring === 'Hardware'
-                    ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                    : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
-                }`}
-              >
-                {currentStep ? currentStep.ring : 'Ring 3 (Idle)'}
-              </span>
-            </div>
-
-            {currentStep ? (
-              <motion.div
-                key={`${selectedId}-${stepIndex}`}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2 }}
-              >
-                <h4 className="text-sm font-extrabold text-slate-900 dark:text-white mb-1.5">
-                  {currentStep.phase}
-                </h4>
-                <p className="text-xs sm:text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
-                  {currentStep.summary}
-                </p>
-              </motion.div>
-            ) : (
-              <div>
-                <h4 className="text-sm font-extrabold text-slate-900 dark:text-white mb-1.5">
-                  Ready to cross the kernel boundary
-                </h4>
-                <p className="text-xs sm:text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
-                  Click any operation pill above or press <strong>Run</strong> to trace how Linux
-                  safely switches CPU rings, validates permissions, talks to hardware, and returns
-                  to your program.
-                </p>
-              </div>
-            )}
-
-            {/* Step Progress Dots */}
-            <div className="mt-4 pt-3 border-t border-zinc-100 dark:border-slate-800">
-              <div className="flex items-center gap-1.5">
-                {[1, 2, 3, 4, 5, 6].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => {
-                      setPlaying(false);
-                      setStepIndex(n);
-                    }}
-                    className={`h-2 flex-1 rounded-full transition cursor-pointer ${
-                      stepIndex >= n
-                        ? n >= 5
-                          ? 'bg-emerald-500'
-                          : 'bg-amber-500'
-                        : 'bg-zinc-200 dark:bg-slate-800'
-                    }`}
-                    aria-label={`Jump to step ${n}`}
-                  />
-                ))}
-              </div>
-              <div className="mt-2 flex items-center justify-between font-mono text-xs text-slate-500 dark:text-slate-400">
-                <span>Typical cost: {spec.latency}</span>
-                <span>Return: {spec.returnRax}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Live strace Terminal */}
-          <div className="rounded-2xl border border-slate-800 bg-[#14161c] p-3.5 text-slate-200 shadow-md">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-2.5">
-              <span className="font-mono text-[11px] font-bold text-emerald-400">
-                $ strace -p 889
-              </span>
-              <span className="font-mono text-xs text-slate-500">live kernel trace</span>
-            </div>
-            <div className="space-y-1.5 font-mono text-[11px] leading-relaxed overflow-x-auto">
-              {straceHistory.map((line, i) => (
-                <div
-                  key={`${i}-${line}`}
-                  className={
-                    i === straceHistory.length - 1
-                      ? 'text-amber-300 font-semibold'
-                      : 'text-slate-400'
-                  }
-                >
-                  {line}
-                </div>
-              ))}
-              {stepIndex > 0 && stepIndex < 6 && (
-                <div className="text-sky-400 animate-pulse">
-                  {spec.cCall} &lt;in kernel...&gt;
-                </div>
-              )}
-            </div>
-          </div>
+        {/* Single Crisp Plain-English Takeaway Line */}
+        <div className="flex items-center gap-3 rounded-2xl border border-zinc-900/8 dark:border-white/10 bg-white dark:bg-[#151821] px-6 py-4 shadow-[0_6px_22px_-16px_rgba(15,23,42,0.14)]">
+          <span
+            className="h-2.5 w-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: upActive ? emerald : amber }}
+          />
+          <p className="text-sm sm:text-[15.5px] leading-relaxed text-zinc-700 dark:text-zinc-300">
+            {scenario.takeaway}
+          </p>
         </div>
       </div>
     </InteractiveLab>

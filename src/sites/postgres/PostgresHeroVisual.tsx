@@ -48,7 +48,7 @@ export function PostgresHeroVisual() {
         </div>
       </div>
 
-      <div className="px-4 py-7 sm:px-10 sm:py-9 bg-[var(--bg-paper)]/55 dark:bg-[#0d1322]">
+      <div className="px-4 py-7 sm:px-10 sm:py-9 bg-gradient-to-b from-white via-[var(--bg-paper)]/50 to-[var(--bg-paper)]/80 dark:from-[#12192a] dark:to-[#0c111e]">
         {useIndex ? (
           <svg
             viewBox="0 0 920 228"
@@ -56,11 +56,16 @@ export function PostgresHeroVisual() {
             role="img"
             aria-label="Simple 3-hop B-Tree index lookup finding row 742,190 in 0.4 milliseconds"
           >
+            <defs>
+              <filter id="pgShadow" x="-20%" y="-20%" width="140%" height="150%">
+                <feDropShadow dx="0" dy="10" stdDeviation="12" floodColor="#1e3a8a" floodOpacity={isDark ? '0.45' : '0.09'} />
+              </filter>
+            </defs>
             {/* Clean 3-Hop Direct Path */}
             <path d="M 240 112 H 370 M 550 112 H 680" fill="none" stroke={blue} strokeWidth="3.5" strokeLinecap="round" />
 
             {/* Step 1: Book Index */}
-            <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
+            <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} filter="url(#pgShadow)">
               <rect x="50" y="64" width="190" height="96" rx="18" fill={card} stroke={blue} strokeWidth="2.4" />
               <text x="145" y="96" textAnchor="middle" fontSize="12" fontFamily="JetBrains Mono, monospace" fill={muted}>
                 STEP 1 · TOP INDEX
@@ -74,7 +79,7 @@ export function PostgresHeroVisual() {
             </motion.g>
 
             {/* Step 2: Chapter Range */}
-            <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25, delay: 0.08 }}>
+            <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25, delay: 0.08 }} filter="url(#pgShadow)">
               <rect x="370" y="64" width="180" height="96" rx="18" fill={card} stroke={blue} strokeWidth="2.4" />
               <text x="460" y="96" textAnchor="middle" fontSize="12" fontFamily="JetBrains Mono, monospace" fill={muted}>
                 STEP 2 · BRANCH
@@ -88,7 +93,7 @@ export function PostgresHeroVisual() {
             </motion.g>
 
             {/* Step 3: Exact Row Found */}
-            <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25, delay: 0.16 }}>
+            <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25, delay: 0.16 }} filter="url(#pgShadow)">
               <rect
                 x="680"
                 y="64"

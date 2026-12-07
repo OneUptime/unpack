@@ -1,731 +1,778 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  AlertTriangle,
-  Bug,
-  CheckCircle2,
-  Flame,
-  Layers,
-  Lock,
-  Shield,
-  ShieldAlert,
-  ShieldCheck,
-  Skull,
-  Sparkles,
-  Unlock,
-} from 'lucide-react';
+import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { InteractiveLab } from '../../components/LearningBlocks';
+import { useTheme } from '../../utils/theme';
 
-type LabTab = 'shrinker' | 'hardening';
-type BuildStrategy = 'single' | 'alpine' | 'distroless';
-
-interface ImageLayerSlice {
-  label: string;
-  mb: number;
-  color: string;
-  discarded?: boolean;
-}
-
-const STRATEGIES: Record<
-  BuildStrategy,
-  {
-    name: string;
-    tag: string;
-    totalMb: number;
-    cves: number;
-    pullSec: string;
-    shellPresent: boolean;
-    summary: string;
-    layers: ImageLayerSlice[];
-    snippet: string;
-  }
-> = {
-  single: {
-    name: 'Single-Stage (node:20)',
-    tag: 'FROM node:20',
-    totalMb: 1120,
-    cves: 47,
-    pullSec: '89.6s',
-    shellPresent: true,
-    summary:
-      'Ships an entire Debian OS, GCC compilers, Python, git, bash, TypeScript devDependencies, and raw source files straight to production.',
-    layers: [
-      { label: 'Debian OS + GCC/Python/git', mb: 740, color: 'bg-rose-500' },
-      { label: 'Node.js 20 Runtime', mb: 135, color: 'bg-amber-500' },
-      { label: 'devDependencies + tsc + npm cache', mb: 215, color: 'bg-orange-400' },
-      { label: 'Compiled App (dist/)', mb: 30, color: 'bg-sky-500' },
-    ],
-    snippet: `FROM node:20\nWORKDIR /app\nCOPY . .\nRUN npm install && npm run build\nCMD ["node", "dist/server.js"]`,
-  },
-  alpine: {
-    name: 'Alpine Base (node:20-alpine)',
-    tag: 'FROM node:20-alpine',
-    totalMb: 185,
-    cves: 6,
-    pullSec: '14.8s',
-    shellPresent: true,
-    summary:
-      'Swaps Debian for minimal Alpine Linux (musl libc), slashing 83% of the bloat — but a single stage still leaves build tools & dev packages behind.',
-    layers: [
-      { label: 'Alpine Linux + apk + sh', mb: 12, color: 'bg-amber-500' },
-      { label: 'Node.js 20 Runtime', mb: 114, color: 'bg-sky-500' },
-      { label: 'Build deps & npm cache', mb: 47, color: 'bg-orange-400' },
-      { label: 'Compiled App (dist/)', mb: 12, color: 'bg-emerald-500' },
-    ],
-    snippet: `FROM node:20-alpine\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\nCMD ["node", "dist/server.js"]`,
-  },
-  distroless: {
-    name: 'Multi-Stage + Distroless',
-    tag: 'gcr.io/distroless/nodejs20',
-    totalMb: 42,
-    cves: 0,
-    pullSec: '3.4s',
-    shellPresent: false,
-    summary:
-      'Stage 1 compiles TypeScript and is THROWN AWAY. Stage 2 copies ONLY compiled JS + prod deps into a shell-less, package-manager-free Distroless image!',
-    layers: [
-      { label: 'Stage 1 Builder (DISCARDED)', mb: 0, color: 'bg-slate-400', discarded: true },
-      { label: 'Distroless Minimal Runtime (no sh/apt)', mb: 30, color: 'bg-emerald-500' },
-      { label: 'Compiled dist/ + prod deps only', mb: 12, color: 'bg-sky-500' },
-    ],
-    snippet: `# Stage 1: Build (discarded!)\nFROM node:20-alpine AS builder\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build && npm prune --omit=dev\n\n# Stage 2: Tiny Production Image\nFROM gcr.io/distroless/nodejs20-debian12\nWORKDIR /app\nCOPY --from=builder /app/dist ./dist\nCOPY --from=builder /app/node_modules ./node_modules\nUSER nonroot\nCMD ["dist/server.js"]`,
-  },
-};
-
-interface ExploitStepResult {
-  action: string;
-  blocked: boolean;
-  detail: string;
-}
+type BuildMode = 'single' | 'multistage';
 
 export function LabMultistageHardening() {
-  const [tab, setTab] = useState<LabTab>('shrinker');
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+  const [mode, setMode] = useState<BuildMode>('multistage');
 
-  // Part A state
-  const [strategy, setStrategy] = useState<BuildStrategy>('single');
+  const isMulti = mode === 'multistage';
 
-  // Part B state
-  const [memLimit, setMemLimit] = useState(true);
-  const [readOnlyFs, setReadOnlyFs] = useState(true);
-  const [nonRoot, setNonRoot] = useState(true);
-  const [dropCaps, setDropCaps] = useState(true);
+  // Museum-grade Light & Dark SVG palette
+  const ink = isDark ? '#f5f5f7' : '#0f1115';
+  const muted = isDark ? '#a1a1aa' : '#64748b';
+  const sky = isDark ? '#38bdf8' : '#0284c7';
+  const emerald = isDark ? '#34d399' : '#059669';
+  const amber = isDark ? '#fbbf24' : '#d97706';
+  const rose = isDark ? '#fb7185' : '#e11d48';
+  const hairline = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.1)';
+  const cardTop = isDark ? '#1a1f2c' : '#ffffff';
+  const cardBottom = isDark ? '#141822' : '#fafafa';
+  const recessedSurface = isDark ? 'rgba(255,255,255,0.03)' : 'rgba(15,23,42,0.025)';
+  const pillSurface = isDark ? '#151821' : '#ffffff';
 
-  const [leakRunning, setLeakRunning] = useState(false);
-  const [appRamMb, setAppRamMb] = useState(48);
-  const [leakOutcome, setLeakOutcome] = useState<'none' | 'oom_contained' | 'host_crash'>('none');
-  const [exploitResults, setExploitResults] = useState<ExploitStepResult[] | null>(null);
+  const singleBlocks = [
+    {
+      x: 108,
+      y: 76,
+      title: 'Compilers & Build SDK',
+      size: '580 MB',
+      note: 'Unneeded in production',
+      accent: rose,
+      fill: isDark ? 'rgba(251,113,133,0.08)' : '#fff1f2',
+      stroke: isDark ? 'rgba(251,113,133,0.28)' : 'rgba(225,29,72,0.22)',
+    },
+    {
+      x: 470,
+      y: 76,
+      title: 'Shell (/bin/bash) & apt',
+      size: '198 MB',
+      note: 'Extra attack surface',
+      accent: rose,
+      fill: isDark ? 'rgba(251,113,133,0.08)' : '#fff1f2',
+      stroke: isDark ? 'rgba(251,113,133,0.28)' : 'rgba(225,29,72,0.22)',
+    },
+    {
+      x: 108,
+      y: 154,
+      title: 'Source & Dev Packages',
+      size: '120 MB',
+      note: 'Build-time bloat',
+      accent: amber,
+      fill: isDark ? 'rgba(251,191,36,0.08)' : '#fffbeb',
+      stroke: isDark ? 'rgba(251,191,36,0.28)' : 'rgba(217,119,6,0.22)',
+    },
+    {
+      x: 470,
+      y: 154,
+      title: 'App Binary & Runtime',
+      size: '42 MB',
+      note: 'Only part actually needed',
+      accent: sky,
+      fill: isDark ? 'rgba(56,189,248,0.09)' : '#f0f9ff',
+      stroke: isDark ? 'rgba(56,189,248,0.32)' : 'rgba(2,132,199,0.24)',
+    },
+  ];
 
-  const intervalRef = useRef<number | null>(null);
-
-  const stopLeakTimer = () => {
-    if (intervalRef.current !== null) {
-      window.clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-  };
-
-  useEffect(() => {
-    return () => stopLeakTimer();
-  }, []);
-
-  const resetAll = () => {
-    stopLeakTimer();
-    setStrategy('single');
-    setLeakRunning(false);
-    setAppRamMb(48);
-    setLeakOutcome('none');
-    setExploitResults(null);
-  };
-
-  const triggerMemoryLeak = () => {
-    stopLeakTimer();
-    setExploitResults(null);
-    setLeakOutcome('none');
-    setAppRamMb(48);
-    setLeakRunning(true);
-
-    let current = 48;
-    intervalRef.current = window.setInterval(() => {
-      current += 34;
-      if (memLimit && current >= 256) {
-        setAppRamMb(256);
-        setLeakRunning(false);
-        setLeakOutcome('oom_contained');
-        stopLeakTimer();
-      } else if (!memLimit && current >= 768) {
-        setAppRamMb(768);
-        setLeakRunning(false);
-        setLeakOutcome('host_crash');
-        stopLeakTimer();
-      } else {
-        setAppRamMb(current);
-      }
-    }, 180);
-  };
-
-  const triggerExploit = () => {
-    stopLeakTimer();
-    setLeakRunning(false);
-    setLeakOutcome('none');
-    setAppRamMb(48);
-
-    const results: ExploitStepResult[] = [
-      {
-        action: '1. Check privileges (`id`) & escalate to root',
-        blocked: nonRoot,
-        detail: nonRoot
-          ? 'BLOCKED — Running as UID 10001 (nonroot). Cannot modify system files or read root secrets (EACCES).'
-          : 'COMPROMISED — Running as UID 0 (root)! Attacker owns full container privileges.',
-      },
-      {
-        action: '2. Overwrite binary (`curl evil.sh > /usr/bin/app`)',
-        blocked: readOnlyFs || nonRoot,
-        detail: readOnlyFs
-          ? 'BLOCKED — Kernel returned EROFS: Read-only file system (--read-only prevented tampering).'
-          : nonRoot
-            ? 'BLOCKED — UID 10001 lacks write permission on /usr/bin (EACCES).'
-            : 'COMPROMISED — Attacker persisted backdoor directly inside container root filesystem!',
-      },
-      {
-        action: '3. Open raw packet sniffer (`CAP_NET_RAW`)',
-        blocked: dropCaps,
-        detail: dropCaps
-          ? 'BLOCKED — Operation not permitted (EPERM). --cap-drop=ALL stripped all Linux kernel capabilities.'
-          : 'COMPROMISED — Default Docker capabilities allowed raw network sniffing inside the container subnet!',
-      },
-    ];
-    setExploitResults(results);
-  };
-
-  const strat = STRATEGIES[strategy];
-  const savingsPct = Math.round((1 - strat.totalMb / STRATEGIES.single.totalMb) * 1000) / 10;
-
-  const generatedCmd = [
-    'docker run -d',
-    memLimit ? '--memory=256m --cpus=0.5' : '',
-    readOnlyFs ? '--read-only --tmpfs /tmp' : '',
-    nonRoot ? '--user 10001:10001' : '',
-    dropCaps ? '--cap-drop=ALL --security-opt no-new-privileges' : '',
-    'my-org/api:distroless',
-  ]
-    .filter(Boolean)
-    .join(' \\\n  ');
-
-  const allBlocked = exploitResults ? exploitResults.every((r) => r.blocked) : false;
+  const discardedStage1Items = [
+    { y: 72, title: 'Compilers & Build SDK', size: '580 MB' },
+    { y: 118, title: 'Shell (/bin/bash) & apt', size: '198 MB' },
+    { y: 164, title: 'Source & Dev Packages', size: '120 MB' },
+  ];
 
   return (
     <InteractiveLab
-      title="Multi-Stage Build Size Shrinker & Production Hardening Lab"
-      subtitle="Part A shrinks an image from 1,120 MB down to 42 MB. Part B lets you toggle cgroups & security flags, then fire live memory leaks and exploit attempts!"
-      badge="Lab 06 · Production Mastery"
-      onReset={resetAll}
+      title="Multi-Stage Builds: Ship Only the App"
+      subtitle="Compare a bloated single-stage image against a hardened two-stage Distroless build that leaves compilers, shells, and root privileges behind."
+      onReset={() => setMode('multistage')}
       controls={
-        <div className="inline-flex rounded-lg border border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-0.5 text-xs">
+        <div className="inline-flex flex-wrap rounded-full border border-zinc-900/8 dark:border-white/10 bg-[var(--bg-paper)] dark:bg-white/5 p-1">
           <button
             type="button"
-            onClick={() => setTab('shrinker')}
-            className={`rounded-md px-2.5 py-1 font-semibold transition cursor-pointer ${
-              tab === 'shrinker'
-                ? 'bg-sky-600 text-white'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+            onClick={() => setMode('single')}
+            className={`rounded-full px-4 py-1.5 text-sm font-medium transition cursor-pointer ${
+              !isMulti
+                ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 shadow-xs'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
             }`}
           >
-            Part A: Size Shrinker
+            Single-Stage: 940 MB
           </button>
           <button
             type="button"
-            onClick={() => setTab('hardening')}
-            className={`rounded-md px-2.5 py-1 font-semibold transition cursor-pointer ${
-              tab === 'hardening'
-                ? 'bg-violet-600 text-white'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+            onClick={() => setMode('multistage')}
+            className={`rounded-full px-4 py-1.5 text-sm font-medium transition cursor-pointer ${
+              isMulti
+                ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 shadow-xs'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
             }`}
           >
-            Part B: Hardening &amp; cgroups
+            Multi-Stage Distroless: 42 MB
           </button>
         </div>
       }
     >
-      {tab === 'shrinker' ? (
-        <div>
-          {/* Strategy Toggle Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
-            {(['single', 'alpine', 'distroless'] as BuildStrategy[]).map((key) => {
-              const item = STRATEGIES[key];
-              const active = strategy === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setStrategy(key)}
-                  className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
-                    active
-                      ? key === 'single'
-                        ? 'border-rose-500 bg-rose-500/10 ring-2 ring-rose-500/20'
-                        : key === 'alpine'
-                          ? 'border-amber-500 bg-amber-500/10 ring-2 ring-amber-500/20'
-                          : 'border-emerald-500 bg-emerald-500/10 ring-2 ring-emerald-500/20'
-                      : 'border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-zinc-300 dark:hover:border-slate-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">
-                      {item.name}
-                    </span>
-                  </div>
-                  <div className="mt-2 flex items-baseline gap-2">
-                    <span
-                      className={`font-mono text-xl font-extrabold ${
-                        key === 'single'
-                          ? 'text-rose-600 dark:text-rose-400'
-                          : key === 'alpine'
-                            ? 'text-amber-600 dark:text-amber-400'
-                            : 'text-emerald-600 dark:text-emerald-400'
-                      }`}
-                    >
-                      {item.totalMb.toLocaleString()} MB
-                    </span>
-                    <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                      · {item.cves} High CVEs
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
+      {/* Top Band: Hero Footprint Metrics + Proportional Side-by-Side Comparison Bars */}
+      <div className="rounded-3xl border border-zinc-900/8 dark:border-white/10 bg-white dark:bg-[#151821] p-6 sm:p-7 shadow-[0_14px_40px_-24px_rgba(15,23,42,0.16)]">
+        <div className="flex flex-wrap items-end justify-between gap-6 pb-6 border-b border-zinc-900/6 dark:border-white/8">
+          <div>
+            <div className="flex flex-wrap items-center gap-3">
+              <motion.span
+                key={mode}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.24 }}
+                className={`font-mono text-3xl sm:text-4xl font-bold tracking-tight ${
+                  isMulti
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-rose-600 dark:text-rose-400'
+                }`}
+              >
+                {isMulti ? '42 MB' : '940 MB'}
+              </motion.span>
+              <span
+                className={`rounded-full px-3 py-1 font-mono text-sm font-bold ${
+                  isMulti
+                    ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-rose-500/12 text-rose-700 dark:text-rose-300'
+                }`}
+              >
+                {isMulti ? '22× smaller!' : '22× larger'}
+              </span>
+            </div>
+            <p className="mt-2 text-sm sm:text-base text-zinc-600 dark:text-zinc-400">
+              {isMulti
+                ? 'Ships only the compiled binary and minimal Distroless runtime.'
+                : 'Ships the entire OS, compiler toolchain, shell, and root user into production.'}
+            </p>
           </div>
 
-          {/* Animated Proportional Image Bar + KPI Row */}
-          <div className="rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 mb-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <div className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-sky-500" />
-                <span className="text-xs font-bold text-slate-900 dark:text-white">
-                  Proportional Image Footprint (relative to 1,120 MB baseline)
-                </span>
+          <div className="flex flex-wrap items-center gap-6 sm:gap-8">
+            <div>
+              <div className="text-xs font-medium uppercase tracking-[0.1em] text-zinc-500 dark:text-zinc-400">
+                Shell
               </div>
-              {savingsPct > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                  <Sparkles className="h-3 w-3" />
-                  {savingsPct}% smaller!
-                </span>
-              )}
+              <div
+                className={`mt-1 font-mono text-lg font-bold ${
+                  isMulti
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-rose-600 dark:text-rose-400'
+                }`}
+              >
+                {isMulti ? 'None' : '/bin/bash'}
+              </div>
             </div>
 
-            {/* Proportional Outer Track */}
-            <div className="h-9 w-full rounded-xl bg-zinc-100 dark:bg-slate-800/90 p-1 overflow-hidden">
+            <div className="h-9 w-px bg-zinc-900/8 dark:bg-white/10" />
+
+            <div>
+              <div className="text-xs font-medium uppercase tracking-[0.1em] text-zinc-500 dark:text-zinc-400">
+                Compilers
+              </div>
+              <div
+                className={`mt-1 font-mono text-lg font-bold ${
+                  isMulti
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-rose-600 dark:text-rose-400'
+                }`}
+              >
+                {isMulti ? 'Removed' : 'Included'}
+              </div>
+            </div>
+
+            <div className="h-9 w-px bg-zinc-900/8 dark:bg-white/10" />
+
+            <div>
+              <div className="text-xs font-medium uppercase tracking-[0.1em] text-zinc-500 dark:text-zinc-400">
+                User
+              </div>
+              <div
+                className={`mt-1 font-mono text-lg font-bold ${
+                  isMulti
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-rose-600 dark:text-rose-400'
+                }`}
+              >
+                {isMulti ? 'nonroot' : 'root (UID 0)'}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Proportional Visual Footprint Comparison */}
+        <div className="mt-6 space-y-4">
+          {/* Bar 1: Single-Stage (940 MB) */}
+          <button
+            type="button"
+            onClick={() => setMode('single')}
+            className={`w-full text-left transition-opacity duration-300 cursor-pointer ${
+              isMulti ? 'opacity-50 hover:opacity-80' : 'opacity-100'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                Single-Stage Image
+              </span>
+              <span className="font-mono text-sm sm:text-base font-bold text-rose-600 dark:text-rose-400">
+                940 MB
+              </span>
+            </div>
+            <div className="h-10 w-full rounded-2xl bg-[var(--bg-paper)] dark:bg-white/[0.04] p-1 flex gap-1 overflow-hidden">
+              <div
+                className="h-full rounded-xl bg-rose-500/85 dark:bg-rose-500/75 flex items-center justify-center px-2 font-mono text-xs font-semibold text-white truncate"
+                style={{ width: '61.7%' }}
+              >
+                OS &amp; Compilers · 580 MB
+              </div>
+              <div
+                className="h-full rounded-xl bg-amber-500/85 dark:bg-amber-500/75 flex items-center justify-center px-2 font-mono text-xs font-semibold text-white truncate"
+                style={{ width: '33.8%' }}
+              >
+                Shell &amp; Dev · 318 MB
+              </div>
+              <div
+                className="h-full rounded-xl bg-sky-500 flex items-center justify-center font-mono text-xs font-semibold text-white"
+                style={{ width: '4.5%' }}
+                title="App Binary & Runtime: 42 MB"
+              />
+            </div>
+          </button>
+
+          {/* Bar 2: Multi-Stage Distroless (42 MB) */}
+          <button
+            type="button"
+            onClick={() => setMode('multistage')}
+            className={`w-full text-left transition-opacity duration-300 cursor-pointer ${
+              !isMulti ? 'opacity-55 hover:opacity-85' : 'opacity-100'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2.5">
+                <span className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                  Multi-Stage Distroless Image
+                </span>
+                <span className="rounded-full bg-emerald-500/12 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                  22× smaller
+                </span>
+              </div>
+              <span className="font-mono text-sm sm:text-base font-bold text-emerald-600 dark:text-emerald-400">
+                42 MB
+              </span>
+            </div>
+            <div className="h-10 w-full rounded-2xl bg-[var(--bg-paper)] dark:bg-white/[0.04] p-1 flex items-center gap-3">
               <motion.div
-                className="h-full flex gap-1 rounded-lg overflow-hidden"
-                animate={{
-                  width: `${Math.max(7, (strat.totalMb / 1120) * 100)}%`,
-                }}
-                transition={{ type: 'spring', stiffness: 160, damping: 24 }}
+                initial={false}
+                animate={{ width: isMulti ? '6%' : '4.5%' }}
+                transition={{ type: 'spring', stiffness: 180, damping: 24 }}
+                className="h-full min-w-[60px] rounded-xl bg-emerald-500 flex items-center justify-center px-2 font-mono text-xs font-bold text-white shrink-0"
               >
-                {strat.layers
-                  .filter((l) => !l.discarded)
-                  .map((slice) => (
-                    <motion.div
-                      key={slice.label}
-                      layout
-                      className={`h-full ${slice.color} flex items-center justify-center px-1 text-xs font-mono font-bold text-white truncate`}
-                      style={{ flexGrow: slice.mb }}
-                      title={`${slice.label}: ${slice.mb} MB`}
-                    >
-                      {slice.mb >= 25 ? `${slice.mb}MB` : ''}
-                    </motion.div>
-                  ))}
+                42 MB
               </motion.div>
+              <span className="text-sm text-zinc-500 dark:text-zinc-400 truncate">
+                898 MB of build tools, shells, and source files left behind
+              </span>
             </div>
-
-            {/* Layer Legend */}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {strat.layers.map((slice) => (
-                <span
-                  key={slice.label}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] ${
-                    slice.discarded
-                      ? 'border-dashed border-slate-300 dark:border-slate-700 text-slate-400 line-through'
-                      : 'border-zinc-200 dark:border-slate-800 bg-zinc-50 dark:bg-slate-950/60 text-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  <span className={`h-2.5 w-2.5 rounded-xs ${slice.color}`} />
-                  <span>{slice.label}</span>
-                  {!slice.discarded && (
-                    <strong className="font-mono text-slate-900 dark:text-white">
-                      {slice.mb} MB
-                    </strong>
-                  )}
-                </span>
-              ))}
-            </div>
-
-            {/* Metrics Strip */}
-            <div className="mt-4 grid grid-cols-3 gap-3 border-t border-zinc-100 dark:border-slate-800 pt-3.5 text-center">
-              <div className="rounded-xl bg-zinc-50 dark:bg-slate-950/70 p-2.5">
-                <div className="text-xs font-mono uppercase text-slate-400">
-                  Pull Time (100 Mbps)
-                </div>
-                <div className="font-mono text-base font-extrabold text-slate-900 dark:text-white mt-0.5">
-                  {strat.pullSec}
-                </div>
-              </div>
-              <div className="rounded-xl bg-zinc-50 dark:bg-slate-950/70 p-2.5">
-                <div className="text-xs font-mono uppercase text-slate-400">
-                  Known High CVEs
-                </div>
-                <div
-                  className={`font-mono text-base font-extrabold mt-0.5 ${
-                    strat.cves === 0
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : strat.cves < 10
-                        ? 'text-amber-600 dark:text-amber-400'
-                        : 'text-rose-600 dark:text-rose-400'
-                  }`}
-                >
-                  {strat.cves}
-                </div>
-              </div>
-              <div className="rounded-xl bg-zinc-50 dark:bg-slate-950/70 p-2.5">
-                <div className="text-xs font-mono uppercase text-slate-400">
-                  Interactive Shell (/bin/sh)
-                </div>
-                <div
-                  className={`font-mono text-sm font-extrabold mt-1 ${
-                    strat.shellPresent
-                      ? 'text-amber-600 dark:text-amber-400'
-                      : 'text-emerald-600 dark:text-emerald-400'
-                  }`}
-                >
-                  {strat.shellPresent ? 'Present (Risk)' : 'Removed ✓'}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Side-by-side Explanation + Dockerfile Preview */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-            <div className="lg:col-span-5 rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between">
-              <div>
-                <div className="text-xs font-bold text-slate-900 dark:text-white mb-1.5">
-                  Why {strat.name} matters
-                </div>
-                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                  {strat.summary}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTab('hardening')}
-                className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 px-3 py-2 text-xs font-bold text-white transition cursor-pointer"
-              >
-                <Shield className="h-3.5 w-3.5" />
-                Next: Test Hardening &amp; cgroups in Part B →
-              </button>
-            </div>
-
-            <div className="lg:col-span-7 rounded-xl border border-slate-800 bg-[#14161c] p-3.5 font-mono text-xs text-slate-200 overflow-x-auto">
-              <div className="text-xs uppercase tracking-wider text-slate-400 mb-2">
-                Generated Dockerfile ({strat.tag})
-              </div>
-              <pre className="leading-5">
-                <code>{strat.snippet}</code>
-              </pre>
-            </div>
-          </div>
+          </button>
         </div>
-      ) : (
-        /* PART B: Hardening & cgroups v2 Simulator */
-        <div>
-          {/* Security & cgroup Toggles */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4">
-            {[
-              {
-                key: 'mem',
-                flag: '--memory=256m',
-                desc: 'cgroup v2 hard RAM ceiling',
-                active: memLimit,
-                toggle: () => setMemLimit((v) => !v),
-              },
-              {
-                key: 'ro',
-                flag: '--read-only',
-                desc: 'Immutable root filesystem',
-                active: readOnlyFs,
-                toggle: () => setReadOnlyFs((v) => !v),
-              },
-              {
-                key: 'user',
-                flag: 'USER nonroot',
-                desc: 'Run as UID 10001 (not root)',
-                active: nonRoot,
-                toggle: () => setNonRoot((v) => !v),
-              },
-              {
-                key: 'caps',
-                flag: '--cap-drop=ALL',
-                desc: 'Drop Linux kernel capabilities',
-                active: dropCaps,
-                toggle: () => setDropCaps((v) => !v),
-              },
-            ].map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                onClick={item.toggle}
-                className={`rounded-xl border p-3 text-left transition cursor-pointer ${
-                  item.active
-                    ? 'border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/25'
-                    : 'border-rose-300 dark:border-rose-800/70 bg-rose-50/50 dark:bg-rose-950/20'
-                }`}
+      </div>
+
+      {/* Middle Band: Sculptural Stage 1 -> COPY --from=builder -> Stage 2 Diagram */}
+      <div className="mt-5 rounded-3xl border border-zinc-900/8 dark:border-white/10 bg-white dark:bg-[#151821] p-4 sm:p-7 shadow-[0_14px_40px_-24px_rgba(15,23,42,0.16)] overflow-x-auto">
+        <svg
+          viewBox="0 0 920 286"
+          className="w-full min-w-[640px] h-auto select-none"
+          role="img"
+          aria-label={
+            isMulti
+              ? 'Multi-Stage Distroless build: Stage 1 compiles and is discarded while Stage 2 copies only the final 12 MB binary into a 42 MB image'
+              : 'Single-Stage build: Compilers, shell, dev packages, and app binary all bundled together into a 940 MB root image'
+          }
+        >
+          <defs>
+            <filter id="ms-card-shadow" x="-16%" y="-20%" width="132%" height="150%">
+              <feDropShadow
+                dx="0"
+                dy="8"
+                stdDeviation="10"
+                floodColor="#0f172a"
+                floodOpacity={isDark ? '0.42' : '0.075'}
+              />
+            </filter>
+            <linearGradient id="ms-surface" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={cardTop} />
+              <stop offset="100%" stopColor={cardBottom} />
+            </linearGradient>
+            <marker
+              id="ms-arrow-emerald"
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="6.5"
+              markerHeight="6.5"
+              orient="auto"
+            >
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={emerald} />
+            </marker>
+          </defs>
+
+          <AnimatePresence mode="wait">
+            {isMulti ? (
+              <motion.g
+                key="multistage-diagram"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.25, ease: 'easeOut' }}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <code className="font-mono text-xs font-bold text-slate-900 dark:text-white">
-                    {item.flag}
-                  </code>
-                  {item.active ? (
-                    <Lock className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                  ) : (
-                    <Unlock className="h-3.5 w-3.5 text-rose-500 shrink-0" />
-                  )}
-                </div>
-                <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                  {item.desc}
-                </div>
-                <div
-                  className={`mt-1.5 font-mono text-xs font-bold ${
-                    item.active
-                      ? 'text-emerald-700 dark:text-emerald-300'
-                      : 'text-rose-600 dark:text-rose-400'
-                  }`}
+                {/* LEFT: Stage 1 Builder (Discarded) */}
+                <rect
+                  x="20"
+                  y="22"
+                  width="346"
+                  height="242"
+                  rx="24"
+                  fill={recessedSurface}
+                  stroke={hairline}
+                  strokeWidth="1.5"
+                  strokeDasharray="6 6"
+                />
+                <text
+                  x="42"
+                  y="50"
+                  fontSize="12"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="700"
+                  letterSpacing="0.06em"
+                  fill={muted}
                 >
-                  {item.active ? 'ENABLED ✓' : 'DISABLED (VULNERABLE)'}
-                </div>
-              </button>
-            ))}
-          </div>
+                  STAGE 1 · BUILDER
+                </text>
+                <rect
+                  x="244"
+                  y="32"
+                  width="104"
+                  height="26"
+                  rx="13"
+                  fill={isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)'}
+                />
+                <text
+                  x="296"
+                  y="49"
+                  textAnchor="middle"
+                  fontSize="11"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="700"
+                  fill={muted}
+                >
+                  DISCARDED
+                </text>
 
-          {/* Live Command Bar + Attack Triggers */}
-          <div className="mb-4 grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-            <div className="lg:col-span-7 rounded-xl border border-slate-800 bg-[#14161c] p-3 font-mono text-[11.5px] text-sky-300 overflow-x-auto flex items-center">
-              <pre className="leading-5">
-                <code>$ {generatedCmd}</code>
-              </pre>
-            </div>
-            <div className="lg:col-span-5 flex flex-col justify-center gap-2">
-              <button
-                type="button"
-                onClick={triggerMemoryLeak}
-                disabled={leakRunning}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-50 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition cursor-pointer"
-              >
-                <Flame className="h-4 w-4" />
-                {leakRunning ? 'Leaking RAM...' : 'Trigger Memory Leak'}
-              </button>
-              <button
-                type="button"
-                onClick={triggerExploit}
-                disabled={leakRunning}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition cursor-pointer"
-              >
-                <Bug className="h-4 w-4" />
-                Trigger Exploit Attempt (Filesystem Tampering)
-              </button>
-            </div>
-          </div>
-
-          {/* Live cgroup Memory Pressure + Neighbor Isolation Visualization */}
-          <div className="rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Leaking App Container */}
-              <div
-                className={`rounded-xl border p-3.5 transition-colors ${
-                  leakOutcome === 'oom_contained'
-                    ? 'border-amber-500 bg-amber-50/70 dark:bg-amber-950/30'
-                    : leakOutcome === 'host_crash'
-                      ? 'border-rose-500 bg-rose-50/80 dark:bg-rose-950/40'
-                      : 'border-zinc-200 dark:border-slate-800 bg-zinc-50/60 dark:bg-slate-950/60'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">
-                    Container: api-server
-                  </span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
-                      leakOutcome === 'oom_contained'
-                        ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300'
-                        : leakOutcome === 'host_crash'
-                          ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
-                          : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                    }`}
-                  >
-                    {leakOutcome === 'oom_contained'
-                      ? 'OOMKilled (Exit 137)'
-                      : leakOutcome === 'host_crash'
-                        ? 'HOST EXHAUSTED!'
-                        : 'RUNNING'}
-                  </span>
-                </div>
-
-                {/* RAM gauge with 256MB cgroup ceiling line */}
-                <div className="flex justify-between font-mono text-[11px] text-slate-600 dark:text-slate-300 mb-1">
-                  <span>RAM Usage: {appRamMb} MB</span>
-                  <span>Limit: {memLimit ? '256 MB (cgroup v2)' : 'UNLIMITED ⚠️'}</span>
-                </div>
-                <div className="relative h-4 w-full rounded-full bg-zinc-200 dark:bg-slate-800 overflow-hidden">
-                  <motion.div
-                    className={`h-full rounded-full ${
-                      appRamMb >= 256
-                        ? memLimit
-                          ? 'bg-amber-500'
-                          : 'bg-rose-600'
-                        : 'bg-sky-500'
-                    }`}
-                    animate={{ width: `${Math.min(100, (appRamMb / 768) * 100)}%` }}
-                    transition={{ duration: 0.16 }}
-                  />
-                  {memLimit && (
-                    <div
-                      className="absolute top-0 bottom-0 w-0.5 bg-slate-900 dark:bg-white z-10"
-                      style={{ left: `${(256 / 768) * 100}%` }}
-                      title="256 MB cgroup ceiling"
+                {/* Discarded items inside Stage 1 */}
+                {discardedStage1Items.map((item) => (
+                  <g key={item.title} opacity="0.58">
+                    <rect
+                      x="38"
+                      y={item.y}
+                      width="310"
+                      height="38"
+                      rx="12"
+                      fill={pillSurface}
+                      stroke={hairline}
+                      strokeWidth="1.2"
                     />
-                  )}
-                </div>
-                <div className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                  {memLimit
-                    ? 'Hard cgroup wall at 256 MB kills only this runaway container.'
-                    : 'No cgroup cap! Container swallows all 768 MB of host RAM.'}
-                </div>
-              </div>
-
-              {/* Neighboring Production Database Container */}
-              <div
-                className={`rounded-xl border p-3.5 transition-colors ${
-                  leakOutcome === 'host_crash'
-                    ? 'border-rose-500 bg-rose-50/80 dark:bg-rose-950/40'
-                    : 'border-emerald-300 dark:border-emerald-800/70 bg-emerald-50/50 dark:bg-emerald-950/20'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">
-                    Neighbor: postgres-db (same host)
-                  </span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
-                      leakOutcome === 'host_crash'
-                        ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
-                        : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
-                    }`}
-                  >
-                    {leakOutcome === 'host_crash' ? 'CRASHED (OOM) 💀' : 'HEALTHY ✓'}
-                  </span>
-                </div>
-                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                  {leakOutcome === 'host_crash' ? (
-                    <>
-                      <strong className="text-rose-700 dark:text-rose-300">
-                        Noisy-neighbor outage!
-                      </strong>{' '}
-                      Without <code className="font-mono">--memory=256m</code>, the leaking API
-                      starved the Linux kernel and triggered the host OOM killer on your innocent
-                      Postgres database!
-                    </>
-                  ) : leakOutcome === 'oom_contained' ? (
-                    <>
-                      <strong className="text-emerald-700 dark:text-emerald-300">
-                        Blast radius contained!
-                      </strong>{' '}
-                      Linux <code className="font-mono">cgroups v2</code> cleanly OOM-killed only{' '}
-                      <code className="font-mono">api-server</code> at 256 MB. Postgres kept
-                      serving traffic with zero hiccups!
-                    </>
-                  ) : (
-                    <>
-                      Shares the same Linux host kernel as <code className="font-mono">api-server</code>.
-                      Try toggling <code className="font-mono">--memory=256m</code> OFF vs ON and
-                      firing a memory leak!
-                    </>
-                  )}
-                </p>
-              </div>
-            </div>
-
-            {/* Exploit Attempt Results */}
-            <AnimatePresence>
-              {exploitResults && (
-                <motion.div
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="mt-4 pt-4 border-t border-zinc-200 dark:border-slate-800"
-                >
-                  <div className="flex items-center justify-between gap-2 mb-2.5">
-                    <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
-                      {allBlocked ? (
-                        <ShieldCheck className="h-4 w-4 text-emerald-500" />
-                      ) : (
-                        <ShieldAlert className="h-4 w-4 text-rose-500" />
-                      )}
-                      Exploit Simulation Trace
-                    </div>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-bold ${
-                        allBlocked
-                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                          : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                      }`}
+                    <text
+                      x="54"
+                      y={item.y + 24}
+                      fontSize="13.5"
+                      fontFamily="Inter, sans-serif"
+                      fontWeight="500"
+                      textDecoration="line-through"
+                      fill={muted}
                     >
-                      {allBlocked ? 'ALL ATTACKS BLOCKED ✓' : 'CONTAINER COMPROMISED ⚠️'}
-                    </span>
-                  </div>
-                  <div className="space-y-2">
-                    {exploitResults.map((res) => (
-                      <div
-                        key={res.action}
-                        className={`rounded-xl border p-2.5 text-xs flex items-start gap-2.5 ${
-                          res.blocked
-                            ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/25'
-                            : 'border-rose-300 dark:border-rose-800/70 bg-rose-50/80 dark:bg-rose-950/35'
-                        }`}
-                      >
-                        {res.blocked ? (
-                          <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
-                        ) : (
-                          <Skull className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" />
-                        )}
-                        <div>
-                          <div className="font-mono font-bold text-slate-900 dark:text-white">
-                            {res.action}
-                          </div>
-                          <div
-                            className={`mt-0.5 ${
-                              res.blocked
-                                ? 'text-emerald-800 dark:text-emerald-200'
-                                : 'text-rose-800 dark:text-rose-200'
-                            }`}
-                          >
-                            {res.detail}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                      {item.title}
+                    </text>
+                    <text
+                      x="332"
+                      y={item.y + 24}
+                      textAnchor="end"
+                      fontSize="12.5"
+                      fontFamily="JetBrains Mono, monospace"
+                      fontWeight="600"
+                      fill={muted}
+                    >
+                      {item.size}
+                    </text>
+                  </g>
+                ))}
 
-            {/* Quick Hint if flags are disabled */}
-            {!memLimit && leakOutcome === 'host_crash' && (
-              <div className="mt-3 flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300">
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                <span>
-                  Turn <strong>--memory=256m</strong> back ON and click Trigger Memory Leak again to watch cgroups contain the crash!
-                </span>
-              </div>
+                {/* Kept item inside Stage 1: Final App Binary */}
+                <rect
+                  x="38"
+                  y="210"
+                  width="310"
+                  height="38"
+                  rx="12"
+                  fill={isDark ? 'rgba(52,211,153,0.12)' : '#ecfdf5'}
+                  stroke={emerald}
+                  strokeWidth="1.7"
+                />
+                <text
+                  x="54"
+                  y="234"
+                  fontSize="14"
+                  fontFamily="Inter, sans-serif"
+                  fontWeight="700"
+                  fill={ink}
+                >
+                  Compiled App Binary
+                </text>
+                <text
+                  x="332"
+                  y="234"
+                  textAnchor="end"
+                  fontSize="13"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="700"
+                  fill={emerald}
+                >
+                  12 MB
+                </text>
+
+                {/* CENTER: Smooth Sculptural Copy Conduit */}
+                <path
+                  d="M 366 229 C 442 229, 474 118, 548 118"
+                  fill="none"
+                  stroke={emerald}
+                  strokeWidth="2.8"
+                  strokeDasharray="7 5"
+                  className="animate-dash-flow"
+                  markerEnd="url(#ms-arrow-emerald)"
+                />
+
+                <g filter="url(#ms-card-shadow)">
+                  <rect
+                    x="376"
+                    y="154"
+                    width="168"
+                    height="36"
+                    rx="18"
+                    fill={pillSurface}
+                    stroke={emerald}
+                    strokeWidth="1.6"
+                  />
+                  <text
+                    x="460"
+                    y="176"
+                    textAnchor="middle"
+                    fontSize="12"
+                    fontFamily="JetBrains Mono, monospace"
+                    fontWeight="700"
+                    fill={emerald}
+                  >
+                    COPY --from=builder
+                  </text>
+                </g>
+                <text
+                  x="460"
+                  y="210"
+                  textAnchor="middle"
+                  fontSize="12"
+                  fontFamily="Inter, sans-serif"
+                  fontWeight="500"
+                  fill={muted}
+                >
+                  Binary only
+                </text>
+
+                {/* RIGHT: Stage 2 Production Distroless Image */}
+                <g filter="url(#ms-card-shadow)">
+                  <rect
+                    x="554"
+                    y="22"
+                    width="346"
+                    height="242"
+                    rx="24"
+                    fill="url(#ms-surface)"
+                    stroke={emerald}
+                    strokeOpacity="0.65"
+                    strokeWidth="1.8"
+                  />
+                </g>
+                <text
+                  x="576"
+                  y="50"
+                  fontSize="12"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="700"
+                  letterSpacing="0.06em"
+                  fill={emerald}
+                >
+                  STAGE 2 · DISTROLESS
+                </text>
+                <rect
+                  x="804"
+                  y="32"
+                  width="76"
+                  height="26"
+                  rx="13"
+                  fill={isDark ? 'rgba(52,211,153,0.16)' : '#ecfdf5'}
+                />
+                <text
+                  x="842"
+                  y="49"
+                  textAnchor="middle"
+                  fontSize="12"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="700"
+                  fill={emerald}
+                >
+                  42 MB
+                </text>
+
+                {/* Stage 2 Layer 1: Compiled Binary */}
+                <rect
+                  x="572"
+                  y="94"
+                  width="310"
+                  height="48"
+                  rx="14"
+                  fill={isDark ? 'rgba(52,211,153,0.12)' : '#ecfdf5'}
+                  stroke={emerald}
+                  strokeWidth="1.6"
+                />
+                <text
+                  x="590"
+                  y="123"
+                  fontSize="14.5"
+                  fontFamily="Inter, sans-serif"
+                  fontWeight="700"
+                  fill={ink}
+                >
+                  Compiled App Binary
+                </text>
+                <text
+                  x="864"
+                  y="123"
+                  textAnchor="end"
+                  fontSize="13.5"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="700"
+                  fill={emerald}
+                >
+                  12 MB
+                </text>
+
+                {/* Stage 2 Layer 2: Distroless Runtime */}
+                <rect
+                  x="572"
+                  y="154"
+                  width="310"
+                  height="48"
+                  rx="14"
+                  fill={isDark ? 'rgba(56,189,248,0.09)' : '#f0f9ff'}
+                  stroke={isDark ? 'rgba(56,189,248,0.3)' : 'rgba(2,132,199,0.22)'}
+                  strokeWidth="1.4"
+                />
+                <text
+                  x="590"
+                  y="183"
+                  fontSize="14.5"
+                  fontFamily="Inter, sans-serif"
+                  fontWeight="600"
+                  fill={ink}
+                >
+                  Distroless Minimal Runtime
+                </text>
+                <text
+                  x="864"
+                  y="183"
+                  textAnchor="end"
+                  fontSize="13.5"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="700"
+                  fill={sky}
+                >
+                  30 MB
+                </text>
+
+                {/* Hardening Checkmarks Footer */}
+                <text
+                  x="618"
+                  y="238"
+                  textAnchor="middle"
+                  fontSize="12.5"
+                  fontFamily="Inter, sans-serif"
+                  fontWeight="600"
+                  fill={emerald}
+                >
+                  ✓ No Shell
+                </text>
+                <text
+                  x="727"
+                  y="238"
+                  textAnchor="middle"
+                  fontSize="12.5"
+                  fontFamily="Inter, sans-serif"
+                  fontWeight="600"
+                  fill={emerald}
+                >
+                  ✓ No Compilers
+                </text>
+                <text
+                  x="836"
+                  y="238"
+                  textAnchor="middle"
+                  fontSize="12.5"
+                  fontFamily="Inter, sans-serif"
+                  fontWeight="600"
+                  fill={emerald}
+                >
+                  ✓ Non-Root
+                </text>
+              </motion.g>
+            ) : (
+              <motion.g
+                key="single-stage-diagram"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.25, ease: 'easeOut' }}
+              >
+                {/* Monolithic Single-Stage Image */}
+                <g filter="url(#ms-card-shadow)">
+                  <rect
+                    x="80"
+                    y="22"
+                    width="760"
+                    height="242"
+                    rx="24"
+                    fill="url(#ms-surface)"
+                    stroke={rose}
+                    strokeOpacity="0.45"
+                    strokeWidth="1.8"
+                  />
+                </g>
+
+                <text
+                  x="108"
+                  y="52"
+                  fontSize="12.5"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="700"
+                  letterSpacing="0.06em"
+                  fill={rose}
+                >
+                  SINGLE-STAGE PRODUCTION IMAGE
+                </text>
+
+                <rect
+                  x="648"
+                  y="33"
+                  width="164"
+                  height="28"
+                  rx="14"
+                  fill={isDark ? 'rgba(251,113,133,0.14)' : '#fff1f2'}
+                />
+                <text
+                  x="730"
+                  y="51"
+                  textAnchor="middle"
+                  fontSize="12"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="700"
+                  fill={rose}
+                >
+                  940 MB · ALL SHIPPED
+                </text>
+
+                {/* 2x2 Grid of Bundled Contents */}
+                {singleBlocks.map((blk) => (
+                  <g key={blk.title}>
+                    <rect
+                      x={blk.x}
+                      y={blk.y}
+                      width="342"
+                      height="66"
+                      rx="16"
+                      fill={blk.fill}
+                      stroke={blk.stroke}
+                      strokeWidth="1.4"
+                    />
+                    <text
+                      x={blk.x + 18}
+                      y={blk.y + 28}
+                      fontSize="15"
+                      fontFamily="Inter, sans-serif"
+                      fontWeight="700"
+                      fill={ink}
+                    >
+                      {blk.title}
+                    </text>
+                    <text
+                      x={blk.x + 18}
+                      y={blk.y + 50}
+                      fontSize="12.5"
+                      fontFamily="Inter, sans-serif"
+                      fill={muted}
+                    >
+                      {blk.note}
+                    </text>
+                    <text
+                      x={blk.x + 324}
+                      y={blk.y + 39}
+                      textAnchor="end"
+                      fontSize="15"
+                      fontFamily="JetBrains Mono, monospace"
+                      fontWeight="700"
+                      fill={blk.accent}
+                    >
+                      {blk.size}
+                    </text>
+                  </g>
+                ))}
+
+                <text
+                  x="460"
+                  y="246"
+                  textAnchor="middle"
+                  fontSize="13"
+                  fontFamily="Inter, sans-serif"
+                  fontWeight="600"
+                  fill={rose}
+                >
+                  Runs as root (UID 0) — compilers, bash shell, and dev tools all ship live into production
+                </text>
+              </motion.g>
             )}
+          </AnimatePresence>
+        </svg>
+      </div>
+
+      {/* Single Crisp Plain-English Takeaway Bar */}
+      <div className="mt-5 rounded-2xl border border-zinc-900/8 dark:border-white/10 bg-white dark:bg-[#151821] px-6 py-4 flex flex-wrap items-center justify-between gap-4 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.12)]">
+        <div className="flex items-start sm:items-center gap-3 flex-1 min-w-[240px]">
+          {isMulti ? (
+            <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0" />
+          ) : (
+            <ShieldAlert className="h-5 w-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5 sm:mt-0" />
+          )}
+          <p className="text-sm sm:text-base text-zinc-700 dark:text-zinc-300 leading-relaxed">
+            {isMulti
+              ? 'Stage 1 compiles your app and is discarded. Stage 2 copies only the final binary into a shell-less, non-root Distroless image — 22× smaller and far harder to exploit.'
+              : 'Shipping your build stage into production inflates image pulls to 940 MB and leaves behind compilers, bash shells, and root privileges an attacker can abuse.'}
+          </p>
+        </div>
+
+        <div className="text-right shrink-0">
+          <div
+            className={`font-mono text-2xl font-bold leading-none ${
+              isMulti
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-rose-600 dark:text-rose-400'
+            }`}
+          >
+            {isMulti ? '42 MB' : '940 MB'}
+          </div>
+          <div className="mt-1 text-xs font-medium uppercase tracking-[0.1em] text-zinc-500 dark:text-zinc-400">
+            {isMulti ? '22× Smaller' : 'High Risk'}
           </div>
         </div>
-      )}
+      </div>
     </InteractiveLab>
   );
 }

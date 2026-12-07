@@ -126,8 +126,9 @@ export default function HubSite({
   return (
     <SiteLayout site={SITES.hub} onNavigateSite={onNavigateSite}>
       {/* Editorial Museum Hero + Dead-Simple Visual Immediately Above the Fold */}
-      <section className="border-b border-zinc-900/6 dark:border-white/8">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-9 pb-12 sm:pt-12 sm:pb-16">
+      <section className="relative overflow-hidden border-b border-zinc-900/6 dark:border-white/8">
+        <div className="pointer-events-none absolute inset-0 hero-ambient-wash" aria-hidden="true" />
+        <div className="relative mx-auto max-w-5xl px-4 sm:px-6 pt-10 pb-14 sm:pt-14 sm:pb-18">
           {/* Crisp, Tight Editorial Masthead */}
           <div className="mx-auto max-w-3xl text-center pb-8">
             <h1 className="font-site-heading text-5xl sm:text-6xl lg:text-[4.75rem] font-medium tracking-tight text-zinc-950 dark:text-white leading-[1.01]">
@@ -163,6 +164,16 @@ export default function HubSite({
                   role="img"
                   aria-label="Simple 5-step diagram: Internet, Cluster, Container, Database, and Observability"
                 >
+                  <defs>
+                    <filter id="hubNodeShadow" x="-30%" y="-30%" width="160%" height="160%">
+                      <feDropShadow dx="0" dy="8" stdDeviation="10" floodColor="#0f172a" floodOpacity={isDark ? '0.45' : '0.09'} />
+                    </filter>
+                    <radialGradient id="hubActiveHalo" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor={activeAccent} stopOpacity="0.22" />
+                      <stop offset="100%" stopColor={activeAccent} stopOpacity="0" />
+                    </radialGradient>
+                  </defs>
+
                   {/* Calm base wire */}
                   <line
                     x1="100"
@@ -170,7 +181,7 @@ export default function HubSite({
                     x2="900"
                     y2="72"
                     stroke={strokeMuted}
-                    strokeWidth="3"
+                    strokeWidth="3.5"
                     strokeLinecap="round"
                   />
 
@@ -182,11 +193,20 @@ export default function HubSite({
                     animate={{ x2: currentStep.x }}
                     transition={{ duration: 0.55, ease: 'easeInOut' }}
                     stroke={activeAccent}
-                    strokeWidth="4"
+                    strokeWidth="4.5"
                     strokeLinecap="round"
                   />
 
-                  {/* 5 Large Illustrated Stations */}
+                  {/* Soft Ambient Light Aura Behind Active Station */}
+                  <motion.circle
+                    cy="72"
+                    r="58"
+                    fill="url(#hubActiveHalo)"
+                    animate={{ cx: currentStep.x }}
+                    transition={{ duration: 0.5, ease: 'easeInOut' }}
+                  />
+
+                  {/* 5 Large Sculptural Illustrated Stations */}
                   {TAP_STEPS.map((st, idx) => {
                     const stSite = SITES[st.slug];
                     const stAccent = isDark ? stSite.accentLight : stSite.accent;
@@ -206,11 +226,12 @@ export default function HubSite({
                         <motion.circle
                           cx="0"
                           cy="0"
-                          animate={{ r: isCur ? 38 : 30 }}
+                          animate={{ r: isCur ? 40 : 31 }}
                           transition={{ duration: 0.25 }}
                           fill={nodeFill}
                           stroke={isCur || isDone ? stAccent : strokeMuted}
-                          strokeWidth={isCur ? 3 : 2}
+                          strokeWidth={isCur ? 2.8 : 1.5}
+                          filter="url(#hubNodeShadow)"
                         />
 
                         {/* Minimalist Iconic Illustration Inside Each Circle */}

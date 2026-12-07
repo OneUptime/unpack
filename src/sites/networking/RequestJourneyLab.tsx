@@ -1,687 +1,489 @@
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Flame,
-  Pause,
-  Play,
-  Snowflake,
-  Zap,
-} from 'lucide-react';
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Flame, Snowflake } from 'lucide-react';
 import { InteractiveLab } from '../../components/LearningBlocks';
+import { useTheme } from '../../utils/theme';
 
 type ConnectionMode = 'cold' | 'warm';
 
-interface JourneyStep {
+interface WaterfallStage {
   id: string;
   label: string;
-  shortLabel: string;
-  actorFrom: 'browser' | 'dns' | 'server';
-  actorTo: 'browser' | 'dns' | 'server';
-  roundTrip: boolean;
+  detail: string;
   coldMs: number;
   warmMs: number;
-  skippedWhenWarm: boolean;
-  color: string;
-  barClass: string;
-  wirePreviewCold: string;
-  wirePreviewWarm: string;
-  plainEnglishCold: string;
-  plainEnglishWarm: string;
+  warmNote: string;
+  lightColor: string;
+  darkColor: string;
 }
 
-const STEPS: JourneyStep[] = [
-  {
-    id: 'parse',
-    label: '1. Browser Parses URL & Checks Cache',
-    shortLabel: 'URL Parse',
-    actorFrom: 'browser',
-    actorTo: 'browser',
-    roundTrip: false,
-    coldMs: 2,
-    warmMs: 1,
-    skippedWhenWarm: false,
-    color: '#64748b',
-    barClass: 'bg-slate-500',
-    wirePreviewCold: 'URL("https://api.oneuptime.com/v1/status") → scheme=https, port=443',
-    wirePreviewWarm: 'URL parsed · DNS cache HIT (104.21.48.12) · Keep-Alive socket #42 READY',
-    plainEnglishCold:
-      'Your browser splits the URL into protocol (https), domain (api.oneuptime.com), and path (/v1/status). No cached IP or open socket exists yet.',
-    plainEnglishWarm:
-      'Your browser finds both the cached IP address AND an already-open, encrypted TCP+TLS Keep-Alive socket to the server!',
-  },
+const STAGES: WaterfallStage[] = [
   {
     id: 'dns',
-    label: '2. DNS Lookup (Domain → IP)',
-    shortLabel: 'DNS Lookup',
-    actorFrom: 'browser',
-    actorTo: 'dns',
-    roundTrip: true,
+    label: 'DNS Lookup',
+    detail: 'Domain → IP address',
     coldMs: 28,
     warmMs: 0,
-    skippedWhenWarm: true,
-    color: '#0ea5e9',
-    barClass: 'bg-sky-500',
-    wirePreviewCold: 'UDP :53  QUERY A api.oneuptime.com  →  ANSWER 104.21.48.12 (TTL 300s)',
-    wirePreviewWarm: 'SKIPPED — Resolved from local OS / browser DNS cache in 0ms',
-    plainEnglishCold:
-      'Computers route packets by IP numbers, not English names. Your OS asks a DNS resolver to translate api.oneuptime.com into 104.21.48.12.',
-    plainEnglishWarm:
-      'Skipped completely! Because the DNS answer is still within its TTL (Time To Live), your device remembers 104.21.48.12 instantly.',
+    warmNote: 'DNS cached',
+    lightColor: '#0284c7',
+    darkColor: '#38bdf8',
   },
   {
     id: 'tcp',
-    label: '3. TCP 3-Way Handshake',
-    shortLabel: 'TCP 3-Way',
-    actorFrom: 'browser',
-    actorTo: 'server',
-    roundTrip: true,
+    label: 'TCP Handshake',
+    detail: 'SYN · SYN-ACK · ACK',
     coldMs: 36,
     warmMs: 0,
-    skippedWhenWarm: true,
-    color: '#f59e0b',
-    barClass: 'bg-amber-500',
-    wirePreviewCold: 'SYN (seq=100)  →  SYN-ACK (seq=500, ack=101)  →  ACK (ack=501)',
-    wirePreviewWarm: 'SKIPPED — Reusing existing ESTABLISHED TCP connection (Keep-Alive)',
-    plainEnglishCold:
-      'Before sending real data, browser and server verify both directions work by exchanging SYN, SYN-ACK, and ACK — costing one full network round-trip (1 RTT).',
-    plainEnglishWarm:
-      'Skipped! HTTP Keep-Alive kept the previous TCP socket open, saving a full round-trip across the internet.',
+    warmNote: 'Socket reused',
+    lightColor: '#d97706',
+    darkColor: '#fbbf24',
   },
   {
     id: 'tls',
-    label: '4. TLS 1.3 Security Handshake',
-    shortLabel: 'TLS 1.3',
-    actorFrom: 'browser',
-    actorTo: 'server',
-    roundTrip: true,
+    label: 'TLS 1.3 Security',
+    detail: 'Certificate & keys',
     coldMs: 38,
     warmMs: 0,
-    skippedWhenWarm: true,
-    color: '#8b5cf6',
-    barClass: 'bg-violet-500',
-    wirePreviewCold: 'ClientHello + X25519 KeyShare  ⇄  ServerHello + X.509 Cert + Finished',
-    wirePreviewWarm: 'SKIPPED — Active AES-256-GCM session keys already negotiated on socket',
-    plainEnglishCold:
-      'Browser and server agree on secret encryption keys using Diffie-Hellman math and verify the server’s SSL certificate so nobody on Wi-Fi or your ISP can snoop.',
-    plainEnglishWarm:
-      'Skipped! The reused connection already has active TLS 1.3 encryption keys ready to encrypt bytes immediately.',
+    warmNote: 'Session active',
+    lightColor: '#7c3aed',
+    darkColor: '#a78bfa',
   },
   {
     id: 'http',
-    label: '5. HTTP Request & Server Response',
-    shortLabel: 'HTTP GET/200',
-    actorFrom: 'browser',
-    actorTo: 'server',
-    roundTrip: true,
-    coldMs: 40,
-    warmMs: 24,
-    skippedWhenWarm: false,
-    color: '#10b981',
-    barClass: 'bg-emerald-500',
-    wirePreviewCold: 'GET /v1/status HTTP/2  →  200 OK (content-type: application/json, 1.4 KB)',
-    wirePreviewWarm: 'GET /v1/status HTTP/2 (warm cwnd)  →  200 OK (1.4 KB, no slow-start delay)',
-    plainEnglishCold:
-      'Finally! Your encrypted HTTP GET crosses the wire, the origin computes the answer, and streams back status 200 OK with the response payload.',
-    plainEnglishWarm:
-      'The browser immediately fires the encrypted HTTP GET on the warm socket — and because TCP already ramped up its congestion window, it arrives even faster!',
+    label: 'HTTP Request',
+    detail: 'GET /api → 200 OK',
+    coldMs: 42,
+    warmMs: 25,
+    warmNote: 'Warm pipe',
+    lightColor: '#059669',
+    darkColor: '#34d399',
   },
   {
     id: 'render',
-    label: '6. Parse Response & Render UI',
-    shortLabel: 'Render',
-    actorFrom: 'browser',
-    actorTo: 'browser',
-    roundTrip: false,
+    label: 'Browser Render',
+    detail: 'Parse & paint pixels',
     coldMs: 12,
     warmMs: 9,
-    skippedWhenWarm: false,
-    color: '#14b8a6',
-    barClass: 'bg-teal-500',
-    wirePreviewCold: 'Decode gzip → Parse DOM/JSON → Layout & Composite → First Paint!',
-    wirePreviewWarm: 'Decode gzip → Parse JSON → Hydrate state → Pixels painted in 34ms total!',
-    plainEnglishCold:
-      'Your browser decompresses the payload, parses HTML/CSS/JSON, and paints pixels onto your screen. Total cold journey: 156ms.',
-    plainEnglishWarm:
-      'Your browser paints the result in just 34ms total — 4.5× faster purely because DNS caching and Keep-Alive skipped the setup round-trips!',
+    warmNote: 'Painted',
+    lightColor: '#0d9488',
+    darkColor: '#2dd4bf',
   },
 ];
 
-const ACTOR_X: Record<'browser' | 'dns' | 'server', number> = {
-  browser: 78,
-  dns: 260,
-  server: 442,
-};
+const COLD_TOTAL = STAGES.reduce((sum, s) => sum + s.coldMs, 0); // 156 ms
+const WARM_TOTAL = STAGES.reduce((sum, s) => sum + s.warmMs, 0); // 34 ms
 
 export function RequestJourneyLab() {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const [mode, setMode] = useState<ConnectionMode>('cold');
-  const [stepIdx, setStepIdx] = useState<number>(0);
-  const [isPlaying, setIsPlaying] = useState<boolean>(false);
 
-  const coldTotal = STEPS.reduce((sum, s) => sum + s.coldMs, 0);
-  const warmTotal = STEPS.reduce((sum, s) => sum + s.warmMs, 0);
-  const savedMs = coldTotal - warmTotal;
+  const isWarm = mode === 'warm';
 
-  useEffect(() => {
-    if (!isPlaying) return;
-    const timer = window.setInterval(() => {
-      setStepIdx((prev) => {
-        if (prev >= STEPS.length - 1) {
-          setIsPlaying(false);
-          return prev;
-        }
-        return prev + 1;
-      });
-    }, 1500);
-    return () => window.clearInterval(timer);
-  }, [isPlaying]);
-
-  const handleReset = () => {
-    setIsPlaying(false);
-    setStepIdx(0);
-  };
-
-  const handlePlayToggle = () => {
-    if (!isPlaying && stepIdx === STEPS.length - 1) {
-      setStepIdx(0);
-    }
-    setIsPlaying((p) => !p);
-  };
-
-  const currentStep = STEPS[stepIdx];
-
-  // Compute waterfall offsets for current mode
-  let runningOffset = 0;
-  const waterfallRows = STEPS.map((step, idx) => {
-    const duration = mode === 'cold' ? step.coldMs : step.warmMs;
-    const start = runningOffset;
-    runningOffset += duration;
+  // Compute cumulative horizontal offsets for the waterfall bars
+  let offset = 0;
+  const rows = STAGES.map((stage) => {
+    const duration = isWarm ? stage.warmMs : stage.coldMs;
+    const start = offset;
+    offset += duration;
     return {
-      ...step,
-      idx,
-      start,
+      ...stage,
       duration,
-      reached: idx <= stepIdx,
-      active: idx === stepIdx,
-      skipped: mode === 'warm' && step.skippedWhenWarm,
+      start,
+      skipped: isWarm && stage.warmMs === 0,
+      color: isDark ? stage.darkColor : stage.lightColor,
     };
   });
 
-  const elapsedAtCurrentStep = waterfallRows
-    .slice(0, stepIdx + 1)
-    .reduce((sum, r) => sum + r.duration, 0);
+  // Theme-aware SVG tokens
+  const cardFill = isDark ? '#1a1e2c' : '#ffffff';
+  const cardStroke = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.1)';
+  const railIdle = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.12)';
+  const ink = isDark ? '#f5f5f7' : '#0f1115';
+  const muted = isDark ? '#9ca3af' : '#64748b';
+  const emerald = isDark ? '#34d399' : '#059669';
+  const sky = isDark ? '#38bdf8' : '#0284c7';
+
+  const setupGates = [
+    { id: 'dns', label: 'DNS', cx: 280, color: isDark ? '#38bdf8' : '#0284c7' },
+    { id: 'tcp', label: 'TCP', cx: 430, color: isDark ? '#fbbf24' : '#d97706' },
+    { id: 'tls', label: 'TLS 1.3', cx: 580, color: isDark ? '#a78bfa' : '#7c3aed' },
+  ];
 
   return (
     <InteractiveLab
-      title="End-to-End Request Journey Animator"
-      subtitle="Step through every network hop and compare a Cold Connection against Warm Keep-Alive + DNS Cache."
-      badge="Lab 01 · Live Request"
-      onReset={handleReset}
+      title="Cold Connection vs. Warm Keep-Alive"
+      subtitle="Switch between a brand-new connection and a reused socket to see DNS, TCP, and TLS drop to 0 ms."
+      onReset={() => setMode('cold')}
       controls={
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex rounded-lg border border-zinc-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-0.5">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('cold');
-                setStepIdx(0);
-                setIsPlaying(false);
-              }}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
-                mode === 'cold'
-                  ? 'bg-sky-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Snowflake className="h-3 w-3" />
-              Cold ({coldTotal}ms)
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('warm');
-                setStepIdx(0);
-                setIsPlaying(false);
-              }}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
-                mode === 'warm'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Flame className="h-3 w-3" />
-              Warm ({warmTotal}ms)
-            </button>
-          </div>
+        <div className="inline-flex rounded-full border border-zinc-900/8 dark:border-white/10 bg-zinc-100/85 dark:bg-white/[0.06] p-1">
           <button
             type="button"
-            onClick={handlePlayToggle}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white transition cursor-pointer"
+            onClick={() => setMode('cold')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              !isWarm
+                ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 shadow-xs'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+            }`}
           >
-            {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            {isPlaying ? 'Pause' : 'Auto-Play'}
+            <Snowflake className="h-3.5 w-3.5" />
+            Cold
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('warm')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              isWarm
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+            }`}
+          >
+            <Flame className="h-3.5 w-3.5" />
+            Warm
           </button>
         </div>
       }
     >
-      {/* Savings Banner */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/80 px-3.5 py-2.5">
-        <div className="flex items-center gap-2 text-xs">
-          <Zap
-            className={`h-4 w-4 shrink-0 ${
-              mode === 'warm' ? 'text-emerald-500' : 'text-sky-500'
-            }`}
-          />
-          <span className="font-semibold text-slate-800 dark:text-slate-200">
-            {mode === 'cold'
-              ? 'Cold Connection: paying full DNS + TCP 3-Way + TLS 1.3 setup cost.'
-              : `Warm Keep-Alive + DNS Cache: skipping 3 round-trips saves ${savedMs}ms (${Math.round((savedMs / coldTotal) * 100)}% faster)!`}
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              setIsPlaying(false);
-              setStepIdx((s) => Math.max(0, s - 1));
-            }}
-            disabled={stepIdx === 0}
-            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-40 hover:bg-zinc-100 dark:hover:bg-slate-800 cursor-pointer"
-          >
-            <ChevronLeft className="h-3.5 w-3.5" />
-            Prev
-          </button>
-          <span className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400 px-1.5">
-            {stepIdx + 1}/{STEPS.length}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setIsPlaying(false);
-              setStepIdx((s) => Math.min(STEPS.length - 1, s + 1));
-            }}
-            disabled={stepIdx === STEPS.length - 1}
-            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-40 hover:bg-zinc-100 dark:hover:bg-slate-800 cursor-pointer"
-          >
-            Next
-            <ChevronRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
+      <div className="space-y-5">
+        {/* Main Luminous Porcelain Stage */}
+        <div className="rounded-3xl border border-zinc-900/8 dark:border-white/10 bg-white dark:bg-[#151821] p-5 sm:p-8 shadow-[0_18px_50px_-30px_rgba(15,23,42,0.16)] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.6)]">
+          {/* Side-by-Side Interactive Comparison Headlines */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-6 border-b border-zinc-900/6 dark:border-white/8">
+            <button
+              type="button"
+              onClick={() => setMode('cold')}
+              className={`text-left rounded-2xl border p-5 transition cursor-pointer ${
+                !isWarm
+                  ? 'border-sky-500/40 bg-sky-50/50 dark:bg-sky-500/[0.08] shadow-[0_10px_28px_-20px_rgba(2,132,199,0.45)]'
+                  : 'border-zinc-900/8 dark:border-white/8 bg-zinc-50/60 dark:bg-white/[0.02] opacity-75 hover:opacity-100'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <span className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
+                  Cold Connection
+                </span>
+                <span className="font-mono text-xs font-medium text-sky-600 dark:text-sky-400">
+                  3 handshakes
+                </span>
+              </div>
+              <div className="font-mono text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">
+                {COLD_TOTAL} ms
+              </div>
+              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                102 ms spent on DNS, TCP &amp; TLS before HTTP starts
+              </p>
+            </button>
 
-      {/* Main Split: Animated Sequence SVG + Waterfall Breakdown */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        {/* Left: Animated Sequence Diagram */}
-        <div className="xl:col-span-7 rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/90 p-3.5">
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Packet Sequence Diagram
-            </span>
-            <span className="font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-              Elapsed: {elapsedAtCurrentStep}ms
-            </span>
+            <button
+              type="button"
+              onClick={() => setMode('warm')}
+              className={`text-left rounded-2xl border p-5 transition cursor-pointer ${
+                isWarm
+                  ? 'border-emerald-500/45 bg-emerald-50/55 dark:bg-emerald-500/[0.09] shadow-[0_10px_28px_-20px_rgba(5,150,105,0.5)]'
+                  : 'border-zinc-900/8 dark:border-white/8 bg-zinc-50/60 dark:bg-white/[0.02] opacity-75 hover:opacity-100'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <span className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
+                  Warm Keep-Alive
+                </span>
+                <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                  4.5× faster
+                </span>
+              </div>
+              <div className="font-mono text-2xl sm:text-3xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
+                {WARM_TOTAL} ms
+              </div>
+              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                Reuses open socket — DNS, TCP &amp; TLS drop to 0 ms
+              </p>
+            </button>
           </div>
-          <svg
-            viewBox="0 0 520 278"
-            className="w-full h-auto"
-            role="img"
-            aria-label="Sequence diagram of browser, DNS resolver, and origin server"
-          >
-            {/* Column Headers & Vertical Lifelines */}
-            {[
-              { id: 'browser', x: 78, title: 'Browser', sub: '192.168.1.42' },
-              { id: 'dns', x: 260, title: 'DNS Resolver', sub: '1.1.1.1:53' },
-              { id: 'server', x: 442, title: 'Origin Server', sub: '104.21.48.12:443' },
-            ].map((col) => (
-              <g key={col.id}>
-                <rect
-                  x={col.x - 58}
-                  y={6}
-                  width={116}
-                  height={36}
-                  rx={10}
-                  className="fill-zinc-50 dark:fill-slate-900 stroke-zinc-300 dark:stroke-slate-700"
-                  strokeWidth={1.3}
-                />
-                <text
-                  x={col.x}
-                  y={21}
-                  textAnchor="middle"
-                  className="font-sans text-[11px] font-bold fill-slate-900 dark:fill-white"
-                >
-                  {col.title}
-                </text>
-                <text
-                  x={col.x}
-                  y={35}
-                  textAnchor="middle"
-                  className="font-mono text-xs fill-slate-500 dark:fill-slate-400"
-                >
-                  {col.sub}
-                </text>
-                <line
-                  x1={col.x}
-                  y1={42}
-                  x2={col.x}
-                  y2={270}
-                  stroke="currentColor"
-                  className="text-zinc-200 dark:text-slate-800"
-                  strokeWidth={1.5}
-                  strokeDasharray="4 4"
-                />
-              </g>
-            ))}
 
-            {/* Sequence Arrows for each Step */}
-            {waterfallRows.map((row, idx) => {
-              const y = 66 + idx * 36;
-              const x1 = ACTOR_X[row.actorFrom];
-              const x2 = ACTOR_X[row.actorTo];
-              const isSelf = x1 === x2;
-              const dimmed = !row.reached;
+          {/* Sculptural Route & Bypass SVG */}
+          <div className="py-4">
+            <svg
+              viewBox="0 0 860 112"
+              className="w-full h-auto select-none"
+              role="img"
+              aria-label="Network route from Browser through DNS, TCP, and TLS to Server, bypassed by a warm Keep-Alive arc"
+            >
+              <defs>
+                <filter id="rjLabShadow" x="-15%" y="-25%" width="130%" height="160%">
+                  <feDropShadow
+                    dx="0"
+                    dy="6"
+                    stdDeviation="8"
+                    floodColor="#0f172a"
+                    floodOpacity={isDark ? '0.38' : '0.07'}
+                  />
+                </filter>
+              </defs>
+
+              {/* Direct baseline through the 3 setup gates */}
+              <line
+                x1="164"
+                y1="72"
+                x2="696"
+                y2="72"
+                stroke={isWarm ? railIdle : sky}
+                strokeOpacity={isWarm ? 0.5 : 0.45}
+                strokeWidth={isWarm ? 1.5 : 2.2}
+                strokeDasharray={isWarm ? '5 5' : undefined}
+              />
+
+              {/* Warm Keep-Alive Express Bypass Arc */}
+              <motion.path
+                d="M 152 50 Q 430 -8, 708 50"
+                fill="none"
+                stroke={emerald}
+                strokeWidth="3"
+                strokeLinecap="round"
+                initial={false}
+                animate={{
+                  pathLength: isWarm ? 1 : 0,
+                  opacity: isWarm ? 1 : 0,
+                }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              />
+              <motion.g
+                initial={false}
+                animate={{ opacity: isWarm ? 1 : 0, y: isWarm ? 0 : 4 }}
+                transition={{ duration: 0.35 }}
+              >
+                <rect
+                  x="325"
+                  y="7"
+                  width="210"
+                  height="24"
+                  rx="12"
+                  fill={isDark ? 'rgba(16,185,129,0.16)' : '#ecfdf5'}
+                  stroke={emerald}
+                  strokeOpacity="0.45"
+                  strokeWidth="1.2"
+                />
+                <text
+                  x="430"
+                  y="23"
+                  textAnchor="middle"
+                  fontSize="11.5"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight="600"
+                  fill={emerald}
+                >
+                  Keep-Alive · Skips Setup
+                </text>
+              </motion.g>
+
+              {/* Left Endpoint: Browser */}
+              <g filter="url(#rjLabShadow)">
+                <rect
+                  x="28"
+                  y="46"
+                  width="136"
+                  height="52"
+                  rx="16"
+                  fill={cardFill}
+                  stroke={cardStroke}
+                  strokeWidth="1.5"
+                />
+                <text
+                  x="96"
+                  y="77"
+                  textAnchor="middle"
+                  fontSize="15"
+                  fontFamily="Inter, -apple-system, sans-serif"
+                  fontWeight="600"
+                  fill={ink}
+                >
+                  Browser
+                </text>
+              </g>
+
+              {/* Right Endpoint: Server */}
+              <g filter="url(#rjLabShadow)">
+                <rect
+                  x="696"
+                  y="46"
+                  width="136"
+                  height="52"
+                  rx="16"
+                  fill={cardFill}
+                  stroke={isWarm ? emerald : cardStroke}
+                  strokeWidth={isWarm ? 1.8 : 1.5}
+                />
+                <text
+                  x="764"
+                  y="77"
+                  textAnchor="middle"
+                  fontSize="15"
+                  fontFamily="Inter, -apple-system, sans-serif"
+                  fontWeight="600"
+                  fill={ink}
+                >
+                  Origin Server
+                </text>
+              </g>
+
+              {/* 3 Setup Gates: DNS, TCP, TLS */}
+              {setupGates.map((gate) => (
+                <motion.g
+                  key={gate.id}
+                  initial={false}
+                  animate={{ opacity: isWarm ? 0.34 : 1 }}
+                  transition={{ duration: 0.35 }}
+                >
+                  <rect
+                    x={gate.cx - 52}
+                    y="52"
+                    width="104"
+                    height="40"
+                    rx="12"
+                    fill={cardFill}
+                    stroke={isWarm ? cardStroke : gate.color}
+                    strokeWidth={isWarm ? 1.2 : 1.7}
+                    strokeDasharray={isWarm ? '4 3' : undefined}
+                  />
+                  <text
+                    x={gate.cx}
+                    y="77"
+                    textAnchor="middle"
+                    fontSize="13"
+                    fontFamily="JetBrains Mono, monospace"
+                    fontWeight="600"
+                    fill={isWarm ? muted : gate.color}
+                  >
+                    {gate.label}
+                  </text>
+                </motion.g>
+              ))}
+            </svg>
+          </div>
+
+          {/* 5 Big Clean Horizontal Waterfall Bars */}
+          <div className="mt-2 space-y-3.5">
+            {/* Subtle Millisecond Axis Header */}
+            <div className="hidden sm:flex items-center gap-4 px-1">
+              <div className="w-48 shrink-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                Request Stage
+              </div>
+              <div className="relative flex-1 flex justify-between font-mono text-[11px] text-zinc-400">
+                <span>0 ms</span>
+                <span>50 ms</span>
+                <span>100 ms</span>
+                <span>{COLD_TOTAL} ms</span>
+              </div>
+              <div className="w-20 shrink-0 text-right font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                Time
+              </div>
+            </div>
+
+            {rows.map((row) => {
+              const leftPct = (row.start / COLD_TOTAL) * 100;
+              const widthPct = (row.duration / COLD_TOTAL) * 100;
 
               return (
-                <g
+                <div
                   key={row.id}
-                  onClick={() => {
-                    setIsPlaying(false);
-                    setStepIdx(idx);
-                  }}
-                  className="cursor-pointer"
-                  opacity={dimmed ? 0.28 : 1}
+                  className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4"
                 >
-                  {/* Active highlight band */}
-                  {row.active && (
-                    <motion.rect
-                      layoutId="journeyActiveBand"
-                      x={10}
-                      y={y - 14}
-                      width={500}
-                      height={30}
-                      rx={8}
-                      fill={row.skipped ? 'rgba(16,185,129,0.08)' : `${row.color}18`}
-                      stroke={row.skipped ? '#10b981' : row.color}
-                      strokeOpacity={0.45}
-                      strokeWidth={1}
+                  {/* Stage Name & Plain Subtitle */}
+                  <div className="sm:w-48 shrink-0 flex items-baseline sm:flex-col justify-between gap-2">
+                    <div>
+                      <span
+                        className={`text-sm sm:text-[15px] font-semibold transition-colors ${
+                          row.skipped
+                            ? 'text-zinc-400 dark:text-zinc-500'
+                            : 'text-zinc-950 dark:text-zinc-100'
+                        }`}
+                      >
+                        {row.label}
+                      </span>
+                      <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+                        {row.skipped ? row.warmNote : row.detail}
+                      </span>
+                    </div>
+                    <span
+                      className={`sm:hidden font-mono text-sm font-bold ${
+                        row.skipped
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-zinc-900 dark:text-zinc-100'
+                      }`}
+                    >
+                      {row.duration} ms
+                    </span>
+                  </div>
+
+                  {/* Luminous Waterfall Track */}
+                  <div className="relative h-9 flex-1 rounded-xl bg-zinc-100/85 dark:bg-white/[0.04] border border-zinc-900/5 dark:border-white/[0.05] overflow-hidden">
+                    {/* Crisp Hairline Tick Guides */}
+                    <div
+                      className="pointer-events-none absolute inset-y-0 w-px bg-zinc-900/5 dark:bg-white/[0.05]"
+                      style={{ left: '32.05%' }}
                     />
-                  )}
+                    <div
+                      className="pointer-events-none absolute inset-y-0 w-px bg-zinc-900/5 dark:bg-white/[0.05]"
+                      style={{ left: '64.1%' }}
+                    />
 
-                  {row.skipped ? (
-                    /* Skipped cached indicator */
-                    <g>
-                      <rect
-                        x={x1 + 26}
-                        y={y - 9}
-                        width={210}
-                        height={19}
-                        rx={9}
-                        className="fill-emerald-500/15 stroke-emerald-500/50"
-                        strokeDasharray="3 2"
-                      />
-                      <text
-                        x={x1 + 131}
-                        y={y + 4}
-                        textAnchor="middle"
-                        className="font-mono text-xs font-bold fill-emerald-700 dark:fill-emerald-300"
-                      >
-                        ⚡ {row.shortLabel} SKIPPED (0ms cache/reuse)
-                      </text>
-                    </g>
-                  ) : isSelf ? (
-                    /* Local Browser Loop */
-                    <g>
-                      <circle cx={x1} cy={y} r={5} fill={row.color} />
-                      <rect
-                        x={x1 + 14}
-                        y={y - 10}
-                        width={160}
-                        height={20}
-                        rx={6}
-                        className="fill-white dark:fill-slate-900"
-                        stroke={row.color}
-                        strokeWidth={1.2}
-                      />
-                      <text
-                        x={x1 + 22}
-                        y={y + 3.5}
-                        className="font-mono text-xs font-bold fill-slate-700 dark:fill-slate-200"
-                      >
-                        {row.shortLabel} ({row.duration}ms)
-                      </text>
-                    </g>
-                  ) : (
-                    /* Outbound + Return Network Arrow */
-                    <g>
-                      {/* Outbound arrow */}
-                      <motion.line
-                        initial={false}
-                        animate={{
-                          x2: row.reached ? x2 - 6 : x1 + 12,
-                        }}
-                        transition={{ duration: 0.45, ease: 'easeOut' }}
-                        x1={x1}
-                        y1={y - 4}
-                        y2={y - 4}
-                        stroke={row.color}
-                        strokeWidth={row.active ? 2.5 : 1.8}
-                      />
-                      {row.reached && (
-                        <polygon
-                          points={`${x2},${y - 4} ${x2 - 7},${y - 8} ${x2 - 7},${y}`}
-                          fill={row.color}
-                        />
-                      )}
+                    {/* Animated Waterfall Bar */}
+                    <motion.div
+                      initial={false}
+                      animate={{
+                        left: `${leftPct}%`,
+                        width: row.duration > 0 ? `${Math.max(widthPct, 3.5)}%` : '0%',
+                        opacity: row.duration > 0 ? 1 : 0,
+                      }}
+                      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                      style={{ backgroundColor: row.color }}
+                      className="absolute top-1.5 bottom-1.5 rounded-lg shadow-xs"
+                    />
 
-                      {/* Return arrow */}
-                      {row.roundTrip && (
-                        <>
-                          <motion.line
-                            initial={false}
-                            animate={{
-                              x2: row.reached ? x1 + 6 : x2 - 12,
-                            }}
-                            transition={{ duration: 0.45, delay: 0.12, ease: 'easeOut' }}
-                            x1={x2}
-                            y1={y + 6}
-                            y2={y + 6}
-                            stroke={row.color}
-                            strokeWidth={row.active ? 2 : 1.4}
-                            strokeDasharray="4 3"
-                          />
-                          {row.reached && (
-                            <polygon
-                              points={`${x1},${y + 6} ${x1 + 7},${y + 2} ${x1 + 7},${y + 10}`}
-                              fill={row.color}
-                            />
-                          )}
-                        </>
-                      )}
+                    {/* Calm Skipped Indicator when Warm */}
+                    <motion.div
+                      initial={false}
+                      animate={{ opacity: row.skipped ? 1 : 0 }}
+                      transition={{ duration: 0.3 }}
+                      className="pointer-events-none absolute inset-0 flex items-center px-3.5"
+                    >
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                        0 ms · {row.warmNote}
+                      </span>
+                    </motion.div>
+                  </div>
 
-                      {/* Animated pulse dot on active row */}
-                      {row.active && (
-                        <motion.circle
-                          key={`pulse-${mode}-${row.id}`}
-                          r={4.5}
-                          fill={row.color}
-                          initial={{ cx: x1, cy: y - 4 }}
-                          animate={{ cx: [x1, x2, x1], cy: [y - 4, y - 4, y + 6] }}
-                          transition={{ duration: 1.35, repeat: Infinity, ease: 'easeInOut' }}
-                        />
-                      )}
-
-                      {/* Center Pill Label */}
-                      <rect
-                        x={(x1 + x2) / 2 - 58}
-                        y={y - 13}
-                        width={116}
-                        height={16}
-                        rx={8}
-                        className="fill-white dark:fill-slate-950"
-                        stroke={row.color}
-                        strokeWidth={1}
-                      />
-                      <text
-                        x={(x1 + x2) / 2}
-                        y={y - 2}
-                        textAnchor="middle"
-                        fill={row.color}
-                        className="font-mono text-xs font-bold"
-                      >
-                        {row.shortLabel} · {row.duration}ms
-                      </text>
-                    </g>
-                  )}
-                </g>
+                  {/* Right Bold Monospace Millisecond Value */}
+                  <div className="hidden sm:block w-20 shrink-0 text-right font-mono text-base font-bold">
+                    <span
+                      className={
+                        row.skipped
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-zinc-900 dark:text-zinc-100'
+                      }
+                    >
+                      {row.duration} ms
+                    </span>
+                  </div>
+                </div>
               );
             })}
-          </svg>
+          </div>
         </div>
 
-        {/* Right: Chrome DevTools Style Millisecond Waterfall */}
-        <div className="xl:col-span-5 rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/90 p-3.5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Latency Waterfall (0–{coldTotal}ms scale)
-              </span>
-              <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
-                Total: {mode === 'cold' ? coldTotal : warmTotal}ms
-              </span>
-            </div>
-
-            <div className="space-y-2.5">
-              {waterfallRows.map((row) => {
-                const leftPct = (row.start / coldTotal) * 100;
-                const widthPct = Math.max(row.duration > 0 ? (row.duration / coldTotal) * 100 : 0, row.duration > 0 ? 3 : 0);
-
-                return (
-                  <button
-                    key={row.id}
-                    type="button"
-                    onClick={() => {
-                      setIsPlaying(false);
-                      setStepIdx(row.idx);
-                    }}
-                    className={`w-full text-left rounded-lg p-1.5 transition cursor-pointer ${
-                      row.active
-                        ? 'bg-zinc-100 dark:bg-slate-900 ring-1 ring-emerald-500/40'
-                        : 'hover:bg-zinc-50 dark:hover:bg-slate-900/50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between text-[11px] mb-1">
-                      <span
-                        className={`font-semibold ${
-                          row.active
-                            ? 'text-slate-900 dark:text-white'
-                            : 'text-slate-600 dark:text-slate-400'
-                        }`}
-                      >
-                        {row.shortLabel}
-                      </span>
-                      <span
-                        className={`font-mono text-xs font-bold ${
-                          row.skipped
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-slate-600 dark:text-slate-300'
-                        }`}
-                      >
-                        {row.skipped ? '0ms (cached)' : `${row.duration}ms`}
-                      </span>
-                    </div>
-                    <div className="relative h-3 w-full rounded-full bg-zinc-100 dark:bg-slate-800/90 overflow-hidden">
-                      {!row.skipped && row.reached && (
-                        <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: `${widthPct}%` }}
-                          transition={{ duration: 0.45, ease: 'easeOut' }}
-                          style={{ left: `${leftPct}%` }}
-                          className={`absolute top-0 bottom-0 rounded-full ${row.barClass}`}
-                        />
-                      )}
-                      {row.skipped && row.reached && (
-                        <div className="absolute inset-0 flex items-center justify-center font-mono text-[8.5px] font-bold text-emerald-600 dark:text-emerald-400">
-                          SKIPPED
-                        </div>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Scale comparison bar */}
-          <div className="mt-4 pt-3 border-t border-zinc-200 dark:border-slate-800">
-            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-              <span>Cold vs Warm Total</span>
-              <span className="font-mono text-emerald-600 dark:text-emerald-400">
-                -{savedMs}ms saved
-              </span>
-            </div>
-            <div className="space-y-1.5 font-mono text-xs">
-              <div className="flex items-center gap-2">
-                <span className="w-10 text-slate-400">Cold</span>
-                <div className="flex-1 h-2 rounded-full bg-zinc-100 dark:bg-slate-800 overflow-hidden">
-                  <div className="h-full w-full rounded-full bg-sky-500/80" />
-                </div>
-                <span className="w-10 text-right text-slate-500 dark:text-slate-400">
-                  {coldTotal}ms
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-10 text-slate-400">Warm</span>
-                <div className="flex-1 h-2 rounded-full bg-zinc-100 dark:bg-slate-800 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-emerald-500"
-                    style={{ width: `${(warmTotal / coldTotal) * 100}%` }}
-                  />
-                </div>
-                <span className="w-10 text-right text-emerald-600 dark:text-emerald-400 font-bold">
-                  {warmTotal}ms
-                </span>
-              </div>
-            </div>
-          </div>
+        {/* Single Crisp Plain-English Takeaway Line */}
+        <div className="flex items-center gap-3 rounded-2xl border border-zinc-900/8 dark:border-white/10 bg-white dark:bg-[#151821] px-6 py-4 shadow-[0_6px_22px_-16px_rgba(15,23,42,0.14)]">
+          <span
+            className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+              isWarm ? 'bg-emerald-500' : 'bg-sky-500'
+            }`}
+          />
+          <p className="text-sm sm:text-[15.5px] leading-relaxed text-zinc-700 dark:text-zinc-300">
+            {isWarm
+              ? 'Warm Keep-Alive skips DNS, TCP, and TLS completely — dropping latency from 156 ms to 34 ms (4.5× faster) by reusing one open encrypted socket.'
+              : 'On a cold connection, 65% of the entire 156 ms wait goes purely into DNS, TCP, and TLS handshakes before your HTTP request even leaves.'}
+          </p>
         </div>
       </div>
-
-      {/* Active Step Plain-English + Wire Readout */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={`${mode}-${currentStep.id}`}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.18 }}
-          className="mt-4 rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/90 p-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-            <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-              {currentStep.label}
-            </h4>
-            <span
-              className="rounded-full px-2.5 py-0.5 font-mono text-xs font-bold"
-              style={{
-                backgroundColor: `${currentStep.color}20`,
-                color: currentStep.color,
-              }}
-            >
-              {mode === 'cold'
-                ? `+${currentStep.coldMs}ms`
-                : currentStep.skippedWhenWarm
-                  ? '0ms · Cache Hit'
-                  : `+${currentStep.warmMs}ms`}
-            </span>
-          </div>
-          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            {mode === 'cold' ? currentStep.plainEnglishCold : currentStep.plainEnglishWarm}
-          </p>
-          <div className="mt-2.5 rounded-lg bg-slate-900 px-3 py-2 font-mono text-xs text-emerald-400 overflow-x-auto">
-            {mode === 'cold' ? currentStep.wirePreviewCold : currentStep.wirePreviewWarm}
-          </div>
-        </motion.div>
-      </AnimatePresence>
     </InteractiveLab>
   );
 }

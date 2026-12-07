@@ -4,86 +4,54 @@ import {
   AlertTriangle,
   CheckCircle2,
   Database,
-  FolderSync,
   HardDrive,
   Plus,
   RefreshCw,
+  ShieldCheck,
   Trash2,
 } from 'lucide-react';
 import { InteractiveLab } from '../../components/LearningBlocks';
+import { useTheme } from '../../utils/theme';
 
-type StorageMode = 'ephemeral' | 'volume' | 'bind';
-type RecreatePhase = 'steady' | 'destroying' | 'spawning';
+type StorageMode = 'ephemeral' | 'volume';
+type ContainerPhase = 'running' | 'removing' | 'recreating';
+type Outcome = 'idle' | 'lost' | 'survived';
 
-interface DbRow {
+interface OrderRecord {
   id: number;
   customer: string;
-  amount: string;
-  source: 'app' | 'host';
+  total: string;
 }
 
-const SAMPLE_CUSTOMERS = [
-  { customer: 'Ada Lovelace', amount: '$49' },
-  { customer: 'Linus Torvalds', amount: '$129' },
-  { customer: 'Grace Hopper', amount: '$89' },
-  { customer: 'Ken Thompson', amount: '$240' },
-  { customer: 'Margaret Hamilton', amount: '$175' },
-  { customer: 'Barbara Liskov', amount: '$64' },
+const INITIAL_ORDERS: OrderRecord[] = [
+  { id: 101, customer: 'Ada Lovelace', total: '$49' },
+  { id: 102, customer: 'Grace Hopper', total: '$129' },
+  { id: 103, customer: 'Linus Torvalds', total: '$89' },
 ];
 
-const MODE_META: Record<
-  StorageMode,
-  {
-    label: string;
-    flag: string;
-    hostPath: string;
-    summary: string;
-    bestFor: string;
-  }
-> = {
-  ephemeral: {
-    label: 'Writable Layer (Ephemeral)',
-    flag: 'docker run -d postgres:16',
-    hostPath: 'None — trapped inside container upperdir',
-    summary: 'Writes go into the container’s thin R/W OverlayFS layer. Fast, zero setup, but deleted forever when the container is removed.',
-    bestFor: 'Stateless web apps, caches, temp build artifacts',
-  },
-  volume: {
-    label: 'Named Volume (-v pgdata:...)',
-    flag: 'docker run -d -v pgdata:/var/lib/postgresql/data postgres:16',
-    hostPath: '/var/lib/docker/volumes/pgdata/_data',
-    summary: 'Docker creates and manages a persistent storage directory on the host outside the container’s lifecycle.',
-    bestFor: 'Production databases (Postgres, MySQL, Redis), stateful data',
-  },
-  bind: {
-    label: 'Bind Mount (-v ./data:...)',
-    flag: 'docker run -d -v ./local-data:/var/lib/postgresql/data postgres:16',
-    hostPath: '~/project/local-data/',
-    summary: 'Directly mounts an exact directory from your host filesystem into the container with instant two-way sync.',
-    bestFor: 'Local development hot-reload, sharing host config files',
-  },
-};
+const EXTRA_ORDERS: OrderRecord[] = [
+  { id: 104, customer: 'Margaret Hamilton', total: '$175' },
+  { id: 105, customer: 'Ken Thompson', total: '$240' },
+];
 
-function randomId() {
-  return Math.random().toString(16).slice(2, 8);
-}
+const CONTAINER_IDS = ['pg-4f9a', 'pg-8c2e', 'pg-1d7b', 'pg-6e3a', 'pg-9b5c'];
 
 export function LabVolumesPersistence() {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+
   const [mode, setMode] = useState<StorageMode>('ephemeral');
-  const [containerId, setContainerId] = useState('a4f2c1');
-  const [containerRows, setContainerRows] = useState<DbRow[]>([
-    { id: 1001, customer: 'Ada Lovelace', amount: '$49', source: 'app' },
-    { id: 1002, customer: 'Linus Torvalds', amount: '$129', source: 'app' },
-  ]);
-  const [hostRows, setHostRows] = useState<DbRow[]>([]);
-  const [recreatePhase, setRecreatePhase] = useState<RecreatePhase>('steady');
-  const [outcome, setOutcome] = useState<'none' | 'lost' | 'survived'>('none');
-  const [pulseWrite, setPulseWrite] = useState(false);
-  const [nextOrderNum, setNextOrderNum] = useState(1003);
+  const [phase, setPhase] = useState<ContainerPhase>('running');
+  const [outcome, setOutcome] = useState<Outcome>('idle');
+  const [containerIdx, setContainerIdx] = useState(0);
+  const [orders, setOrders] = useState<OrderRecord[]>(INITIAL_ORDERS);
+
   const timersRef = useRef<number[]>([]);
 
   const clearTimers = () => {
-    for (const t of timersRef.current) window.clearTimeout(t);
+    for (const id of timersRef.current) {
+      window.clearTimeout(id);
+    }
     timersRef.current = [];
   };
 
@@ -91,438 +59,540 @@ export function LabVolumesPersistence() {
     return () => clearTimers();
   }, []);
 
-  const switchMode = (nextMode: StorageMode) => {
+  const resetForMode = (nextMode: StorageMode) => {
     clearTimers();
     setMode(nextMode);
-    setRecreatePhase('steady');
-    setOutcome('none');
-    const seed: DbRow[] = [
-      { id: 1001, customer: 'Ada Lovelace', amount: '$49', source: 'app' },
-      { id: 1002, customer: 'Linus Torvalds', amount: '$129', source: 'app' },
-    ];
-    if (nextMode === 'ephemeral') {
-      setContainerRows(seed);
-      setHostRows([]);
-    } else {
-      setContainerRows([]);
-      setHostRows(seed);
-    }
-    setNextOrderNum(1003);
+    setPhase('running');
+    setOutcome('idle');
+    setOrders(INITIAL_ORDERS);
   };
 
-  const insertRow = (source: 'app' | 'host') => {
-    if (recreatePhase !== 'steady') return;
-    const sample = SAMPLE_CUSTOMERS[nextOrderNum % SAMPLE_CUSTOMERS.length];
-    const row: DbRow = {
-      id: nextOrderNum,
-      customer: sample.customer,
-      amount: sample.amount,
-      source,
-    };
-    setNextOrderNum((n) => n + 1);
-    setOutcome('none');
-    setPulseWrite(true);
-    const t = window.setTimeout(() => setPulseWrite(false), 600);
-    timersRef.current.push(t);
-
-    if (mode === 'ephemeral') {
-      setContainerRows((prev) => [...prev, row]);
-    } else {
-      setHostRows((prev) => [...prev, row]);
-    }
-  };
-
-  const recreateContainer = () => {
-    if (recreatePhase !== 'steady') return;
+  const handleReset = () => {
     clearTimers();
-    setOutcome('none');
-    setRecreatePhase('destroying');
+    setPhase('running');
+    setOutcome('idle');
+    setContainerIdx(0);
+    setOrders(INITIAL_ORDERS);
+  };
+
+  const handleAddOrder = () => {
+    if (phase !== 'running') return;
+    const nextExtra = EXTRA_ORDERS.find((o) => !orders.some((cur) => cur.id === o.id));
+    if (!nextExtra) return;
+    setOutcome('idle');
+    setOrders((prev) => [...prev, nextExtra]);
+  };
+
+  const handleDeleteAndRecreate = () => {
+    if (phase !== 'running') return;
+    clearTimers();
+    setOutcome('idle');
+    setPhase('removing');
 
     const t1 = window.setTimeout(() => {
       if (mode === 'ephemeral') {
-        setContainerRows([]);
+        setOrders([]);
       }
-      setRecreatePhase('spawning');
-      setContainerId(randomId());
-    }, 850);
+      setContainerIdx((idx) => (idx + 1) % CONTAINER_IDS.length);
+      setPhase('recreating');
+    }, 720);
 
     const t2 = window.setTimeout(() => {
-      setRecreatePhase('steady');
-      if (mode === 'ephemeral') {
-        setOutcome('lost');
-      } else {
-        setOutcome('survived');
-      }
-    }, 1550);
+      setPhase('running');
+      setOutcome(mode === 'ephemeral' ? 'lost' : 'survived');
+    }, 1380);
 
     timersRef.current.push(t1, t2);
   };
 
-  const meta = MODE_META[mode];
-  const visibleRows = mode === 'ephemeral' ? containerRows : hostRows;
+  const containerId = CONTAINER_IDS[containerIdx];
+  const isBusy = phase !== 'running';
+  const isVolume = mode === 'volume';
+  const canAddOrder =
+    phase === 'running' &&
+    orders.length > 0 &&
+    orders.length < INITIAL_ORDERS.length + EXTRA_ORDERS.length;
+
+  // Theme-aware SVG tokens
+  const emerald = isDark ? '#34d399' : '#059669';
+  const amber = isDark ? '#fbbf24' : '#d97706';
+  const mutedStroke = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(15,23,42,0.14)';
+  const pillFill = isDark ? '#151821' : '#ffffff';
+  const isBridgeAttached = isVolume && phase === 'running';
+
+  const takeawayMessage =
+    phase === 'removing'
+      ? isVolume
+        ? 'Removing the old database container — your Named Volume stays untouched on the host disk.'
+        : 'Deleting the database container along with its temporary internal filesystem…'
+      : phase === 'recreating'
+        ? isVolume
+          ? `Starting fresh container ${containerId} and reconnecting it to the pgdata vault…`
+          : `Starting fresh container ${containerId} with a blank filesystem…`
+        : outcome === 'lost'
+          ? 'Orders vanished permanently! Without a volume, data inside a container is erased the moment it is deleted.'
+          : outcome === 'survived'
+            ? `Every order survived! Fresh container ${containerId} mounted the external pgdata vault and picked up seamlessly.`
+            : isVolume
+              ? 'Orders are saved in the external pgdata vault — press Delete & Recreate Container to test survival.'
+              : 'Orders currently live inside the container’s temporary layer — press Delete & Recreate Container to see what happens.';
+
+  const statusTone =
+    outcome === 'lost'
+      ? 'text-rose-600 dark:text-rose-400'
+      : isVolume
+        ? 'text-emerald-600 dark:text-emerald-400'
+        : 'text-amber-600 dark:text-amber-400';
+
+  const statusSummaryLabel =
+    outcome === 'lost' ? 'Data Lost' : isVolume ? 'Vault Safe' : 'At Risk';
 
   return (
     <InteractiveLab
-      title="Ephemeral vs Named Volume vs Bind Mount Simulator"
-      subtitle="Write rows into Postgres, then click 'Delete & Recreate Container' to see where data survives and where it vanishes."
-      badge="Lab 04 · Storage & Persistence"
-      onReset={() => switchMode(mode)}
-    >
-      {/* Storage Mode Selector Pills */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4">
-        {(['ephemeral', 'volume', 'bind'] as StorageMode[]).map((m) => {
-          const active = mode === m;
-          return (
+      title="Containers Are Temporary. Volumes Are Permanent."
+      subtitle="Switch between saving inside the container or in an external Named Volume, then delete and recreate the database container."
+      onReset={handleReset}
+      controls={
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex flex-wrap rounded-full border border-zinc-900/8 dark:border-white/10 bg-[var(--bg-paper)] dark:bg-white/5 p-1">
             <button
-              key={m}
               type="button"
-              onClick={() => switchMode(m)}
-              className={`rounded-xl border px-3.5 py-2.5 text-left transition cursor-pointer ${
-                active
-                  ? m === 'ephemeral'
-                    ? 'border-amber-500 bg-amber-500/12 ring-2 ring-amber-500/20'
-                    : m === 'volume'
-                      ? 'border-emerald-500 bg-emerald-500/12 ring-2 ring-emerald-500/20'
-                      : 'border-sky-500 bg-sky-500/12 ring-2 ring-sky-500/20'
-                  : 'border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-zinc-300 dark:hover:border-slate-700'
+              onClick={() => resetForMode('ephemeral')}
+              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition cursor-pointer ${
+                !isVolume
+                  ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 shadow-xs'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
               }`}
             >
-              <div className="text-xs font-bold text-slate-900 dark:text-white">
-                {MODE_META[m].label}
-              </div>
-              <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                {m === 'ephemeral'
-                  ? 'No mount — data dies on rm'
-                  : m === 'volume'
-                    ? 'Docker-managed host storage'
-                    : 'Direct host folder mirror'}
-              </div>
+              No Volume (Inside Container)
             </button>
-          );
-        })}
-      </div>
-
-      {/* Live Docker CLI bar + Action Controls */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
-        <code className="font-mono text-[11.5px] text-sky-700 dark:text-sky-300 bg-sky-500/8 px-2.5 py-1.5 rounded-lg break-all">
-          $ {meta.flag}
-        </code>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => insertRow('app')}
-            disabled={recreatePhase !== 'steady'}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-50 px-3 py-1.5 text-xs font-bold text-white transition cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Insert Row
-          </button>
-          {mode === 'bind' && (
             <button
               type="button"
-              onClick={() => insertRow('host')}
-              disabled={recreatePhase !== 'steady'}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 dark:border-sky-700 bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 dark:hover:bg-sky-900/60 px-3 py-1.5 text-xs font-bold text-sky-700 dark:text-sky-300 transition cursor-pointer"
+              onClick={() => resetForMode('volume')}
+              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition cursor-pointer ${
+                isVolume
+                  ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 shadow-xs'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+              }`}
             >
-              <FolderSync className="h-3.5 w-3.5" />
-              Edit on Host
+              Named Volume (Safe Vault)
             </button>
-          )}
+          </div>
+
           <button
             type="button"
-            onClick={recreateContainer}
-            disabled={recreatePhase !== 'steady'}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-50 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+            onClick={handleDeleteAndRecreate}
+            disabled={isBusy}
+            className="inline-flex items-center gap-2 rounded-full bg-rose-600 hover:bg-rose-500 disabled:opacity-55 px-4 py-2 text-sm font-semibold text-white shadow-xs transition cursor-pointer"
           >
-            {recreatePhase === 'steady' ? (
-              <Trash2 className="h-3.5 w-3.5" />
+            {isBusy ? (
+              <RefreshCw className="h-4 w-4 animate-spin" />
             ) : (
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              <Trash2 className="h-4 w-4" />
             )}
-            Delete &amp; Recreate Container
+            {isBusy ? 'Recreating…' : 'Delete & Recreate Container'}
           </button>
         </div>
-      </div>
-
-      {/* Main Visual Diagram: Container <-> Mount Pipe <-> Host Machine Disk */}
-      <div className="grid grid-cols-1 lg:grid-cols-11 gap-3 items-stretch">
-        {/* Container Sandbox */}
+      }
+    >
+      {/* Main Architectural Stage: Database Container <-> Mount Conduit <-> Safe Vault */}
+      <div className="grid grid-cols-1 md:grid-cols-[1fr_116px_1fr] items-stretch gap-5 md:gap-0">
+        {/* LEFT: Database Container (Disposable) */}
         <motion.div
           animate={
-            recreatePhase === 'destroying'
-              ? { scale: 0.94, opacity: 0.35, x: [-3, 3, -3, 0] }
-              : recreatePhase === 'spawning'
-                ? { scale: [0.92, 1.02, 1], opacity: 1 }
+            phase === 'removing'
+              ? { scale: 0.96, opacity: 0.3 }
+              : phase === 'recreating'
+                ? { scale: 0.99, opacity: 0.85 }
                 : { scale: 1, opacity: 1 }
           }
-          transition={{ duration: 0.4 }}
-          className={`lg:col-span-5 rounded-2xl border p-4 flex flex-col justify-between transition-colors ${
-            recreatePhase === 'destroying'
-              ? 'border-rose-500 bg-rose-50/70 dark:bg-rose-950/30'
-              : 'border-sky-300 dark:border-sky-700/70 bg-white dark:bg-slate-900'
+          transition={{ duration: 0.35, ease: 'easeOut' }}
+          className={`rounded-3xl border p-6 sm:p-7 flex flex-col justify-between transition-colors shadow-[0_14px_40px_-24px_rgba(15,23,42,0.16)] ${
+            phase === 'removing'
+              ? 'border-rose-400/60 dark:border-rose-500/40 bg-rose-50/40 dark:bg-rose-500/5'
+              : 'border-zinc-900/8 dark:border-white/10 bg-white dark:bg-[#151821]'
           }`}
         >
           <div>
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400">
-                  <Database className="h-4 w-4" />
-                </span>
+            {/* Container Header */}
+            <div className="flex items-start justify-between gap-3 mb-6">
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                  <Database className="h-5 w-5" />
+                </div>
                 <div>
-                  <div className="text-xs font-bold text-slate-900 dark:text-white">
-                    Postgres Container
-                  </div>
-                  <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                    ID: <span className="font-bold text-sky-600 dark:text-sky-400">{containerId}</span>
+                  <h4 className="text-base sm:text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+                    Database Container
+                  </h4>
+                  <div className="mt-0.5 flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
+                    <span>Postgres 16</span>
+                    <span aria-hidden="true">·</span>
+                    <motion.span
+                      key={containerId}
+                      initial={{ opacity: 0, y: -3 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.25 }}
+                      className="font-mono text-sm font-semibold text-sky-600 dark:text-sky-400"
+                    >
+                      {containerId}
+                    </motion.span>
                   </div>
                 </div>
               </div>
+
               <span
-                className={`rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
-                  recreatePhase === 'destroying'
-                    ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
-                    : recreatePhase === 'spawning'
-                      ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
-                      : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold shrink-0 ${
+                  phase === 'removing'
+                    ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300'
+                    : phase === 'recreating'
+                      ? 'bg-sky-500/12 text-sky-700 dark:text-sky-300'
+                      : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
                 }`}
               >
-                {recreatePhase === 'destroying'
-                  ? 'DELETING...'
-                  : recreatePhase === 'spawning'
-                    ? 'RECREATING...'
-                    : 'RUNNING'}
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    phase === 'removing'
+                      ? 'bg-rose-500'
+                      : phase === 'recreating'
+                        ? 'bg-sky-500'
+                        : 'bg-emerald-500'
+                  }`}
+                />
+                {phase === 'removing'
+                  ? 'Deleting'
+                  : phase === 'recreating'
+                    ? 'Starting'
+                    : 'Running'}
               </span>
             </div>
 
-            <div className="rounded-xl border border-dashed border-zinc-300 dark:border-slate-700 bg-zinc-50/80 dark:bg-slate-950/60 p-3">
-              <div className="flex items-center justify-between mb-2">
-                <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
-                  /var/lib/postgresql/data
-                </span>
-                <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                  {mode === 'ephemeral' ? 'Inside Container R/W' : 'Mounted → Host'}
-                </span>
-              </div>
+            {/* Container Storage Content */}
+            {!isVolume ? (
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-3.5">
+                  <span className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                    Writable layer (inside container)
+                  </span>
+                  {canAddOrder && (
+                    <button
+                      type="button"
+                      onClick={handleAddOrder}
+                      className="inline-flex items-center gap-1 rounded-full border border-zinc-900/10 dark:border-white/12 px-2.5 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/8 transition cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Save Order
+                    </button>
+                  )}
+                </div>
 
-              {mode === 'ephemeral' ? (
-                <div className="space-y-1.5 min-h-[116px]">
-                  <AnimatePresence>
-                    {containerRows.length === 0 ? (
+                <div className="min-h-[212px] flex flex-col justify-center">
+                  <AnimatePresence mode="wait">
+                    {orders.length === 0 ? (
                       <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="h-[116px] flex flex-col items-center justify-center text-center text-xs text-rose-600 dark:text-rose-400 font-medium"
+                        key="empty-ephemeral"
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.25 }}
+                        className="rounded-2xl border border-rose-500/20 bg-rose-500/5 px-5 py-8 text-center"
                       >
-                        <AlertTriangle className="h-5 w-5 mb-1" />
-                        Empty table — old writable layer was destroyed!
+                        <AlertTriangle className="h-6 w-6 text-rose-500 mx-auto mb-2.5" />
+                        <div className="font-mono text-2xl sm:text-3xl font-bold text-rose-600 dark:text-rose-400">
+                          0 Orders
+                        </div>
+                        <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">
+                          Empty database — previous container layer was destroyed.
+                        </p>
                       </motion.div>
                     ) : (
-                      containerRows.map((r) => (
-                        <motion.div
-                          key={r.id}
-                          initial={{ opacity: 0, y: -4 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, scale: 0.85 }}
-                          className="flex items-center justify-between rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/30 px-2.5 py-1.5 font-mono text-[11px]"
-                        >
-                          <span className="text-slate-800 dark:text-slate-200">
-                            #{r.id} · {r.customer}
-                          </span>
-                          <span className="font-bold text-amber-700 dark:text-amber-300">
-                            {r.amount}
-                          </span>
-                        </motion.div>
-                      ))
+                      <motion.div
+                        key="ephemeral-list"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0, scale: 0.96 }}
+                        transition={{ duration: 0.22 }}
+                        className="space-y-2.5"
+                      >
+                        {orders.map((order) => (
+                          <motion.div
+                            key={order.id}
+                            layout
+                            initial={{ opacity: 0, y: -6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.94 }}
+                            transition={{ duration: 0.22 }}
+                            className="flex items-center justify-between gap-3 rounded-2xl border border-amber-500/25 bg-amber-50/70 dark:bg-amber-500/8 px-4 py-3"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span className="h-2.5 w-2.5 rounded-full bg-amber-500 shrink-0" />
+                              <div className="min-w-0">
+                                <span className="font-mono text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                                  Order #{order.id}
+                                </span>
+                                <span className="ml-2.5 text-sm text-zinc-500 dark:text-zinc-400 truncate">
+                                  {order.customer}
+                                </span>
+                              </div>
+                            </div>
+                            <span className="font-mono text-sm font-bold text-amber-700 dark:text-amber-300 shrink-0">
+                              {order.total}
+                            </span>
+                          </motion.div>
+                        ))}
+                      </motion.div>
                     )}
                   </AnimatePresence>
                 </div>
-              ) : (
-                <div className="min-h-[116px] flex flex-col items-center justify-center text-center px-2">
-                  <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                    Writes bypass the ephemeral container layer!
-                  </div>
-                  <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    Postgres reads &amp; writes{' '}
-                    <strong className="text-slate-800 dark:text-slate-200">
-                      {visibleRows.length} row{visibleRows.length === 1 ? '' : 's'}
-                    </strong>{' '}
-                    directly through the mount point onto the Host Disk →
-                  </div>
+              </div>
+            ) : (
+              <div className="min-h-[246px] flex flex-col items-center justify-center rounded-2xl border border-zinc-900/6 dark:border-white/8 bg-[var(--bg-paper)]/55 dark:bg-white/[0.02] px-6 py-8 text-center">
+                <div className="font-mono text-3xl font-bold text-zinc-950 dark:text-zinc-50">
+                  {phase === 'removing' ? 'Detaching…' : `${orders.length} Orders`}
                 </div>
-              )}
-            </div>
+                <p className="mt-2 text-sm sm:text-base text-zinc-600 dark:text-zinc-400 max-w-xs leading-relaxed">
+                  {phase === 'removing'
+                    ? 'Disconnecting cleanly before this container is discarded.'
+                    : 'Reads and writes stream directly into the external Named Volume.'}
+                </p>
+                <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/8 px-3.5 py-1.5 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                  /var/lib/postgresql/data → pgdata
+                </div>
+              </div>
+            )}
           </div>
 
-          <div className="mt-3 text-[11px] text-slate-500 dark:text-slate-400">
-            Notice the Container ID changes on every recreate — containers are designed to be disposable!
+          <div className="mt-6 pt-4 border-t border-zinc-900/6 dark:border-white/8 flex items-center justify-between text-sm text-zinc-500 dark:text-zinc-400">
+            <span>Lifecycle</span>
+            <span className="font-medium text-zinc-800 dark:text-zinc-200">
+              Disposable — replaced on deploy
+            </span>
           </div>
         </motion.div>
 
-        {/* Center Mount Pipe SVG */}
-        <div className="lg:col-span-1 flex items-center justify-center py-2">
-          <div className="flex lg:flex-col items-center justify-center gap-1.5">
-            {mode === 'ephemeral' ? (
-              <div className="rounded-lg border border-dashed border-amber-400/70 bg-amber-50 dark:bg-amber-950/30 px-2 py-1 text-center font-mono text-xs font-bold text-amber-700 dark:text-amber-300">
-                NO MOUNT
-              </div>
-            ) : (
-              <>
-                <svg
-                  className="w-16 h-8 lg:w-10 lg:h-24"
-                  viewBox="0 0 40 80"
-                  fill="none"
-                >
-                  <line
-                    x1="20"
-                    y1="6"
-                    x2="20"
-                    y2="74"
-                    stroke={mode === 'volume' ? '#10b981' : '#0284c7'}
-                    strokeWidth="3"
-                    strokeDasharray="6 5"
-                    className="animate-dash-flow"
-                  />
-                  {pulseWrite && (
-                    <motion.circle
-                      cx="20"
-                      r="5"
-                      fill={mode === 'volume' ? '#10b981' : '#0ea5e9'}
-                      initial={{ cy: 10 }}
-                      animate={{ cy: 70 }}
-                      transition={{ duration: 0.45 }}
-                    />
-                  )}
-                </svg>
-                <span
-                  className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-bold text-center ${
-                    mode === 'volume'
-                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
-                  }`}
-                >
-                  {mode === 'volume' ? 'VOL →' : '⇄ BIND'}
-                </span>
-              </>
-            )}
+        {/* CENTER: Sculptural Mount Conduit (SVG) */}
+        <div className="flex items-center justify-center">
+          {/* Desktop horizontal conduit */}
+          <svg
+            viewBox="0 0 116 140"
+            className="hidden md:block w-[116px] h-[140px] select-none overflow-visible"
+            role="img"
+            aria-label={isVolume ? 'Named Volume mount bridge' : 'No volume mounted'}
+          >
+            <defs>
+              <filter id="vol-pill-shadow" x="-25%" y="-35%" width="150%" height="170%">
+                <feDropShadow
+                  dx="0"
+                  dy="4"
+                  stdDeviation="6"
+                  floodColor="#0f172a"
+                  floodOpacity={isDark ? '0.4' : '0.08'}
+                />
+              </filter>
+            </defs>
+
+            {/* Connecting conduit line */}
+            <line
+              x1="4"
+              y1="70"
+              x2="112"
+              y2="70"
+              stroke={isBridgeAttached ? emerald : isVolume ? mutedStroke : amber}
+              strokeOpacity={isBridgeAttached ? 0.85 : isVolume ? 0.6 : 0.45}
+              strokeWidth={isBridgeAttached ? 3 : 2}
+              strokeDasharray={isBridgeAttached ? '7 6' : '4 6'}
+              className={isBridgeAttached ? 'animate-dash-flow' : undefined}
+            />
+
+            {/* Terminal connection dots */}
+            <circle
+              cx="6"
+              cy="70"
+              r="4.5"
+              fill={isBridgeAttached ? emerald : mutedStroke}
+            />
+            <circle
+              cx="110"
+              cy="70"
+              r="4.5"
+              fill={isVolume ? emerald : mutedStroke}
+            />
+
+            {/* Crisp status pill */}
+            <g filter="url(#vol-pill-shadow)">
+              <rect
+                x="14"
+                y="54"
+                width="88"
+                height="32"
+                rx="16"
+                fill={pillFill}
+                stroke={isBridgeAttached ? emerald : isVolume ? mutedStroke : amber}
+                strokeOpacity={isBridgeAttached ? 0.55 : 0.45}
+                strokeWidth="1.5"
+              />
+              <text
+                x="58"
+                y="74"
+                textAnchor="middle"
+                fontSize="12"
+                fontFamily="JetBrains Mono, monospace"
+                fontWeight="700"
+                fill={isBridgeAttached ? emerald : isVolume ? '#71717a' : amber}
+              >
+                {!isVolume ? 'No Mount' : isBridgeAttached ? 'Mounted' : 'Detached'}
+              </text>
+            </g>
+          </svg>
+
+          {/* Mobile compact vertical badge */}
+          <div
+            className={`md:hidden inline-flex items-center gap-2 rounded-full border px-4 py-1.5 font-mono text-xs font-bold ${
+              isBridgeAttached
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                : isVolume
+                  ? 'border-zinc-900/10 dark:border-white/12 bg-white dark:bg-[#151821] text-zinc-500'
+                  : 'border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+            }`}
+          >
+            {!isVolume ? 'No Volume Mounted' : isBridgeAttached ? 'Mounted → pgdata' : 'Detached'}
           </div>
         </div>
 
-        {/* Host Machine Disk */}
+        {/* RIGHT: Named Volume Safe Vault (Permanent) */}
         <div
-          className={`lg:col-span-5 rounded-2xl border p-4 flex flex-col justify-between ${
-            mode === 'ephemeral'
-              ? 'border-zinc-200 dark:border-slate-800 bg-zinc-50/80 dark:bg-slate-900/50'
-              : 'border-emerald-300 dark:border-emerald-700/70 bg-white dark:bg-slate-900'
+          className={`rounded-3xl border p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 shadow-[0_14px_40px_-24px_rgba(15,23,42,0.16)] ${
+            isVolume
+              ? 'border-emerald-500/35 dark:border-emerald-400/30 bg-white dark:bg-[#151821]'
+              : 'border-zinc-900/8 dark:border-white/10 bg-white/75 dark:bg-[#151821]/70'
           }`}
         >
           <div>
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`flex h-7 w-7 items-center justify-center rounded-lg ${
-                    mode === 'ephemeral'
-                      ? 'bg-zinc-200 dark:bg-slate-800 text-slate-500'
-                      : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+            {/* Vault Header */}
+            <div className="flex items-start justify-between gap-3 mb-6">
+              <div className="flex items-center gap-3.5">
+                <div
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-colors ${
+                    isVolume
+                      ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
+                      : 'bg-zinc-900/5 dark:bg-white/6 text-zinc-400 dark:text-zinc-500'
                   }`}
                 >
-                  <HardDrive className="h-4 w-4" />
-                </span>
+                  {isVolume ? (
+                    <ShieldCheck className="h-5 w-5" />
+                  ) : (
+                    <HardDrive className="h-5 w-5" />
+                  )}
+                </div>
                 <div>
-                  <div className="text-xs font-bold text-slate-900 dark:text-white">
-                    Host Machine Storage (Persistent)
-                  </div>
-                  <div className="font-mono text-xs text-slate-500 dark:text-slate-400 truncate max-w-[230px]">
-                    {meta.hostPath}
+                  <h4 className="text-base sm:text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+                    Named Volume Vault
+                  </h4>
+                  <div className="mt-0.5 flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
+                    <span>Host storage</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+                      pgdata
+                    </span>
                   </div>
                 </div>
               </div>
-              <span className="rounded-full bg-zinc-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs font-bold text-slate-600 dark:text-slate-300">
-                OUTSIDE CONTAINER
+
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold shrink-0 ${
+                  isVolume
+                    ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-zinc-900/6 dark:bg-white/8 text-zinc-500 dark:text-zinc-400'
+                }`}
+              >
+                {isVolume ? 'Protected' : 'Unused'}
               </span>
             </div>
 
-            <div className="rounded-xl border border-zinc-200 dark:border-slate-800 bg-zinc-50/70 dark:bg-slate-950/60 p-3 min-h-[144px]">
-              {mode === 'ephemeral' ? (
-                <div className="h-[120px] flex flex-col items-center justify-center text-center px-3 text-xs text-slate-500 dark:text-slate-400">
-                  No host volume attached.
-                  <span className="mt-1 text-[11px]">
-                    Switch to <strong>Named Volume</strong> or <strong>Bind Mount</strong> to persist data safely on the host disk.
+            {/* Vault Contents */}
+            {!isVolume ? (
+              <div className="min-h-[246px] flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-900/12 dark:border-white/12 bg-[var(--bg-paper)]/50 dark:bg-white/[0.02] px-6 py-8 text-center">
+                <div className="font-mono text-2xl font-bold text-zinc-400 dark:text-zinc-500">
+                  Not Attached
+                </div>
+                <p className="mt-2 text-sm sm:text-base text-zinc-500 dark:text-zinc-400 max-w-xs leading-relaxed">
+                  Switch to <strong className="text-zinc-800 dark:text-zinc-200">Named Volume</strong> above to keep orders safely outside the container.
+                </p>
+              </div>
+            ) : (
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-3.5">
+                  <span className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+                    Stored permanently outside container
                   </span>
+                  {canAddOrder && (
+                    <button
+                      type="button"
+                      onClick={handleAddOrder}
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/8 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 transition cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Save Order
+                    </button>
+                  )}
                 </div>
-              ) : (
-                <div className="space-y-1.5">
-                  <AnimatePresence>
-                    {hostRows.map((r) => (
-                      <motion.div
-                        key={r.id}
-                        initial={{ opacity: 0, x: -8 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        className="flex items-center justify-between rounded-lg border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/75 dark:bg-emerald-950/30 px-2.5 py-1.5 font-mono text-[11px]"
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-slate-800 dark:text-slate-200">
-                            #{r.id} · {r.customer}
+
+                <div className="space-y-2.5 min-h-[212px]">
+                  {orders.map((order) => (
+                    <motion.div
+                      key={order.id}
+                      layout
+                      initial={{ opacity: 0, y: -5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.22 }}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/22 bg-emerald-50/70 dark:bg-emerald-500/8 px-4 py-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        <div className="min-w-0">
+                          <span className="font-mono text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                            Order #{order.id}
                           </span>
-                          {r.source === 'host' && (
-                            <span className="rounded bg-sky-500/20 px-1 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-300">
-                              FROM HOST
-                            </span>
-                          )}
+                          <span className="ml-2.5 text-sm text-zinc-500 dark:text-zinc-400 truncate">
+                            {order.customer}
+                          </span>
                         </div>
-                        <span className="font-bold text-emerald-700 dark:text-emerald-300">
-                          {r.amount}
-                        </span>
-                      </motion.div>
-                    ))}
-                  </AnimatePresence>
+                      </div>
+                      <span className="font-mono text-sm font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
+                        {order.total}
+                      </span>
+                    </motion.div>
+                  ))}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
-          <div className="mt-3 text-[11px] text-slate-500 dark:text-slate-400">
-            <strong>Best for:</strong> {meta.bestFor}
+          <div className="mt-6 pt-4 border-t border-zinc-900/6 dark:border-white/8 flex items-center justify-between text-sm text-zinc-500 dark:text-zinc-400">
+            <span>Lifecycle</span>
+            <span className="font-medium text-zinc-800 dark:text-zinc-200">
+              Independent — outlives containers
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Outcome Banner */}
-      <AnimatePresence>
-        {outcome !== 'none' && (
-          <motion.div
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            className={`mt-4 rounded-xl border p-3.5 flex items-start gap-2.5 text-xs ${
-              outcome === 'lost'
-                ? 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200'
-                : 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200'
-            }`}
-          >
-            {outcome === 'lost' ? (
-              <AlertTriangle className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" />
-            ) : (
-              <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
-            )}
-            <div>
-              {outcome === 'lost' ? (
-                <>
-                  <strong>DATA LOST!</strong> When the old container was deleted, its writable
-                  OverlayFS layer vanished forever. The brand-new container{' '}
-                  <code className="font-mono font-bold">#{containerId}</code> booted completely empty!
-                </>
-              ) : (
-                <>
-                  <strong>DATA SURVIVED! ({hostRows.length} rows intact)</strong> Container{' '}
-                  <code className="font-mono font-bold">#{containerId}</code> mounted the existing{' '}
-                  {mode === 'volume' ? 'Named Volume (pgdata)' : 'Host Bind Mount (./local-data)'} and
-                  instantly recovered every row with zero data loss.
-                </>
-              )}
+      {/* Single Crisp Plain-English Takeaway Bar */}
+      <div className="mt-6 rounded-2xl border border-zinc-900/8 dark:border-white/10 bg-white dark:bg-[#151821] px-6 py-4 flex flex-wrap items-center justify-between gap-4 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.12)]">
+        <p className="text-sm sm:text-base text-zinc-700 dark:text-zinc-300 leading-relaxed flex-1 min-w-[240px]">
+          {takeawayMessage}
+        </p>
+
+        <div className="flex items-center gap-4 shrink-0">
+          <div className="text-right">
+            <div className={`font-mono text-2xl font-bold leading-none ${statusTone}`}>
+              {orders.length} {orders.length === 1 ? 'order' : 'orders'}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <div className="mt-1 text-xs font-medium uppercase tracking-[0.1em] text-zinc-500 dark:text-zinc-400">
+              {statusSummaryLabel}
+            </div>
+          </div>
+        </div>
+      </div>
     </InteractiveLab>
   );
 }

@@ -85,13 +85,18 @@ export function HeroPacketTracer() {
         </button>
       </div>
 
-      <div className="px-4 py-7 sm:px-10 sm:py-9 bg-[var(--bg-paper)]/55 dark:bg-[#0d1814]">
+      <div className="px-4 py-7 sm:px-10 sm:py-9 bg-gradient-to-b from-white via-[var(--bg-paper)]/50 to-[var(--bg-paper)]/80 dark:from-[#101e18] dark:to-[#0a1410]">
         <svg
           viewBox="0 0 920 205"
           className="w-full h-auto select-none"
           role="img"
           aria-label="Simple 5-step network journey from Your Laptop through DNS, TCP, and TLS to Web Server"
         >
+          <defs>
+            <filter id="netShadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="8" stdDeviation="10" floodColor="#064e3b" floodOpacity={isDark ? '0.45' : '0.09'} />
+            </filter>
+          </defs>
           {/* Base road */}
           <line x1="90" y1="88" x2="830" y2="88" stroke={lineBg} strokeWidth="4" strokeLinecap="round" />
 

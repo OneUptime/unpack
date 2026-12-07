@@ -47,7 +47,7 @@ export function PrometheusHeroVisual() {
         </div>
       </div>
 
-      <div className="px-4 py-6 sm:px-10 sm:py-8 bg-[var(--bg-paper)]/55 dark:bg-[#17110c]">
+      <div className="px-4 py-6 sm:px-10 sm:py-8 bg-gradient-to-b from-white via-[var(--bg-paper)]/50 to-[var(--bg-paper)]/80 dark:from-[#1c150f] dark:to-[#130e0a]">
         <svg
           viewBox="0 0 920 242"
           className="w-full h-auto select-none"

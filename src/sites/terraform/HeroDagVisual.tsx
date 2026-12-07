@@ -35,7 +35,7 @@ export default function HeroDagVisual() {
         </button>
       </div>
 
-      <div className="px-4 py-6 sm:px-10 sm:py-8 bg-[var(--bg-paper)]/55 dark:bg-[#120e1b]">
+      <div className="px-4 py-6 sm:px-10 sm:py-8 bg-gradient-to-b from-white via-[var(--bg-paper)]/50 to-[var(--bg-paper)]/80 dark:from-[#171123] dark:to-[#0f0b17]">
         <svg
           viewBox="0 0 920 242"
           className="w-full h-auto select-none"

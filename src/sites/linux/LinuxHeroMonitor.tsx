@@ -71,7 +71,7 @@ export function LinuxHeroMonitor() {
         </div>
       </div>
 
-      <div className="px-4 py-6 sm:px-10 sm:py-8 bg-[var(--bg-paper)]/55 dark:bg-[#15130d]">
+      <div className="px-4 py-6 sm:px-10 sm:py-8 bg-gradient-to-b from-white via-[var(--bg-paper)]/50 to-[var(--bg-paper)]/80 dark:from-[#1b1810] dark:to-[#12100b]">
         <svg
           viewBox="0 0 920 250"
           className="w-full h-auto select-none"

@@ -96,13 +96,18 @@ export function HeroClusterVisual() {
         </button>
       </div>
 
-      <div className="px-4 py-6 sm:px-10 sm:py-8 bg-[var(--bg-paper)]/50 dark:bg-[#101222]">
+      <div className="px-4 py-6 sm:px-10 sm:py-8 bg-gradient-to-b from-white via-[var(--bg-paper)]/50 to-[var(--bg-paper)]/80 dark:from-[#14172b] dark:to-[#0d0f1e]">
         <svg
           viewBox="0 0 920 250"
           className="w-full h-auto select-none"
           role="img"
           aria-label="Simple self-healing diagram showing a Goal of 3 thermostat watching 3 clickable app pods"
         >
+          <defs>
+            <filter id="k8sShadow" x="-25%" y="-25%" width="150%" height="150%">
+              <feDropShadow dx="0" dy="10" stdDeviation="12" floodColor="#1e1b4b" floodOpacity={isDark ? '0.45' : '0.09'} />
+            </filter>
+          </defs>
           {/* Connection Bridge */}
           <line
             x1="286"
@@ -127,14 +132,14 @@ export function HeroClusterVisual() {
           </text>
 
           {/* Left: Smart Thermostat ("Desired State") */}
-          <g transform="translate(175, 132)">
+          <g transform="translate(175, 132)" filter="url(#k8sShadow)">
             <circle
               cx="0"
               cy="0"
               r="92"
               fill={card}
               stroke={isRepairing ? indigo : green}
-              strokeWidth="3"
+              strokeWidth="2.4"
             />
             <text
               x="0"

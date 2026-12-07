@@ -48,7 +48,7 @@ export function HeroErrorBudgetWidget() {
         </button>
       </div>
 
-      <div className="px-5 py-7 sm:px-10 sm:py-9 bg-[var(--bg-paper)]/55 dark:bg-[#170f12]">
+      <div className="px-5 py-7 sm:px-10 sm:py-9 bg-gradient-to-b from-white via-[var(--bg-paper)]/50 to-[var(--bg-paper)]/80 dark:from-[#1c1215] dark:to-[#130c0e]">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
           {/* Left: Big Crystal Liquid Glass */}
           <div className="md:col-span-5 flex justify-center">

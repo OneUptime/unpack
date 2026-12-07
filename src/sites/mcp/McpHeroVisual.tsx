@@ -61,13 +61,18 @@ export function McpHeroVisual() {
         </div>
       </div>
 
-      <div className="px-4 py-6 sm:px-10 sm:py-8 bg-[var(--bg-paper)]/55 dark:bg-[#0c1717]">
+      <div className="px-4 py-6 sm:px-10 sm:py-8 bg-gradient-to-b from-white via-[var(--bg-paper)]/50 to-[var(--bg-paper)]/80 dark:from-[#101e1e] dark:to-[#0a1414]">
         <svg
           viewBox="0 0 920 264"
           className="w-full h-auto select-none"
           role="img"
           aria-label="Simple diagram comparing 12 tangled custom integrations before MCP versus one universal USB-C style MCP hub"
         >
+          <defs>
+            <filter id="mcpShadow" x="-25%" y="-25%" width="150%" height="150%">
+              <feDropShadow dx="0" dy="10" stdDeviation="12" floodColor="#115e59" floodOpacity={isDark ? '0.45' : '0.09'} />
+            </filter>
+          </defs>
           {/* Wires: Clean Hub vs Tangled Mesh */}
           {withMcp ? (
             <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.28 }}>
@@ -99,7 +104,8 @@ export function McpHeroVisual() {
                 rx="24"
                 fill={isDark ? 'rgba(45,212,191,0.16)' : '#f0fdfa'}
                 stroke={teal}
-                strokeWidth="3"
+                strokeWidth="2.5"
+                filter="url(#mcpShadow)"
               />
               <text x="460" y="128" textAnchor="middle" fontSize="22" fontFamily="Plus Jakarta Sans, Inter, sans-serif" fontWeight="800" fill={teal}>
                 MCP

@@ -1,677 +1,575 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import {
-  Download,
-  Pause,
-  Play,
-  PlusSquare,
-  Skull,
-  Square,
-  Terminal,
-  Trash2,
-  Zap,
-} from 'lucide-react';
+import { Play, Square, Terminal, Trash2, Zap } from 'lucide-react';
 import { InteractiveLab } from '../../components/LearningBlocks';
+import { useTheme } from '../../utils/theme';
 
-type LifecycleState =
-  | 'not_found'
-  | 'created'
-  | 'running'
-  | 'paused'
-  | 'stopped'
-  | 'removed';
+type Stage = 'image' | 'created' | 'running' | 'stopped';
+type TransitionEdge = 'run' | 'create' | 'start-created' | 'stop' | 'start-stopped' | 'rm' | null;
 
-interface LogEntry {
-  id: number;
-  cmd: string;
-  output: string;
-  detail: string;
-  tone: 'info' | 'success' | 'warn' | 'danger';
-}
-
-interface StateNodeMeta {
-  id: LifecycleState;
+interface StationMeta {
+  id: Stage;
   label: string;
-  sub: string;
-  x: number;
-  y: number;
-  activeColor: string;
-  pillText: string;
+  subtitle: string;
+  cx: number;
+  lightAccent: string;
+  darkAccent: string;
+  dotClass: string;
+  badgeClass: string;
 }
 
-const STATE_NODES: StateNodeMeta[] = [
+const STATIONS: StationMeta[] = [
   {
-    id: 'not_found',
-    label: 'Not Found',
-    sub: 'Registry only',
-    x: 82,
-    y: 105,
-    activeColor: '#64748b',
-    pillText: 'No local container',
+    id: 'image',
+    label: 'Image',
+    subtitle: 'Read-only blueprint',
+    cx: 115,
+    lightAccent: '#0284c7',
+    darkAccent: '#38bdf8',
+    dotClass: 'bg-sky-500',
+    badgeClass: 'bg-sky-500/12 text-sky-700 dark:text-sky-300',
   },
   {
     id: 'created',
     label: 'Created',
-    sub: 'FS allocated',
-    x: 245,
-    y: 105,
-    activeColor: '#0284c7',
-    pillText: 'Waiting for start',
+    subtitle: 'Layer allocated',
+    cx: 345,
+    lightAccent: '#0891b2',
+    darkAccent: '#22d3ee',
+    dotClass: 'bg-cyan-500',
+    badgeClass: 'bg-cyan-500/12 text-cyan-700 dark:text-cyan-300',
   },
   {
     id: 'running',
     label: 'Running',
-    sub: 'PID 1 active',
-    x: 425,
-    y: 105,
-    activeColor: '#10b981',
-    pillText: 'Serving traffic',
-  },
-  {
-    id: 'paused',
-    label: 'Paused',
-    sub: 'cgroup frozen',
-    x: 425,
-    y: 230,
-    activeColor: '#f59e0b',
-    pillText: 'CPU suspended',
+    subtitle: 'PID 1 on :8080',
+    cx: 575,
+    lightAccent: '#059669',
+    darkAccent: '#34d399',
+    dotClass: 'bg-emerald-500',
+    badgeClass: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
   },
   {
     id: 'stopped',
     label: 'Stopped',
-    sub: 'Exited (R/W kept)',
-    x: 605,
-    y: 105,
-    activeColor: '#e11d48',
-    pillText: 'Process exited',
-  },
-  {
-    id: 'removed',
-    label: 'Removed',
-    sub: 'Layer deleted',
-    x: 605,
-    y: 230,
-    activeColor: '#6366f1',
-    pillText: 'Purged from host',
+    subtitle: 'Exited · files kept',
+    cx: 805,
+    lightAccent: '#d97706',
+    darkAccent: '#fbbf24',
+    dotClass: 'bg-amber-500',
+    badgeClass: 'bg-amber-500/12 text-amber-700 dark:text-amber-300',
   },
 ];
 
-interface EdgeDef {
-  id: string;
-  from: LifecycleState;
-  to: LifecycleState;
-  label: string;
-  path: string;
-  labelX: number;
-  labelY: number;
+interface LiveSummary {
+  command: string;
+  takeaway: string;
 }
 
-const EDGES: EdgeDef[] = [
-  {
-    id: 'e-create',
-    from: 'not_found',
-    to: 'created',
-    label: 'create',
-    path: 'M 142 105 L 185 105',
-    labelX: 163,
-    labelY: 94,
-  },
-  {
-    id: 'e-start',
-    from: 'created',
-    to: 'running',
-    label: 'start',
-    path: 'M 305 105 L 365 105',
-    labelX: 335,
-    labelY: 94,
-  },
-  {
-    id: 'e-pause',
-    from: 'running',
-    to: 'paused',
-    label: 'pause',
-    path: 'M 405 137 L 405 198',
-    labelX: 378,
-    labelY: 170,
-  },
-  {
-    id: 'e-unpause',
-    from: 'paused',
-    to: 'running',
-    label: 'unpause',
-    path: 'M 445 198 L 445 137',
-    labelX: 478,
-    labelY: 170,
-  },
-  {
-    id: 'e-stop',
-    from: 'running',
-    to: 'stopped',
-    label: 'stop / kill',
-    path: 'M 485 105 L 545 105',
-    labelX: 515,
-    labelY: 94,
-  },
-  {
-    id: 'e-restart',
-    from: 'stopped',
-    to: 'running',
-    label: 'start',
-    path: 'M 580 73 Q 515 26 450 73',
-    labelX: 515,
-    labelY: 40,
-  },
-  {
-    id: 'e-rm',
-    from: 'stopped',
-    to: 'removed',
-    label: 'rm',
-    path: 'M 605 137 L 605 198',
-    labelX: 622,
-    labelY: 170,
-  },
-  {
-    id: 'e-rm-created',
-    from: 'created',
-    to: 'removed',
-    label: 'rm',
-    path: 'M 245 137 Q 250 288 545 245',
-    labelX: 315,
-    labelY: 274,
-  },
-];
+const INITIAL_SUMMARY: LiveSummary = {
+  command: 'docker images nginx:alpine',
+  takeaway:
+    'The read-only nginx:alpine image is ready on disk. Click docker run to create a container layer and launch it in one step.',
+};
 
 export function LabLifecycleMachine() {
-  const [state, setState] = useState<LifecycleState>('not_found');
-  const [imagePulled, setImagePulled] = useState(false);
-  const [lastEdge, setLastEdge] = useState<string | null>(null);
-  const [exitCode, setExitCode] = useState<number | null>(null);
-  const [logs, setLogs] = useState<LogEntry[]>([
-    {
-      id: 1,
-      cmd: '# Host ready — image nginx:alpine not yet pulled',
-      output: 'Run `docker pull` first, or jump straight in with `docker create` / `docker run`!',
-      detail: 'Images are read-only blueprints stored in registries like Docker Hub.',
-      tone: 'info',
-    },
-  ]);
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
 
-  const appendLog = (
-    cmd: string,
-    output: string,
-    detail: string,
-    tone: LogEntry['tone'],
-  ) => {
-    setLogs((prev) => [
-      { id: Date.now() + Math.random(), cmd, output, detail, tone },
-      ...prev.slice(0, 5),
-    ]);
+  const [stage, setStage] = useState<Stage>('image');
+  const [lastEdge, setLastEdge] = useState<TransitionEdge>(null);
+  const [exitCode, setExitCode] = useState<number | null>(null);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [summary, setSummary] = useState<LiveSummary>(INITIAL_SUMMARY);
+  const timerRef = useRef<number | null>(null);
+
+  const clearPendingTimer = () => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
   };
+
+  useEffect(() => {
+    return () => clearPendingTimer();
+  }, []);
 
   const reset = () => {
-    setState('not_found');
-    setImagePulled(false);
+    clearPendingTimer();
+    setStage('image');
     setLastEdge(null);
     setExitCode(null);
-    setLogs([
-      {
-        id: Date.now(),
-        cmd: '# State machine reset',
-        output: 'Local image cache cleared. Start with `docker pull` or `docker run`.',
-        detail: 'Follow the highlighted arrows to trace every Docker lifecycle command.',
-        tone: 'info',
-      },
-    ]);
+    setIsTransitioning(false);
+    setSummary(INITIAL_SUMMARY);
   };
 
-  const actions = [
-    {
-      id: 'pull',
-      label: 'docker pull',
-      icon: Download,
-      enabled: !imagePulled && (state === 'not_found' || state === 'removed'),
-      disabledReason: 'Image nginx:alpine is already cached locally',
-      run: () => {
-        setImagePulled(true);
-        setLastEdge(null);
-        appendLog(
-          'docker pull nginx:alpine',
-          'Digest: sha256:9f5a... · Status: Downloaded newer image for nginx:alpine (41 MB)',
-          'Fetched read-only image layers from Docker Hub into local cache. No container exists yet.',
-          'info',
-        );
-      },
-    },
-    {
-      id: 'create',
-      label: 'docker create',
-      icon: PlusSquare,
-      enabled: state === 'not_found' || state === 'removed',
-      disabledReason: 'Remove or stop the existing container before creating a new one',
-      run: () => {
-        setImagePulled(true);
-        setState('created');
-        setExitCode(null);
-        setLastEdge('e-create');
-        appendLog(
-          'docker create --name web -p 8080:80 nginx:alpine',
-          'c8a91f0e3d12b4a79e10f81c2e39a7d5c6f120ab',
-          'Allocated a thin writable OverlayFS layer + network config. Process has NOT started yet.',
-          'info',
-        );
-      },
-    },
+  const handleRun = () => {
+    if (stage !== 'image' || isTransitioning) return;
+    clearPendingTimer();
+    setIsTransitioning(true);
+    setExitCode(null);
+    setStage('created');
+    setLastEdge('run');
+    setSummary({
+      command: 'docker run -d --name web -p 8080:80 nginx:alpine',
+      takeaway:
+        'docker run first creates a thin writable container layer from the image, then starts nginx as PID 1.',
+    });
+
+    timerRef.current = window.setTimeout(() => {
+      setStage('running');
+      setLastEdge('run');
+      setIsTransitioning(false);
+      setSummary({
+        command: 'docker run -d --name web -p 8080:80 nginx:alpine',
+        takeaway:
+          'docker run created the container and started nginx in one command — your web container is now live on port 8080.',
+      });
+      timerRef.current = null;
+    }, 420);
+  };
+
+  const handleCreateOnly = () => {
+    if (stage !== 'image' || isTransitioning) return;
+    clearPendingTimer();
+    setStage('created');
+    setLastEdge('create');
+    setExitCode(null);
+    setSummary({
+      command: 'docker create --name web -p 8080:80 nginx:alpine',
+      takeaway:
+        'Container filesystem and network config are allocated, but the process has not started yet. Click docker start to launch it.',
+    });
+  };
+
+  const handleStop = () => {
+    if (stage !== 'running' || isTransitioning) return;
+    clearPendingTimer();
+    setStage('stopped');
+    setLastEdge('stop');
+    setExitCode(0);
+    setSummary({
+      command: 'docker stop web',
+      takeaway:
+        'docker stop sends SIGTERM so nginx exits cleanly (Exit 0). The container is no longer using CPU, but its writable files remain on disk.',
+    });
+  };
+
+  const handleStart = () => {
+    if ((stage !== 'created' && stage !== 'stopped') || isTransitioning) return;
+    clearPendingTimer();
+    const fromStopped = stage === 'stopped';
+    setStage('running');
+    setLastEdge(fromStopped ? 'start-stopped' : 'start-created');
+    setExitCode(null);
+    setSummary({
+      command: 'docker start web',
+      takeaway: fromStopped
+        ? 'docker start wakes the stopped container right back up — reusing its preserved writable layer and port mapping.'
+        : 'docker start spawns PID 1 inside the already-created container so nginx begins serving traffic on port 8080.',
+    });
+  };
+
+  const handleRemove = () => {
+    if ((stage !== 'stopped' && stage !== 'created') || isTransitioning) return;
+    clearPendingTimer();
+    setStage('image');
+    setLastEdge('rm');
+    setExitCode(null);
+    setSummary({
+      command: 'docker rm web',
+      takeaway:
+        'docker rm permanently deletes the container and its writable layer — while the read-only nginx:alpine image stays cached and ready.',
+    });
+  };
+
+  const activeStation = STATIONS.find((s) => s.id === stage) ?? STATIONS[0];
+  const activeAccent = isDark ? activeStation.darkAccent : activeStation.lightAccent;
+
+  const ink = isDark ? '#f5f5f7' : '#0f1115';
+  const subInk = isDark ? '#a1a1aa' : '#64748b';
+  const mutedLine = isDark ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.14)';
+  const pillFill = isDark ? '#151821' : '#ffffff';
+  const pillStroke = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.10)';
+  const highlightStroke = isDark ? '#38bdf8' : '#0284c7';
+
+  const runArcHighlighted = stage === 'image' || lastEdge === 'run';
+  const stopLineHighlighted = stage === 'running' || lastEdge === 'stop';
+  const startArcHighlighted = stage === 'stopped' || lastEdge === 'start-stopped';
+  const rmArcHighlighted = stage === 'stopped' || lastEdge === 'rm';
+  const createLineHighlighted = lastEdge === 'create' || (isTransitioning && stage === 'created');
+  const startCreatedLineHighlighted = stage === 'created' || lastEdge === 'start-created';
+
+  const actionButtons = [
     {
       id: 'run',
       label: 'docker run',
       icon: Zap,
-      enabled: state === 'not_found' || state === 'removed',
-      disabledReason: 'Container already exists — use docker start/stop/rm',
-      run: () => {
-        setImagePulled(true);
-        setState('running');
-        setExitCode(null);
-        setLastEdge('e-start');
-        appendLog(
-          'docker run -d --name web -p 8080:80 nginx:alpine',
-          'c8a91f0e3d12 · Status: Up Less than a second (0.0.0.0:8080->80/tcp)',
-          'Shortcut! Combined `docker pull` + `docker create` + `docker start` in one command.',
-          'success',
-        );
-      },
-    },
-    {
-      id: 'start',
-      label: 'docker start',
-      icon: Play,
-      enabled: state === 'created' || state === 'stopped',
-      disabledReason: 'Only Created or Stopped containers can be started',
-      run: () => {
-        const edge = state === 'stopped' ? 'e-restart' : 'e-start';
-        setState('running');
-        setExitCode(null);
-        setLastEdge(edge);
-        appendLog(
-          'docker start web',
-          'web · PID 1 (nginx) started inside isolated Linux namespaces',
-          'runc spawned the entrypoint process with its own PID, NET, and MNT namespaces.',
-          'success',
-        );
-      },
-    },
-    {
-      id: 'pause',
-      label: 'docker pause',
-      icon: Pause,
-      enabled: state === 'running',
-      disabledReason: 'Container must be Running to pause',
-      run: () => {
-        setState('paused');
-        setLastEdge('e-pause');
-        appendLog(
-          'docker pause web',
-          'web · Status: Up 12 seconds (Paused)',
-          'Linux cgroups freezer suspended all processes in memory (0% CPU, RAM preserved).',
-          'warn',
-        );
-      },
-    },
-    {
-      id: 'unpause',
-      label: 'docker unpause',
-      icon: Play,
-      enabled: state === 'paused',
-      disabledReason: 'Only Paused containers can be unpaused',
-      run: () => {
-        setState('running');
-        setLastEdge('e-unpause');
-        appendLog(
-          'docker unpause web',
-          'web · Status: Up 19 seconds (Running)',
-          'Thawed the cgroup freezer — processes resumed from the exact CPU instruction where they froze.',
-          'success',
-        );
-      },
+      enabled: stage === 'image' && !isTransitioning,
+      primary: stage === 'image',
+      onClick: handleRun,
     },
     {
       id: 'stop',
       label: 'docker stop',
       icon: Square,
-      enabled: state === 'running',
-      disabledReason: 'Container must be Running to stop gracefully',
-      run: () => {
-        setState('stopped');
-        setExitCode(0);
-        setLastEdge('e-stop');
-        appendLog(
-          'docker stop web',
-          'web · Exited (0) gracefully after SIGTERM',
-          'Sent SIGTERM to PID 1, allowing in-flight HTTP connections to drain cleanly (10s grace period before SIGKILL). Writable layer is still preserved on disk!',
-          'warn',
-        );
-      },
+      enabled: stage === 'running' && !isTransitioning,
+      primary: stage === 'running',
+      onClick: handleStop,
     },
     {
-      id: 'kill',
-      label: 'docker kill',
-      icon: Skull,
-      enabled: state === 'running' || state === 'paused',
-      disabledReason: 'Only Running or Paused containers can be killed',
-      run: () => {
-        setState('stopped');
-        setExitCode(137);
-        setLastEdge('e-stop');
-        appendLog(
-          'docker kill web',
-          'web · Exited (137) immediately via SIGKILL',
-          'Sent uncatchable SIGKILL (128 + 9 = Exit 137). Process terminated instantly without cleanup!',
-          'danger',
-        );
-      },
+      id: 'start',
+      label: 'docker start',
+      icon: Play,
+      enabled: (stage === 'created' || stage === 'stopped') && !isTransitioning,
+      primary: stage === 'created',
+      onClick: handleStart,
     },
     {
       id: 'rm',
       label: 'docker rm',
       icon: Trash2,
-      enabled: state === 'stopped' || state === 'created',
-      disabledReason: 'Stop a running container first (or pass -f)',
-      run: () => {
-        setLastEdge(state === 'created' ? 'e-rm-created' : 'e-rm');
-        setState('removed');
-        setExitCode(null);
-        appendLog(
-          'docker rm web',
-          'web · Container & writable layer permanently deleted',
-          'Destroyed container metadata and its thin R/W layer. The read-only nginx:alpine image remains cached locally!',
-          'danger',
-        );
-      },
+      enabled: (stage === 'stopped' || stage === 'created') && !isTransitioning,
+      primary: false,
+      onClick: handleRemove,
     },
   ];
 
-  const activeNodeMeta = STATE_NODES.find((n) => n.id === state) ?? STATE_NODES[0];
-
   return (
     <InteractiveLab
-      title="Interactive Container Lifecycle State Machine"
-      subtitle="Click any valid Docker CLI command below to drive the container through its lifecycle and watch real daemon transitions & exit codes."
-      badge="Lab 03 · Container Lifecycle"
+      title="Container Lifecycle"
+      subtitle="Step a container through its four core states — from a read-only image to a live process, stopped shell, and clean removal."
       onReset={reset}
       controls={
-        <div className="flex items-center gap-2 text-xs font-mono">
-          <span
-            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-              imagePulled
-                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                : 'bg-zinc-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            Image: {imagePulled ? 'nginx:alpine ✓' : 'not pulled'}
+        <div className="inline-flex items-center gap-2 rounded-full border border-zinc-900/8 dark:border-white/10 bg-white dark:bg-[#151821] px-4 py-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-200">
+          <span className={`h-2.5 w-2.5 rounded-full ${activeStation.dotClass}`} />
+          <span>{activeStation.label}</span>
+          <span className="text-zinc-300 dark:text-zinc-600" aria-hidden="true">
+            ·
           </span>
-          {exitCode !== null && (
-            <span
-              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                exitCode === 0
-                  ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
-                  : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-              }`}
-            >
-              Exit {exitCode}
-            </span>
-          )}
+          <code className="font-mono text-zinc-500 dark:text-zinc-400">nginx:alpine</code>
         </div>
       }
     >
-      {/* Interactive State Machine SVG */}
-      <div className="rounded-2xl border border-zinc-200 dark:border-slate-800 bg-white dark:bg-slate-950/70 p-3 sm:p-4 overflow-x-auto">
+      {/* Spacious 4-Station Sculptural SVG Stage */}
+      <div className="rounded-3xl bg-white dark:bg-[#151821] border border-zinc-900/8 dark:border-white/10 px-4 py-6 sm:px-8 sm:py-8 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_18px_42px_-26px_rgba(15,23,42,0.14)] overflow-x-auto">
         <svg
-          viewBox="0 0 700 300"
-          className="w-full min-w-[560px] h-auto select-none"
+          viewBox="0 0 920 264"
+          className="w-full min-w-[640px] h-auto select-none"
           role="img"
-          aria-label="Docker container lifecycle state machine"
+          aria-label="Four-station Docker container lifecycle flow: Image, Created, Running, and Stopped"
         >
           <defs>
+            <filter id="lifecycleCardShadow" x="-18%" y="-22%" width="136%" height="156%">
+              <feDropShadow
+                dx="0"
+                dy="8"
+                stdDeviation="10"
+                floodColor="#0f172a"
+                floodOpacity={isDark ? '0.42' : '0.08'}
+              />
+            </filter>
+            <linearGradient id="lifecycleCardSurface" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={isDark ? '#1d2230' : '#ffffff'} />
+              <stop offset="100%" stopColor={isDark ? '#151924' : '#f8fafc'} />
+            </linearGradient>
+            <radialGradient id="lifecycleAura" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor={activeAccent} stopOpacity={isDark ? '0.22' : '0.14'} />
+              <stop offset="100%" stopColor={activeAccent} stopOpacity="0" />
+            </radialGradient>
             <marker
-              id="arrow-muted"
+              id="lifecycleArrowMuted"
               viewBox="0 0 10 10"
-              refX="8"
+              refX="8.5"
               refY="5"
-              markerWidth="6"
-              markerHeight="6"
+              markerWidth="6.5"
+              markerHeight="6.5"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1.5 L 9 5 L 0 8.5 z" className="fill-slate-400 dark:fill-slate-600" />
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={mutedLine} />
             </marker>
             <marker
-              id="arrow-active"
+              id="lifecycleArrowActive"
               viewBox="0 0 10 10"
-              refX="8"
+              refX="8.5"
               refY="5"
-              markerWidth="6"
-              markerHeight="6"
+              markerWidth="6.5"
+              markerHeight="6.5"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0ea5e9" />
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={highlightStroke} />
             </marker>
           </defs>
 
-          {/* Edges */}
-          {EDGES.map((edge) => {
-            const isValidNext = edge.from === state;
-            const isRecent = edge.id === lastEdge;
-            return (
-              <g key={edge.id}>
-                <path
-                  d={edge.path}
-                  fill="none"
-                  stroke={isValidNext || isRecent ? '#0ea5e9' : undefined}
-                  className={
-                    isValidNext
-                      ? 'animate-dash-flow'
-                      : isRecent
-                        ? ''
-                        : 'stroke-slate-300 dark:stroke-slate-700'
-                  }
-                  strokeWidth={isValidNext || isRecent ? 2.4 : 1.6}
-                  strokeDasharray={isValidNext ? '6 5' : undefined}
-                  markerEnd={isValidNext || isRecent ? 'url(#arrow-active)' : 'url(#arrow-muted)'}
-                />
-                <rect
-                  x={edge.labelX - 28}
-                  y={edge.labelY - 10}
-                  width={56}
-                  height={16}
-                  rx={5}
-                  className="fill-white/95 dark:fill-slate-900/95"
-                />
-                <text
-                  x={edge.labelX}
-                  y={edge.labelY + 1}
-                  textAnchor="middle"
-                  className={`font-mono text-xs font-semibold ${
-                    isValidNext || isRecent
-                      ? 'fill-sky-600 dark:fill-sky-400'
-                      : 'fill-slate-500 dark:fill-slate-400'
-                  }`}
-                >
-                  {edge.label}
-                </text>
-              </g>
-            );
-          })}
+          {/* Calm ambient spotlight gliding smoothly behind the active station */}
+          <motion.g
+            animate={{ x: activeStation.cx - 115 }}
+            transition={{ type: 'spring', stiffness: 210, damping: 28 }}
+          >
+            <ellipse cx="115" cy="126" rx="135" ry="72" fill="url(#lifecycleAura)" />
+          </motion.g>
 
-          {/* State Nodes */}
-          {STATE_NODES.map((node) => {
-            const isActive = node.id === state;
+          {/* Straight flow connectors between adjacent stations */}
+          <path
+            d="M 206 126 L 250 126"
+            fill="none"
+            stroke={createLineHighlighted ? highlightStroke : mutedLine}
+            strokeWidth={createLineHighlighted ? 2.2 : 1.75}
+            markerEnd={
+              createLineHighlighted ? 'url(#lifecycleArrowActive)' : 'url(#lifecycleArrowMuted)'
+            }
+          />
+          <path
+            d="M 436 126 L 480 126"
+            fill="none"
+            stroke={startCreatedLineHighlighted ? highlightStroke : mutedLine}
+            strokeWidth={startCreatedLineHighlighted ? 2.2 : 1.75}
+            markerEnd={
+              startCreatedLineHighlighted
+                ? 'url(#lifecycleArrowActive)'
+                : 'url(#lifecycleArrowMuted)'
+            }
+          />
+          <path
+            d="M 666 126 L 710 126"
+            fill="none"
+            stroke={stopLineHighlighted ? highlightStroke : mutedLine}
+            strokeWidth={stopLineHighlighted ? 2.4 : 1.75}
+            markerEnd={
+              stopLineHighlighted ? 'url(#lifecycleArrowActive)' : 'url(#lifecycleArrowMuted)'
+            }
+          />
+          <text
+            x="688"
+            y="112"
+            textAnchor="middle"
+            fontSize="14"
+            fontFamily="JetBrains Mono, monospace"
+            fontWeight="600"
+            fill={stopLineHighlighted ? highlightStroke : subInk}
+          >
+            stop
+          </text>
+
+          {/* Top-left express arc: Image -> Running (docker run) */}
+          <path
+            d="M 115 75 Q 335 8 555 75"
+            fill="none"
+            stroke={runArcHighlighted ? highlightStroke : mutedLine}
+            strokeWidth={runArcHighlighted ? 2.4 : 1.6}
+            strokeDasharray={stage === 'image' ? '6 5' : undefined}
+            markerEnd={
+              runArcHighlighted ? 'url(#lifecycleArrowActive)' : 'url(#lifecycleArrowMuted)'
+            }
+          />
+          <g transform="translate(281, 27)">
+            <rect
+              width="108"
+              height="28"
+              rx="14"
+              fill={pillFill}
+              stroke={runArcHighlighted ? highlightStroke : pillStroke}
+              strokeWidth={runArcHighlighted ? 1.5 : 1}
+            />
+            <text
+              x="54"
+              y="19"
+              textAnchor="middle"
+              fontSize="14"
+              fontFamily="JetBrains Mono, monospace"
+              fontWeight="600"
+              fill={runArcHighlighted ? highlightStroke : subInk}
+            >
+              docker run
+            </text>
+          </g>
+
+          {/* Top-right restart arc: Stopped -> Running (docker start) */}
+          <path
+            d="M 805 75 Q 700 18 595 75"
+            fill="none"
+            stroke={startArcHighlighted ? highlightStroke : mutedLine}
+            strokeWidth={startArcHighlighted ? 2.4 : 1.6}
+            strokeDasharray={stage === 'stopped' ? '6 5' : undefined}
+            markerEnd={
+              startArcHighlighted ? 'url(#lifecycleArrowActive)' : 'url(#lifecycleArrowMuted)'
+            }
+          />
+          <g transform="translate(640, 32)">
+            <rect
+              width="120"
+              height="28"
+              rx="14"
+              fill={pillFill}
+              stroke={startArcHighlighted ? highlightStroke : pillStroke}
+              strokeWidth={startArcHighlighted ? 1.5 : 1}
+            />
+            <text
+              x="60"
+              y="19"
+              textAnchor="middle"
+              fontSize="14"
+              fontFamily="JetBrains Mono, monospace"
+              fontWeight="600"
+              fill={startArcHighlighted ? highlightStroke : subInk}
+            >
+              docker start
+            </text>
+          </g>
+
+          {/* Bottom cleanup arc: Stopped -> Image (docker rm) */}
+          <path
+            d="M 805 177 Q 460 282 115 177"
+            fill="none"
+            stroke={rmArcHighlighted ? highlightStroke : mutedLine}
+            strokeWidth={rmArcHighlighted ? 2.4 : 1.6}
+            strokeDasharray={stage === 'stopped' ? '6 5' : undefined}
+            markerEnd={
+              rmArcHighlighted ? 'url(#lifecycleArrowActive)' : 'url(#lifecycleArrowMuted)'
+            }
+          />
+          <g transform="translate(409, 216)">
+            <rect
+              width="102"
+              height="28"
+              rx="14"
+              fill={pillFill}
+              stroke={rmArcHighlighted ? highlightStroke : pillStroke}
+              strokeWidth={rmArcHighlighted ? 1.5 : 1}
+            />
+            <text
+              x="51"
+              y="19"
+              textAnchor="middle"
+              fontSize="14"
+              fontFamily="JetBrains Mono, monospace"
+              fontWeight="600"
+              fill={rmArcHighlighted ? highlightStroke : subInk}
+            >
+              docker rm
+            </text>
+          </g>
+
+          {/* 4 Sculptural Station Cards */}
+          {STATIONS.map((station) => {
+            const isActive = station.id === stage;
+            const accent = isDark ? station.darkAccent : station.lightAccent;
+            const isClickableCreate = station.id === 'created' && stage === 'image' && !isTransitioning;
+
             return (
-              <g key={node.id} transform={`translate(${node.x - 58}, ${node.y - 30})`}>
-                {isActive && (
-                  <motion.rect
-                    x={-5}
-                    y={-5}
-                    width={126}
-                    height={70}
-                    rx={18}
-                    fill="none"
-                    stroke={node.activeColor}
-                    strokeWidth={2.5}
-                    initial={{ opacity: 0.3, scale: 0.96 }}
-                    animate={{ opacity: [0.35, 0.9, 0.35], scale: [0.98, 1.02, 0.98] }}
-                    transition={{ duration: 1.8, repeat: Infinity }}
-                  />
-                )}
+              <motion.g
+                key={station.id}
+                animate={{ y: isActive ? -3 : 0 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 26 }}
+                onClick={isClickableCreate ? handleCreateOnly : undefined}
+                style={{ cursor: isClickableCreate ? 'pointer' : 'default' }}
+              >
                 <rect
-                  width={116}
-                  height={60}
-                  rx={14}
-                  className={
-                    isActive
-                      ? 'fill-white dark:fill-slate-900'
-                      : 'fill-zinc-50 dark:fill-slate-900/70'
-                  }
-                  stroke={isActive ? node.activeColor : undefined}
-                  strokeWidth={isActive ? 2.5 : 1.5}
-                  style={
-                    isActive
-                      ? { filter: 'drop-shadow(0 6px 14px rgba(2,132,199,0.16))' }
-                      : undefined
-                  }
+                  x={station.cx - 87}
+                  y="79"
+                  width="174"
+                  height="94"
+                  rx="20"
+                  fill="url(#lifecycleCardSurface)"
+                  stroke={isActive ? accent : pillStroke}
+                  strokeWidth={isActive ? 2.2 : 1.3}
+                  filter="url(#lifecycleCardShadow)"
                 />
-                {!isActive && (
-                  <rect
-                    width={116}
-                    height={60}
-                    rx={14}
-                    fill="none"
-                    className="stroke-zinc-200 dark:stroke-slate-700"
-                    strokeWidth={1.5}
-                  />
-                )}
-                <circle
-                  cx={16}
-                  cy={21}
-                  r={4.5}
-                  fill={isActive ? node.activeColor : '#94a3b8'}
+
+                {/* Top accent pill indicator */}
+                <rect
+                  x={station.cx - 22}
+                  y="91"
+                  width="44"
+                  height="4.5"
+                  rx="2.25"
+                  fill={isActive ? accent : mutedLine}
+                  fillOpacity={isActive ? 0.9 : 0.7}
                 />
+
                 <text
-                  x={27}
-                  y={25}
-                  className={`font-sans text-[12.5px] font-bold ${
-                    isActive
-                      ? 'fill-slate-900 dark:fill-white'
-                      : 'fill-slate-600 dark:fill-slate-300'
-                  }`}
+                  x={station.cx}
+                  y="128"
+                  textAnchor="middle"
+                  fontSize="18"
+                  fontFamily="Inter, sans-serif"
+                  fontWeight="700"
+                  fill={isActive ? ink : subInk}
                 >
-                  {node.label}
+                  {station.label}
                 </text>
+
                 <text
-                  x={12}
-                  y={45}
-                  className="font-mono text-xs fill-slate-500 dark:fill-slate-400"
+                  x={station.cx}
+                  y="151"
+                  textAnchor="middle"
+                  fontSize="14"
+                  fontFamily="Inter, sans-serif"
+                  fontWeight="500"
+                  fill={subInk}
                 >
-                  {node.sub}
+                  {station.subtitle}
                 </text>
-              </g>
+              </motion.g>
             );
           })}
         </svg>
 
-        {/* Active State Status Strip */}
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 dark:border-slate-800 pt-2.5 text-xs">
-          <div className="flex items-center gap-2">
-            <span
-              className="h-2.5 w-2.5 rounded-full animate-pulse"
-              style={{ backgroundColor: activeNodeMeta.activeColor }}
-            />
-            <span className="font-bold text-slate-900 dark:text-white">
-              Current State: {activeNodeMeta.label}
-            </span>
-            <span className="text-slate-500 dark:text-slate-400">
-              — {activeNodeMeta.pillText}
-            </span>
-          </div>
-          <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-            Container: <strong className="text-slate-800 dark:text-slate-200">web</strong> (nginx:alpine)
-          </span>
-        </div>
-      </div>
-
-      {/* Interactive Command Buttons */}
-      <div className="mt-4">
-        <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-          Click a valid CLI transition:
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {actions.map((action) => {
-            const Icon = action.icon;
+        {/* Sleek 1-Click Action Pills */}
+        <div className="mt-6 pt-6 border-t border-zinc-900/6 dark:border-white/8 flex flex-wrap items-center justify-center gap-3">
+          {actionButtons.map((btn) => {
+            const Icon = btn.icon;
             return (
               <button
-                key={action.id}
+                key={btn.id}
                 type="button"
-                disabled={!action.enabled}
-                onClick={action.run}
-                title={action.enabled ? `Execute ${action.label}` : action.disabledReason}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 font-mono text-xs font-bold transition ${
-                  action.enabled
-                    ? 'border-sky-300 dark:border-sky-600/60 bg-white dark:bg-slate-900 text-slate-900 dark:text-white hover:bg-sky-50 dark:hover:bg-sky-950/50 hover:border-sky-500 shadow-xs cursor-pointer'
-                    : 'border-zinc-200/70 dark:border-slate-800 bg-zinc-100/60 dark:bg-slate-900/40 text-slate-400 dark:text-slate-600 cursor-not-allowed'
+                disabled={!btn.enabled}
+                onClick={btn.onClick}
+                className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-sm font-semibold transition ${
+                  btn.enabled && btn.primary
+                    ? 'bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 shadow-sm cursor-pointer'
+                    : btn.enabled
+                      ? 'border border-zinc-900/12 dark:border-white/15 bg-white dark:bg-[#1b202d] text-zinc-900 dark:text-zinc-100 hover:border-sky-500/60 hover:bg-sky-50/50 dark:hover:bg-sky-500/10 shadow-xs cursor-pointer'
+                      : 'border border-zinc-900/6 dark:border-white/6 bg-zinc-100/70 dark:bg-white/[0.03] text-zinc-400 dark:text-zinc-600 cursor-not-allowed'
                 }`}
               >
-                <Icon
-                  className={`h-3.5 w-3.5 ${
-                    action.enabled ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-600'
-                  }`}
-                />
-                {action.label}
+                <Icon className="h-4 w-4 shrink-0" />
+                {btn.label}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Live Terminal Output */}
-      <div className="mt-4 rounded-xl border border-slate-800 bg-[#14161c] text-slate-100 overflow-hidden shadow-md">
-        <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-3.5 py-2">
-          <div className="flex items-center gap-2">
-            <Terminal className="h-3.5 w-3.5 text-sky-400" />
-            <span className="font-mono text-xs font-semibold text-slate-300">
-              docker-cli · live daemon output
-            </span>
-          </div>
-          <span className="font-mono text-xs text-slate-500">newest first</span>
-        </div>
-        <div className="p-3.5 space-y-2.5 max-h-52 overflow-y-auto font-mono text-xs">
-          {logs.map((entry, idx) => (
-            <motion.div
-              key={entry.id}
-              initial={idx === 0 ? { opacity: 0, y: -6 } : false}
-              animate={{ opacity: 1, y: 0 }}
-              className={`rounded-lg border p-2.5 ${
-                idx === 0
-                  ? 'border-slate-700 bg-slate-900/90'
-                  : 'border-slate-800/70 bg-slate-950/40 opacity-65'
-              }`}
+      {/* Crisp Live State, Command Pill & Plain-English Takeaway Bar */}
+      <div className="mt-6 rounded-2xl bg-white dark:bg-[#151821] border border-zinc-900/8 dark:border-white/10 p-5 sm:p-6 shadow-[0_6px_20px_-14px_rgba(15,23,42,0.14)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span
+              className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-sm font-semibold ${activeStation.badgeClass}`}
             >
-              <div className="text-sky-400 font-bold">$ {entry.cmd}</div>
-              <div
-                className={`mt-1 ${
-                  entry.tone === 'success'
-                    ? 'text-emerald-300'
-                    : entry.tone === 'warn'
-                      ? 'text-amber-300'
-                      : entry.tone === 'danger'
-                        ? 'text-rose-300'
-                        : 'text-slate-300'
-                }`}
-              >
-                {entry.output}
-              </div>
-              <div className="mt-1 font-sans text-[11.5px] text-slate-400">
-                ↳ {entry.detail}
-              </div>
-            </motion.div>
-          ))}
+              <span className={`h-2 w-2 rounded-full ${activeStation.dotClass}`} />
+              {activeStation.label}
+            </span>
+            {exitCode !== null && (
+              <span className="rounded-full bg-zinc-100 dark:bg-white/8 px-3 py-1 font-mono text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                Exit {exitCode}
+              </span>
+            )}
+          </div>
+
+          <div className="inline-flex items-center gap-2 rounded-full border border-zinc-900/8 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.05] px-4 py-1.5 font-mono text-sm text-zinc-900 dark:text-zinc-100 max-w-full overflow-x-auto">
+            <Terminal className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
+            <code className="whitespace-nowrap">
+              <span className="text-sky-600 dark:text-sky-400 mr-1.5">$</span>
+              {summary.command}
+            </code>
+          </div>
         </div>
+
+        <p className="text-sm sm:text-base text-zinc-700 dark:text-zinc-300 leading-relaxed">
+          {summary.takeaway}
+        </p>
       </div>
     </InteractiveLab>
   );
