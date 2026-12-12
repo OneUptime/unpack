@@ -266,8 +266,9 @@ export function Node({
       animate={{ opacity: dim ? 0.32 : 1, scale: active ? 1.03 : 1 }}
       transition={spring}
       className={[
-        'relative flex min-w-0 border text-start transition-[border-color,box-shadow,background-color] duration-300',
-        stacked ? 'flex-col items-center text-center' : 'flex-row items-center',
+        'relative flex min-w-0 border transition-[border-color,box-shadow,background-color] duration-300',
+        // A Node can render as a <button>, which centres text by default, so always set the alignment.
+        stacked ? 'flex-col items-center text-center' : 'flex-row items-center text-start',
         s.box,
         ghost
           ? 'border-dashed border-line-2 bg-transparent shadow-none'
