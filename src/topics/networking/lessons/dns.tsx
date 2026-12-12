@@ -199,11 +199,17 @@ function CacheLab() {
               {fills.map((f) => {
                 const end = Math.min(f.until, SPAN);
                 if (f.ip === 'new') {
-                  return <Bar key={f.from} from={f.from} to={end} className="border-accent-line bg-accent-soft" />;
+                  return (
+                    <Bar key={f.from} from={f.from} to={end} className="border-accent-line bg-accent-soft text-accent-ink">
+                      {end - f.from >= 20 ? '203.0.113.99' : null}
+                    </Bar>
+                  );
                 }
                 return (
                   <React.Fragment key={f.from}>
-                    <Bar from={f.from} to={Math.min(end, MOVE_AT)} className="border-line-3 bg-surface-3" />
+                    <Bar from={f.from} to={Math.min(end, MOVE_AT)} className="border-line-3 bg-surface-3 text-ink-2">
+                      {Math.min(end, MOVE_AT) - f.from >= 20 ? '203.0.113.10' : null}
+                    </Bar>
                     <Bar from={Math.max(f.from, MOVE_AT)} to={end} className="border-bad-line bg-bad-soft text-bad">
                       {end - MOVE_AT >= 12 ? 'old address' : null}
                     </Bar>
@@ -230,7 +236,7 @@ function CacheLab() {
               {[0, 15, 30, 45, 60].map((m) => (
                 <span
                   key={m}
-                  className={`tabular absolute ${m === 0 ? '' : m === 60 ? '-translate-x-full' : '-translate-x-1/2'}`}
+                  className={`tabular absolute whitespace-nowrap ${m === 0 ? '' : m === 60 ? '-translate-x-full' : '-translate-x-1/2'}`}
                   style={{ left: pct(m) }}
                 >
                   {m} min
