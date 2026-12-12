@@ -11,6 +11,7 @@ const mod: TopicModule = {
     'ip-addresses-and-subnets': () => import('./lessons/ip-addresses-and-subnets'),
     dns: () => import('./lessons/dns'),
     tcp: () => import('./lessons/tcp'),
+    'ports-sockets-and-firewalls': () => import('./lessons/ports-sockets-and-firewalls'),
     tls: () => import('./lessons/tls'),
     'http-and-load-balancing': () => import('./lessons/http-and-load-balancing'),
   },

@@ -230,7 +230,7 @@ export function Waterfall({
           {Array.from({ length: ticks + 1 }).map((_, i) => (
             <span
               key={i}
-              className={`tabular absolute bottom-1.5 font-mono text-[10px] text-ink-4 ${i === 0 ? '' : i === ticks ? '-translate-x-full' : '-translate-x-1/2'}`}
+              className={`tabular absolute bottom-1.5 whitespace-nowrap font-mono text-[10px] text-ink-4 ${i === 0 ? '' : i === ticks ? '-translate-x-full' : '-translate-x-1/2'}`}
               style={{ left: `${(i / ticks) * 100}%` }}
             >
               {fmt((total * i) / ticks)}

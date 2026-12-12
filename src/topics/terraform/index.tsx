@@ -12,6 +12,7 @@ const mod: TopicModule = {
     state: () => import('./lessons/state'),
     'remote-state-and-locking': () => import('./lessons/remote-state-and-locking'),
     'lifecycle-and-loops': () => import('./lessons/lifecycle-and-loops'),
+    'providers-and-init': () => import('./lessons/providers-and-init'),
     'modules-and-workflow': () => import('./lessons/modules-and-workflow'),
   },
 };

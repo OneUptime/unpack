@@ -460,6 +460,7 @@ export default function WhatIsMcp() {
         question="A company has 4 AI apps and wants each of them to use 10 internal tools. With MCP, how many pieces does it need to build?"
         options={['40', '14', '10', '4']}
         answer={1}
+        ordered
         explain="Each app implements MCP once (4 clients) and each tool gets one MCP server (10 servers): 4 + 10 = 14 pieces, instead of 4 × 10 = 40 custom integrations."
       />
 

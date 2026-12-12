@@ -248,7 +248,7 @@ export function Ruler({
         {ticks.map((t, i) => (
           <span
             key={t}
-            className={`tabular absolute font-mono text-[10px] text-ink-4 ${i === 0 ? '' : i === ticks.length - 1 ? '-translate-x-full' : '-translate-x-1/2'}`}
+            className={`tabular absolute whitespace-nowrap font-mono text-[10px] text-ink-4 ${i === 0 ? '' : i === ticks.length - 1 ? '-translate-x-full' : '-translate-x-1/2'}`}
             style={{ left: `${pct(t)}%` }}
           >
             {format(t)}

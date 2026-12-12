@@ -14,8 +14,9 @@ import {
   Waypoints,
   type LucideIcon,
 } from 'lucide-react';
-import type { SiteIconName } from '../data/sites';
+import type { SiteIconName, SiteSlug } from '../data/sites';
 import { useTheme } from '../utils/theme';
+import { oneUptimeHome, type OneUptimePlacement } from './oneuptime';
 
 export const SITE_ICONS: Record<SiteIconName, LucideIcon> = {
   PackageOpen,
@@ -57,19 +58,58 @@ export function UnpackMark({ className = 'size-7' }: { className?: string }) {
   );
 }
 
-export function Wordmark({ topic, className = '' }: { topic?: string; className?: string }) {
+/** "unpack/docker". Pass the text size in className (default 19px). */
+export function Wordmark({ topic, className = 'text-[19px]' }: { topic?: string; className?: string }) {
   return (
-    <span className={`inline-flex items-baseline text-[19px] font-[720] tracking-[-0.045em] ${className}`}>
+    <span className={`inline-flex min-w-0 items-baseline font-[720] leading-none tracking-[-0.045em] ${className}`}>
       <span className="text-ink">unpack</span>
-      {topic && <span className="font-[560] text-accent-ink">/{topic}</span>}
+      {topic && <span className="truncate font-[560] text-accent-ink">/{topic}</span>}
     </span>
   );
 }
 
-export function OneUptimeLogo({ className = 'h-5 w-auto' }: { className?: string }) {
+export function OneUptimeLogo({ className = 'h-5 w-auto', alt = 'OneUptime' }: { className?: string; alt?: string }) {
   const { theme } = useTheme();
   const src = theme === 'dark' ? '/brand/oneuptime-logo-dark.svg' : '/brand/oneuptime-logo-light.svg';
-  return <img src={src} alt="OneUptime" className={`${className} select-none object-contain`} />;
+  return (
+    <img
+      src={src}
+      alt={alt}
+      width={500}
+      height={100}
+      draggable={false}
+      className={`${className} select-none object-contain`}
+    />
+  );
+}
+
+/**
+ * “by OneUptime”: who makes Unpack, linked to oneuptime.com with UTM tags
+ * for the current site (utm_source=unpack-docker and so on).
+ */
+export function ByOneUptime({
+  site,
+  placement = 'header',
+  className = '',
+  logoClassName = 'h-[15px] w-auto',
+}: {
+  site: SiteSlug;
+  placement?: OneUptimePlacement;
+  className?: string;
+  logoClassName?: string;
+}) {
+  return (
+    <a
+      href={oneUptimeHome(site, placement)}
+      target="_blank"
+      rel="noopener"
+      title="Unpack is made by OneUptime, the open-source observability platform"
+      className={`group inline-flex shrink-0 items-center gap-[0.4em] whitespace-nowrap rounded-md text-ink-3 transition hover:text-ink ${className}`}
+    >
+      <span className="font-medium">by</span>
+      <OneUptimeLogo className={`${logoClassName} opacity-90 transition group-hover:opacity-100`} />
+    </a>
+  );
 }
 
 export function GitHubMark({ className = 'size-4' }: { className?: string }) {

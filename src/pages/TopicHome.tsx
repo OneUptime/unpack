@@ -1,16 +1,18 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { ArrowDown, ArrowRight, ArrowUpRight, Check, Clock, Sparkles } from 'lucide-react';
+import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowDown, ArrowRight, ArrowUpRight, Check, Clock, Plus, Sparkles } from 'lucide-react';
 import { CATALOG, topicMinutes } from '../content/catalog';
 import type { TopicModule } from '../content/module';
-import type { Level } from '../content/types';
-import { SITES, type TopicSlug } from '../data/sites';
+import { richParts } from '../content/richtext';
+import type { FaqItem, GlossaryItem, Level } from '../content/types';
+import { SITES, type SiteSlug, type TopicSlug } from '../data/sites';
 import { CopyButton } from '../learn/code';
 import { highlight } from '../learn/highlight';
 import { accentStyle } from '../shell/accent';
 import { OneUptimeLogo, SiteIcon } from '../shell/Brand';
 import { Link } from '../shell/Link';
 import { Motif } from '../shell/Motif';
+import { oneUptimeHome, withUtm, type OneUptimePlacement } from '../shell/oneuptime';
 import { useProgress } from '../utils/progress';
 
 const LEVEL_DOT: Record<Level, string> = {
@@ -28,6 +30,23 @@ export function LevelChip({ level, className = '' }: { level: Level; className?:
   );
 }
 
+/** Course-page text: `backticks` become code. */
+export function Rich({ text }: { text: string }) {
+  return (
+    <>
+      {richParts(text).map((p, i) =>
+        p.code ? (
+          <code key={i} className="ic">
+            {p.text}
+          </code>
+        ) : (
+          <React.Fragment key={i}>{p.text}</React.Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
 const fadeUp = {
   initial: { opacity: 0, y: 14 },
   animate: { opacity: 1, y: 0 },
@@ -41,9 +60,11 @@ export function TopicHome({ slug, mod }: { slug: TopicSlug; mod: TopicModule }) 
   const doneCount = meta.lessons.filter((l) => progress.isDone(l.id)).length;
   const nextLesson = meta.lessons.find((l) => !progress.isDone(l.id)) ?? meta.lessons[0];
   const started = doneCount > 0;
+  const finished = doneCount === meta.lessons.length;
   const Hero = mod.Hero;
   const Overview = mod.Overview;
   const hasLessons = Object.keys(mod.lessons).length > 0;
+  const [first, ...rest] = meta.headline.split(',');
 
   return (
     <div>
@@ -65,10 +86,10 @@ export function TopicHome({ slug, mod }: { slug: TopicSlug; mod: TopicModule }) 
               transition={{ duration: 0.55, delay: 0.05 }}
               className="display mt-5 text-[clamp(3rem,7.2vw,5.9rem)] text-ink"
             >
-              {meta.headline.split(',')[0]}
+              {first}
               <span className="text-ink-4">,</span>
               <br />
-              <span className="text-accent">{meta.headline.split(',')[1]?.trim() ?? 'unpacked.'}</span>
+              <span className="text-accent">{rest.join(',').trim() || 'unpacked.'}</span>
             </motion.h1>
             <motion.p
               {...fadeUp}
@@ -83,7 +104,7 @@ export function TopicHome({ slug, mod }: { slug: TopicSlug; mod: TopicModule }) 
                 to={{ site: slug, lesson: nextLesson.id }}
                 className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-ink pl-6 pr-5 text-[15px] font-semibold text-paper shadow-md transition hover:opacity-90 active:scale-[0.98]"
               >
-                {started ? `Continue: ${nextLesson.short}` : 'Start the first lesson'}
+                {finished ? 'Start again from lesson 1' : started ? `Continue: ${nextLesson.short}` : 'Start the first lesson'}
                 <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
               </Link>
               <a
@@ -101,7 +122,7 @@ export function TopicHome({ slug, mod }: { slug: TopicSlug; mod: TopicModule }) 
               className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px] text-ink-3"
             >
               <span className="inline-flex items-center gap-1.5">
-                <Clock className="size-4" /> {minutes} minutes
+                <Clock className="size-4" /> About {minutes} minutes
               </span>
               <span>{meta.lessons.length} lessons</span>
               <span>Beginner → Advanced</span>
@@ -111,7 +132,7 @@ export function TopicHome({ slug, mod }: { slug: TopicSlug; mod: TopicModule }) 
             {started && (
               <div className="mt-6 max-w-sm">
                 <div className="mb-1.5 flex justify-between text-[12.5px] text-ink-3">
-                  <span>Your progress</span>
+                  <span>{finished ? 'Course complete' : 'Your progress'}</span>
                   <span className="tabular font-mono">
                     {doneCount}/{meta.lessons.length}
                   </span>
@@ -138,7 +159,7 @@ export function TopicHome({ slug, mod }: { slug: TopicSlug; mod: TopicModule }) 
       {/* The whole idea in 60 seconds                                  */}
       {/* ------------------------------------------------------------ */}
       {Overview && (
-        <section className="mx-auto max-w-[68rem] px-4 pb-20 sm:px-6">
+        <section className="mx-auto max-w-[68rem] px-4 pb-24 sm:px-6">
           <SectionHeading
             eyebrow="Start here"
             title="The whole idea in 60 seconds"
@@ -151,25 +172,46 @@ export function TopicHome({ slug, mod }: { slug: TopicSlug; mod: TopicModule }) 
       )}
 
       {/* ------------------------------------------------------------ */}
+      {/* What you'll learn                                             */}
+      {/* ------------------------------------------------------------ */}
+      {meta.outcomes && meta.outcomes.length > 0 && (
+        <section className="mx-auto max-w-[68rem] px-4 pb-24 sm:px-6">
+          <SectionHeading
+            eyebrow="What you’ll learn"
+            title="By the end, you’ll be able to…"
+            sub={`No setup and no prior ${site.topic} experience needed. Bring curiosity; the figures do the rest.`}
+          />
+          <Outcomes items={meta.outcomes} />
+        </section>
+      )}
+
+      {/* ------------------------------------------------------------ */}
       {/* Lessons                                                       */}
       {/* ------------------------------------------------------------ */}
-      <section id="lessons" className="mx-auto max-w-[68rem] scroll-mt-24 px-4 pb-20 sm:px-6">
+      <section id="lessons" className="mx-auto max-w-[68rem] scroll-mt-24 px-4 pb-24 sm:px-6">
         <SectionHeading
           eyebrow="The course"
           title={`${meta.lessons.length} lessons, from first principles to production`}
-          sub="Each lesson answers one question. Read for two minutes, play with the figures, then check yourself."
+          sub="Each lesson answers one question. Read for a few minutes, play with the figures, then check yourself."
         />
         <ol className="mt-10 grid gap-3">
           {meta.lessons.map((lesson, i) => {
             const done = progress.isDone(lesson.id);
             const available = !!mod.lessons[lesson.id];
+            const upNext = started && !finished && lesson.id === nextLesson.id;
             return (
               <li key={lesson.id}>
                 <Link
                   to={{ site: slug, lesson: lesson.id }}
-                  className="group relative flex items-start gap-4 overflow-hidden rounded-[22px] border border-line bg-surface p-5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-accent-line hover:shadow-md sm:gap-6 sm:p-6"
+                  className={`group relative flex items-start gap-4 overflow-hidden rounded-[22px] border bg-surface p-5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-accent-line hover:shadow-md sm:gap-6 sm:p-6 ${
+                    upNext ? 'border-accent-line' : 'border-line'
+                  }`}
                 >
-                  <span className="pointer-events-none absolute inset-y-0 left-0 w-1 origin-top scale-y-0 bg-accent transition duration-300 group-hover:scale-y-100" />
+                  <span
+                    className={`pointer-events-none absolute inset-y-0 left-0 w-1 origin-top bg-accent transition duration-300 group-hover:scale-y-100 ${
+                      upNext ? 'scale-y-100' : 'scale-y-0'
+                    }`}
+                  />
                   <span
                     className={`grid size-11 shrink-0 place-items-center rounded-2xl font-mono text-[14px] font-semibold tabular transition ${
                       done ? 'bg-accent text-on-accent' : 'bg-surface-2 text-ink-2 group-hover:bg-accent-soft group-hover:text-accent-ink'
@@ -180,7 +222,10 @@ export function TopicHome({ slug, mod }: { slug: TopicSlug; mod: TopicModule }) 
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <LevelChip level={lesson.level} />
-                      <span className="text-[12.5px] text-ink-4">{lesson.minutes} min</span>
+                      <span className="text-[12.5px] text-ink-3">{lesson.minutes} min</span>
+                      {upNext && (
+                        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-ink">Up next</span>
+                      )}
                       {!available && !hasLessons && (
                         <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-3">Being written</span>
                       )}
@@ -199,10 +244,24 @@ export function TopicHome({ slug, mod }: { slug: TopicSlug; mod: TopicModule }) 
       </section>
 
       {/* ------------------------------------------------------------ */}
+      {/* Key terms                                                     */}
+      {/* ------------------------------------------------------------ */}
+      {meta.glossary && meta.glossary.length > 0 && (
+        <section id="key-terms" className="mx-auto max-w-[68rem] scroll-mt-24 px-4 pb-24 sm:px-6">
+          <SectionHeading
+            eyebrow="Key terms"
+            title="The words you’ll meet, in plain English"
+            sub="Skim it now, or come back whenever a word stops making sense. Each one links to the lesson that shows it best."
+          />
+          <Glossary slug={slug} items={meta.glossary} />
+        </section>
+      )}
+
+      {/* ------------------------------------------------------------ */}
       {/* Cheat sheet                                                   */}
       {/* ------------------------------------------------------------ */}
       {meta.cheatsheet && (
-        <section className="mx-auto max-w-[68rem] px-4 pb-20 sm:px-6">
+        <section id="cheat-sheet" className="mx-auto max-w-[68rem] scroll-mt-24 px-4 pb-24 sm:px-6">
           <SectionHeading eyebrow="Cheat sheet" title={meta.cheatsheet.title} sub="Copy, paste, and know exactly what each one does." />
           <div className="mt-8 overflow-hidden rounded-[22px] border border-line bg-surface shadow-sm">
             {meta.cheatsheet.items.map((item, i) => (
@@ -223,6 +282,16 @@ export function TopicHome({ slug, mod }: { slug: TopicSlug; mod: TopicModule }) 
       )}
 
       {/* ------------------------------------------------------------ */}
+      {/* FAQ                                                           */}
+      {/* ------------------------------------------------------------ */}
+      {meta.faq && meta.faq.length > 0 && (
+        <section id="faq" className="mx-auto max-w-[68rem] scroll-mt-24 px-4 pb-24 sm:px-6">
+          <SectionHeading eyebrow="Questions" title="Frequently asked" sub={`Short, honest answers to what people ask most about ${site.topic}.`} />
+          <Faq items={meta.faq} />
+        </section>
+      )}
+
+      {/* ------------------------------------------------------------ */}
       {/* Next topics + OneUptime                                       */}
       {/* ------------------------------------------------------------ */}
       <section className="mx-auto max-w-[68rem] px-4 sm:px-6">
@@ -234,6 +303,117 @@ export function TopicHome({ slug, mod }: { slug: TopicSlug; mod: TopicModule }) 
         </div>
         <OneUptimeBand slug={slug} />
       </section>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Course-page sections                                                */
+/* ------------------------------------------------------------------ */
+
+function Outcomes({ items }: { items: string[] }) {
+  return (
+    <ul className="mt-10 grid overflow-hidden rounded-[22px] border border-line bg-surface shadow-sm sm:grid-cols-2">
+      {items.map((item, i) => (
+        <li
+          key={i}
+          className="flex gap-4 border-line p-5 sm:p-6 [&:not(:first-child)]:border-t sm:[&:nth-child(2)]:border-t-0 sm:[&:nth-child(even)]:border-l"
+        >
+          <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-ink">
+            <Check className="size-4" strokeWidth={2.5} />
+          </span>
+          <span className="rich pretty text-[16px] leading-[1.6] text-ink-2">
+            <Rich text={item} />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Glossary({ slug, items }: { slug: TopicSlug; items: GlossaryItem[] }) {
+  const lessons = CATALOG[slug].lessons;
+  return (
+    <dl className="mt-10 overflow-hidden rounded-[22px] border border-line bg-surface shadow-sm">
+      {items.map((item) => {
+        const index = item.lesson ? lessons.findIndex((l) => l.id === item.lesson) : -1;
+        const lesson = index >= 0 ? lessons[index] : undefined;
+        return (
+          <div
+            key={item.term}
+            className="grid gap-x-8 gap-y-1.5 border-b border-line px-5 py-4 last:border-0 sm:px-6 md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto] md:items-baseline"
+          >
+            <dt className="text-[16px] font-semibold tracking-[-0.01em] text-ink">{item.term}</dt>
+            <dd className="rich pretty text-[15px] leading-[1.6] text-ink-2">
+              <Rich text={item.def} />
+            </dd>
+            {lesson && (
+              <dd>
+                <Link
+                  to={{ site: slug, lesson: lesson.id }}
+                  className="group inline-flex items-center gap-1.5 whitespace-nowrap text-[12.5px] font-medium text-accent-ink"
+                >
+                  <span className="font-mono text-[11px] text-ink-4">{String(index + 1).padStart(2, '0')}</span>
+                  {lesson.short}
+                  <ArrowRight className="size-3.5 transition group-hover:translate-x-0.5" />
+                </Link>
+              </dd>
+            )}
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+function Faq({ items }: { items: FaqItem[] }) {
+  const [open, setOpen] = useState<number | null>(0);
+  return (
+    <div className="mt-10 overflow-hidden rounded-[22px] border border-line bg-surface shadow-sm">
+      {items.map((item, i) => {
+        const isOpen = open === i;
+        const id = `faq-${i}`;
+        return (
+          <div key={i} className="border-b border-line last:border-0">
+            <h3>
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={id}
+                onClick={() => setOpen(isOpen ? null : i)}
+                className="flex w-full items-center gap-4 px-5 py-5 text-left transition hover:bg-surface-2/50 sm:px-6"
+              >
+                <span className="min-w-0 flex-1 text-[17px] font-semibold leading-snug tracking-[-0.015em] text-ink">{item.q}</span>
+                <span
+                  className={`grid size-8 shrink-0 place-items-center rounded-full border transition ${
+                    isOpen ? 'border-transparent bg-accent text-on-accent' : 'border-line-2 text-ink-2'
+                  }`}
+                >
+                  <motion.span animate={{ rotate: isOpen ? 45 : 0 }} transition={{ duration: 0.2 }} className="grid place-items-center">
+                    <Plus className="size-4" />
+                  </motion.span>
+                </span>
+              </button>
+            </h3>
+            <AnimatePresence initial={false}>
+              {isOpen && (
+                <motion.div
+                  id={id}
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.26, ease: [0.2, 0.7, 0.2, 1] }}
+                  className="overflow-hidden"
+                >
+                  <p className="rich pretty max-w-3xl px-5 pb-6 text-[16px] leading-[1.7] text-ink-2 sm:px-6">
+                    <Rich text={item.a} />
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -283,34 +463,39 @@ export function TopicCard({ slug }: { slug: TopicSlug }) {
   );
 }
 
-export function OneUptimeBand({ slug }: { slug: TopicSlug | 'hub' }) {
+export function OneUptimeBand({ slug, placement = 'cta' }: { slug: SiteSlug; placement?: OneUptimePlacement }) {
   const cta = SITES[slug].oneUptimeCta;
   return (
     <div className="relative mt-16 overflow-hidden rounded-[28px] border border-line bg-surface p-7 shadow-md sm:p-10">
       <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-[#7ed957]/15 blur-3xl" />
       <div className="relative grid gap-8 md:grid-cols-[1.4fr_1fr] md:items-center">
         <div>
-          <div className="flex items-center gap-2.5 text-[12.5px] text-ink-3">
+          <a
+            href={oneUptimeHome(slug, placement)}
+            target="_blank"
+            rel="noopener"
+            className="inline-flex items-center gap-2.5 text-[12.5px] text-ink-3 transition hover:text-ink"
+          >
             <span>Unpack is made by</span>
             <OneUptimeLogo className="h-5 w-auto" />
-          </div>
+          </a>
           <h3 className="headline mt-4 text-[clamp(1.5rem,1.1rem+1.4vw,2.1rem)] text-ink">{cta.headline}</h3>
           <p className="pretty mt-3 text-[16px] leading-relaxed text-ink-3">{cta.body}</p>
         </div>
         <div className="flex flex-wrap gap-3 md:justify-end">
           <a
-            href={cta.primaryHref}
+            href={withUtm(cta.primaryHref, slug, placement)}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener"
             className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-semibold text-paper shadow-md transition hover:opacity-90"
           >
             {cta.primaryLabel}
             <ArrowUpRight className="size-4" />
           </a>
           <a
-            href={cta.secondaryHref}
+            href={withUtm(cta.secondaryHref, slug, placement)}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener"
             className="inline-flex h-11 items-center gap-2 rounded-full border border-line-2 bg-surface px-5 text-[14px] font-medium text-ink-2 transition hover:text-ink"
           >
             {cta.secondaryLabel}

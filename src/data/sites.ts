@@ -111,7 +111,7 @@ export const SITES: Record<SiteSlug, SiteConfig> = {
     },
     seoTitle: 'UnpackLinux — Linux internals, explained visually | by OneUptime',
     seoDescription:
-      'Learn Linux visually: the kernel and system calls, processes and signals, files and permissions, memory and the OOM killer, CPU load, namespaces and cgroups.',
+      'Learn Linux visually: the kernel and system calls, processes and signals, files and permissions, memory and the OOM killer, CPU load, systemd, namespaces and cgroups.',
   },
   networking: {
     slug: 'networking',
@@ -136,7 +136,7 @@ export const SITES: Record<SiteSlug, SiteConfig> = {
     },
     seoTitle: 'UnpackNetworking — How the internet works, explained visually | by OneUptime',
     seoDescription:
-      'Learn networking visually: what happens when you open a URL, packets and layers, IP addresses and subnets, DNS, TCP, TLS and HTTP/3.',
+      'Learn networking visually: what happens when you open a URL, packets and layers, IP addresses and subnets, DNS, TCP, ports and firewalls, TLS and HTTP/3.',
   },
   docker: {
     slug: 'docker',
@@ -146,7 +146,7 @@ export const SITES: Record<SiteSlug, SiteConfig> = {
     topic: 'Docker',
     tagline: 'Containers, finally explained.',
     description:
-      'Images, layers, volumes and networks — shown, not told. Learn what a container really is and how to ship one to production with confidence.',
+      'Images, registries, volumes, networks and Compose — shown, not told. Learn what a container really is, how to debug one, and how to ship it to production with confidence.',
     shelf: 'Build & run',
     accent: '#0284c7',
     accentDark: '#38bdf8',
@@ -161,7 +161,7 @@ export const SITES: Record<SiteSlug, SiteConfig> = {
     },
     seoTitle: 'UnpackDocker — Docker and containers, explained visually | by OneUptime',
     seoDescription:
-      'Learn Docker visually: what a container really is, images and layers, the container lifecycle, volumes, networking, namespaces and cgroups, and production-ready images.',
+      'Learn Docker visually: containers, images and layers, registries, volumes, networking, Docker Compose, debugging, namespaces and cgroups, and production-ready images.',
   },
   kubernetes: {
     slug: 'kubernetes',
@@ -187,7 +187,7 @@ export const SITES: Record<SiteSlug, SiteConfig> = {
     },
     seoTitle: 'UnpackKubernetes — Kubernetes, explained visually | by OneUptime',
     seoDescription:
-      'Learn Kubernetes visually: desired state and the control loop, the control plane, pods and deployments, services, scheduling, autoscaling and debugging.',
+      'Learn Kubernetes visually: the control loop and control plane, pods and deployments, ConfigMaps and Secrets, services, scheduling, autoscaling and debugging.',
   },
   terraform: {
     slug: 'terraform',
@@ -212,7 +212,7 @@ export const SITES: Record<SiteSlug, SiteConfig> = {
     },
     seoTitle: 'UnpackTerraform — Terraform and IaC, explained visually | by OneUptime',
     seoDescription:
-      'Learn Terraform visually: infrastructure as code, plan and apply, the dependency graph, state and drift, locking, lifecycle rules and modules.',
+      'Learn Terraform visually: infrastructure as code, plan and apply, the dependency graph, state, drift and locking, providers and init, lifecycle rules and modules.',
   },
   postgres: {
     slug: 'postgres',
@@ -237,7 +237,7 @@ export const SITES: Record<SiteSlug, SiteConfig> = {
     },
     seoTitle: 'UnpackPostgres — PostgreSQL internals, explained visually | by OneUptime',
     seoDescription:
-      'Learn PostgreSQL visually: how a query runs, B-tree indexes, MVCC and VACUUM, transactions and isolation, the WAL and crash recovery, and EXPLAIN.',
+      'Learn PostgreSQL visually: how a query runs, B-tree indexes, MVCC and VACUUM, transactions, the WAL and crash recovery, replication and backups, and EXPLAIN.',
   },
   opentelemetry: {
     slug: 'opentelemetry',
@@ -263,7 +263,7 @@ export const SITES: Record<SiteSlug, SiteConfig> = {
     },
     seoTitle: 'UnpackOpenTelemetry — OpenTelemetry, explained visually | by OneUptime',
     seoDescription:
-      'Learn OpenTelemetry visually: traces and spans, context propagation and traceparent, instrumentation, the Collector pipeline, and head vs tail sampling.',
+      'Learn OpenTelemetry visually: traces and spans, context propagation, instrumentation, metrics and logs, the Collector pipeline, and head vs tail sampling.',
   },
   prometheus: {
     slug: 'prometheus',
@@ -288,7 +288,7 @@ export const SITES: Record<SiteSlug, SiteConfig> = {
     },
     seoTitle: 'UnpackPrometheus — Prometheus and PromQL, explained visually | by OneUptime',
     seoDescription:
-      'Learn Prometheus visually: the pull model, metric types, labels and time series, PromQL, rate() and histograms, alerting and the TSDB.',
+      'Learn Prometheus visually: the pull model, metric types, labels and time series, instrumenting your code, PromQL, rate() and histograms, alerting and the TSDB.',
   },
   observability: {
     slug: 'observability',
@@ -313,7 +313,7 @@ export const SITES: Record<SiteSlug, SiteConfig> = {
     },
     seoTitle: 'UnpackObservability — Observability, explained visually | by OneUptime',
     seoDescription:
-      'Learn observability visually: monitoring vs observability, logs, metrics and traces, percentiles, golden signals, cardinality and alerting without fatigue.',
+      'Learn observability visually: monitoring vs observability, logs, metrics and traces, percentiles, golden signals, cardinality, alerting and debugging the unknown.',
   },
   sre: {
     slug: 'sre',
@@ -338,7 +338,7 @@ export const SITES: Record<SiteSlug, SiteConfig> = {
     },
     seoTitle: 'UnpackSRE — Site Reliability Engineering, explained visually | by OneUptime',
     seoDescription:
-      'Learn SRE visually: SLIs, SLOs and SLAs, error budgets, burn-rate alerts, incident response, safe releases and blameless postmortems.',
+      'Learn SRE visually: SLIs, SLOs and SLAs, error budgets, burn-rate alerts, humane on-call rotations, incident response, safe releases and blameless postmortems.',
   },
   mcp: {
     slug: 'mcp',
@@ -363,7 +363,7 @@ export const SITES: Record<SiteSlug, SiteConfig> = {
     },
     seoTitle: 'UnpackMCP — The Model Context Protocol, explained visually | by OneUptime',
     seoDescription:
-      'Learn MCP visually: why it exists, hosts, clients and servers, JSON-RPC messages, tools, resources and prompts, transports, security and building a server.',
+      'Learn MCP visually: why it exists, hosts, clients and servers, JSON-RPC messages, tools, resources and prompts, transports, security, tool design and building a server.',
   },
 };
 

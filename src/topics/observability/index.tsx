@@ -12,6 +12,7 @@ const mod: TopicModule = {
     'golden-signals': () => import('./lessons/golden-signals'),
     cardinality: () => import('./lessons/cardinality'),
     alerting: () => import('./lessons/alerting'),
+    'investigating-the-unknown': () => import('./lessons/investigating-the-unknown'),
   },
 };
 

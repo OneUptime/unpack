@@ -89,7 +89,7 @@ function TimeRuler({ minutes }: { minutes: number }) {
         {TICKS.map((t, i) => (
           <span
             key={t.label}
-            className={`tabular absolute font-mono text-[10px] text-ink-4 ${i === 0 ? '' : i === TICKS.length - 1 ? '-translate-x-full' : '-translate-x-1/2'}`}
+            className={`tabular absolute whitespace-nowrap font-mono text-[10px] text-ink-4 ${i === 0 ? '' : i === TICKS.length - 1 ? '-translate-x-full' : '-translate-x-1/2'}`}
             style={{ left: `${at(t.s)}%` }}
           >
             {t.label}

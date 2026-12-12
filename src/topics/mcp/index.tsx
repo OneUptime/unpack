@@ -12,6 +12,7 @@ const mod: TopicModule = {
     'a-tool-call': () => import('./lessons/a-tool-call'),
     transports: () => import('./lessons/transports'),
     security: () => import('./lessons/security'),
+    'designing-tools': () => import('./lessons/designing-tools'),
     'build-a-server': () => import('./lessons/build-a-server'),
   },
 };

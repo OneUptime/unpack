@@ -65,7 +65,9 @@ page adds the next-lesson card. So your component starts right after the short a
    - `Note`: a side fact; `Insight`: the one idea to remember.
 6. **`Deeper`**: advanced detail that would slow a beginner down (collapsed by default).
 7. **`Quiz`**: one question that checks the *core idea*, not trivia. Four options, a one-
-   or two-sentence explanation.
+   or two-sentence explanation. The quiz moves the right answer to a slot picked from the
+   question, so never name an option by its position ("the first option") in the explanation.
+   Pass `ordered` when the options form a sequence, such as numbers, and must keep their order.
 8. **`Takeaways`**: exactly three items.
 
 A lesson takes 6 to 9 minutes: roughly 900 to 1,400 words of prose plus the figures.
@@ -201,7 +203,7 @@ Everything below is exported from `src/learn/index.ts`. Read the source in
 ### Text blocks
 
 - `Lead`, `Analogy`, `Note`, `Warning`, `InProduction`, `Insight` (all take `title?`),
-  `Deeper({ title })`, `Term({ def })`, `Quiz({ question, options, answer, explain })`,
+  `Deeper({ title })`, `Term({ def })`, `Quiz({ question, options, answer, explain, ordered? })`,
   `Takeaways({ items })`, `Table({ head, rows, highlightCol? })`,
   `Steps({ items: { title, body? }[] })`, `Kbd`.
 

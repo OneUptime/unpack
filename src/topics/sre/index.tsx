@@ -10,6 +10,7 @@ const mod: TopicModule = {
     'error-budgets': () => import('./lessons/error-budgets'),
     'burn-rate-alerts': () => import('./lessons/burn-rate-alerts'),
     dependencies: () => import('./lessons/dependencies'),
+    'on-call': () => import('./lessons/on-call'),
     'incident-response': () => import('./lessons/incident-response'),
     'safe-releases': () => import('./lessons/safe-releases'),
     postmortems: () => import('./lessons/postmortems'),

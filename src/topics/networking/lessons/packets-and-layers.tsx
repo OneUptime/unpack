@@ -461,7 +461,7 @@ export default function PacketsAndLayers() {
       </ul>
       <p>
         We used plain HTTP on port 80 here so you can read the data. With HTTPS, TLS encrypts the data first, adding one
-        more wrapper between TCP and HTTP. Lesson 6 opens that one up.
+        more wrapper between TCP and HTTP. The TLS lesson opens that one up.
       </p>
 
       <h2>What changes at each hop?</h2>

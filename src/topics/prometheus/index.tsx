@@ -9,6 +9,7 @@ const mod: TopicModule = {
     'how-prometheus-works': () => import('./lessons/how-prometheus-works'),
     'metric-types': () => import('./lessons/metric-types'),
     'labels-and-series': () => import('./lessons/labels-and-series'),
+    'instrumenting-your-app': () => import('./lessons/instrumenting-your-app'),
     promql: () => import('./lessons/promql'),
     alerting: () => import('./lessons/alerting'),
     storage: () => import('./lessons/storage'),

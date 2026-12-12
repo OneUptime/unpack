@@ -1,4 +1,4 @@
-import React, { Suspense, use, useEffect, useRef, useState } from 'react';
+import React, { Suspense, use, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Clock, PartyPopper } from 'lucide-react';
 import { CATALOG } from '../content/catalog';
@@ -6,9 +6,55 @@ import type { TopicModule } from '../content/module';
 import type { LessonMeta } from '../content/types';
 import { SITES, type TopicSlug } from '../data/sites';
 import { Link } from '../shell/Link';
+import { collectHeadings, goToHeading, setLessonNav, type LessonHeading } from '../utils/lessonNav';
 import { useProgress } from '../utils/progress';
 import { loadLesson, prefetchLesson } from './loaders';
 import { LevelChip, OneUptimeBand } from './TopicHome';
+
+/** Below the sticky header: a section counts as "being read" once its heading passes this line. */
+const READING_LINE = 128;
+
+/** Track the section being read and whether the title has scrolled away, and share both with the header. */
+function useLessonNavSync(slug: TopicSlug, lessonId: string, headings: LessonHeading[], titleRef: React.RefObject<HTMLElement | null>) {
+  const [active, setActive] = useState<string | null>(null);
+  const [pastTitle, setPastTitle] = useState(false);
+
+  useEffect(() => {
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const title = titleRef.current;
+      setPastTitle(title ? title.getBoundingClientRect().bottom < 64 : false);
+      // A section is being read once its heading is in the top third of the screen.
+      const line = Math.max(READING_LINE, window.innerHeight * 0.32);
+      let current: string | null = null;
+      for (const h of headings) {
+        const el = document.getElementById(h.id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= line) current = h.id;
+        else break;
+      }
+      setActive(current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [headings, titleRef]);
+
+  useEffect(() => {
+    setLessonNav({ slug, lessonId, headings, active, pastTitle });
+  }, [slug, lessonId, headings, active, pastTitle]);
+
+  useEffect(() => () => setLessonNav(null), []);
+}
 
 export function LessonPage({ slug, mod, lesson }: { slug: TopicSlug; mod: TopicModule; lesson: LessonMeta }) {
   const meta = CATALOG[slug];
@@ -17,6 +63,9 @@ export function LessonPage({ slug, mod, lesson }: { slug: TopicSlug; mod: TopicM
   const prev = meta.lessons[index - 1];
   const next = meta.lessons[index + 1];
   const progress = useProgress(slug);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [headings, setHeadings] = useState<LessonHeading[]>([]);
+  useLessonNavSync(slug, lesson.id, headings, titleRef);
 
   useEffect(() => {
     progress.markVisited(lesson.id);
@@ -34,6 +83,7 @@ export function LessonPage({ slug, mod, lesson }: { slug: TopicSlug; mod: TopicM
         <div className="mx-auto max-w-[45rem] px-4 pb-6 pt-10 sm:px-6 sm:pt-14">
           <LessonSwitcher slug={slug} current={lesson} />
           <motion.h1
+            ref={titleRef}
             key={lesson.id}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -54,18 +104,21 @@ export function LessonPage({ slug, mod, lesson }: { slug: TopicSlug; mod: TopicM
               </span>
             )}
           </div>
-          <div className="relative mt-8 rounded-[20px] border border-accent-line bg-surface p-5 shadow-sm sm:p-6">
-            <div className="eyebrow text-accent-ink">The short answer</div>
-            <p className="pretty mt-2 text-[18.5px] font-medium leading-[1.55] tracking-[-0.01em] text-ink sm:text-[19.5px]">
-              {lesson.summary}
-            </p>
+          <div className="relative mt-8 overflow-hidden rounded-[20px] border border-accent-line bg-surface shadow-sm">
+            <div className="p-5 sm:p-6">
+              <div className="eyebrow text-accent-ink">The short answer</div>
+              <p className="pretty mt-2 text-[18.5px] font-medium leading-[1.55] tracking-[-0.01em] text-ink sm:text-[19.5px]">
+                {lesson.summary}
+              </p>
+            </div>
+            {headings.length > 0 && <InThisLesson headings={headings} />}
           </div>
         </div>
       </header>
 
       {/* Lesson body */}
       <Suspense fallback={<LessonSkeleton />}>
-        <LessonBody slug={slug} mod={mod} lesson={lesson} />
+        <LessonBody slug={slug} mod={mod} lesson={lesson} onHeadings={setHeadings} />
       </Suspense>
 
       <EndOfLesson
@@ -80,14 +133,63 @@ export function LessonPage({ slug, mod, lesson }: { slug: TopicSlug; mod: TopicM
       />
 
       <div className="mx-auto max-w-[68rem] px-4 sm:px-6">
-        <OneUptimeBand slug={site.slug as TopicSlug} />
+        <OneUptimeBand slug={site.slug as TopicSlug} placement="lesson-cta" />
       </div>
     </div>
   );
 }
 
-function LessonBody({ slug, mod, lesson }: { slug: TopicSlug; mod: TopicModule; lesson: LessonMeta }) {
+/** "In this lesson": the sections ahead, as jump links, under the short answer. */
+function InThisLesson({ headings }: { headings: LessonHeading[] }) {
+  return (
+    <nav aria-label="In this lesson" className="border-t border-line bg-surface-2/50 px-5 py-4 sm:px-6">
+      <div className="eyebrow text-ink-4">In this lesson</div>
+      <ol className="mt-2.5 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+        {headings.map((h, i) => (
+          <li key={h.id}>
+            <a
+              href={`#${h.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                goToHeading(h.id);
+              }}
+              className="group flex items-baseline gap-2.5 text-[14px] leading-snug text-ink-2 transition hover:text-ink"
+            >
+              <span className="font-mono text-[11px] font-semibold text-accent-ink tabular">{String(i + 1).padStart(2, '0')}</span>
+              <span className="underline decoration-transparent underline-offset-4 transition group-hover:decoration-line-3">{h.text}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+function LessonBody({
+  slug,
+  mod,
+  lesson,
+  onHeadings,
+}: {
+  slug: TopicSlug;
+  mod: TopicModule;
+  lesson: LessonMeta;
+  onHeadings: (headings: LessonHeading[]) => void;
+}) {
   const Component = use(loadLesson(slug, mod, lesson.id));
+  const ref = useRef<HTMLElement>(null);
+
+  // Give every section heading an anchor, list them for the outline and the header,
+  // and honour a #section in the address bar now that the sections exist.
+  useLayoutEffect(() => {
+    const found = collectHeadings(ref.current);
+    onHeadings(found);
+    const hash = decodeURIComponent(window.location.hash.slice(1));
+    if (hash && found.some((h) => h.id === hash)) {
+      requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView({ block: 'start' }));
+    }
+  }, [Component, onHeadings]);
+
   if (!Component) {
     return (
       <div className="mx-auto max-w-[45rem] px-4 py-16 sm:px-6">
@@ -99,7 +201,7 @@ function LessonBody({ slug, mod, lesson }: { slug: TopicSlug; mod: TopicModule; 
     );
   }
   return (
-    <article className="lesson px-4 pb-8 pt-6 sm:px-6">
+    <article ref={ref} className="lesson px-4 pb-8 pt-6 sm:px-6">
       <Component />
     </article>
   );

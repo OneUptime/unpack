@@ -10,6 +10,7 @@ const mod: TopicModule = {
     'traces-and-spans': () => import('./lessons/traces-and-spans'),
     'context-propagation': () => import('./lessons/context-propagation'),
     instrumentation: () => import('./lessons/instrumentation'),
+    'metrics-and-logs': () => import('./lessons/metrics-and-logs'),
     collector: () => import('./lessons/collector'),
     sampling: () => import('./lessons/sampling'),
   },

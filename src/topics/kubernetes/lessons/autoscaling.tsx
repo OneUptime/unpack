@@ -584,6 +584,7 @@ export default function Autoscaling() {
         question="An HPA targets 50% CPU. Three pods are averaging 100% of their CPU request. How many replicas will it ask for?"
         options={['4', '5', '6', '9']}
         answer={2}
+        ordered
         explain="ceil(3 × 100 / 50) = 6. Twice the pods means each gets half the load, which brings them back to the 50% target. The default policy allows doubling in a single step."
       />
 

@@ -774,7 +774,14 @@ export default function PromQL() {
           <code>avg(rate(http_requests_total[5m]))</code>,
         ]}
         answer={1}
-        explain="rate() needs a range vector and turns each pod’s counter into requests per second; sum() then adds the 20 pods together. The first option is a total since start, not a speed; the third is an error (no range); the fourth is the average per pod, not the total."
+        explain={
+          <>
+            <code>rate()</code> needs a range vector and turns each pod’s counter into requests per second;{' '}
+            <code>sum()</code> then adds the 20 pods together. Without <code>rate()</code> you get a total since start,
+            not a speed; <code>rate()</code> with no range is an error; and <code>avg()</code> gives the average per
+            pod, not the total.
+          </>
+        }
       />
 
       <Takeaways

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -166,24 +166,58 @@ export function Term({ children, def }: { children: React.ReactNode; def: React.
 /* Quiz                                                                */
 /* ------------------------------------------------------------------ */
 
+/** The plain text of a React node, used to seed the option order. */
+function textOf(node: React.ReactNode): string {
+  if (node == null || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  if (React.isValidElement(node)) return textOf((node.props as { children?: React.ReactNode }).children);
+  return '';
+}
+
+/**
+ * The order to show the options in. Authors tend to put the right answer second, so the answer
+ * moves to a slot chosen by a hash of the question: stable on every visit, different from one
+ * quiz to the next. The wrong options keep their written order around it.
+ */
+function optionOrder(question: React.ReactNode, count: number, answer: number, ordered: boolean): number[] {
+  const written = Array.from({ length: count }, (_, i) => i);
+  if (ordered || answer < 0 || answer >= count) return written;
+  let hash = 2166136261;
+  for (const ch of textOf(question)) {
+    hash ^= ch.codePointAt(0)!;
+    hash = Math.imul(hash, 16777619);
+  }
+  const others = written.filter((i) => i !== answer);
+  others.splice((hash >>> 0) % count, 0, answer);
+  return others;
+}
+
 export function Quiz({
   question,
   options,
   answer,
   explain,
+  ordered = false,
   onCorrect,
 }: {
   question: React.ReactNode;
   options: React.ReactNode[];
-  /** Index of the correct option. */
+  /** Index of the correct option, as written. The quiz may show it in another slot. */
   answer: number;
-  /** Why the answer is right (shown after any choice). */
+  /** Why the answer is right (shown after any choice). Name options by content, never by position. */
   explain: React.ReactNode;
+  /** Keep the written order, for options that form a sequence such as numbers. */
+  ordered?: boolean;
   onCorrect?: () => void;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   const answered = picked !== null;
   const correct = picked === answer;
+  const order = useMemo(
+    () => optionOrder(question, options.length, answer, ordered),
+    [question, options.length, answer, ordered],
+  );
 
   return (
     <div className="blk rounded-[22px] border border-line bg-surface p-5 shadow-sm sm:p-7">
@@ -193,7 +227,8 @@ export function Quiz({
       </div>
       <div className="mt-2.5 text-[18.5px] font-semibold leading-snug tracking-[-0.015em] text-ink">{question}</div>
       <div className="mt-5 grid gap-2">
-        {options.map((opt, i) => {
+        {order.map((i, slot) => {
+          const opt = options[i];
           const isPicked = picked === i;
           const isAnswer = i === answer;
           const state = !answered ? 'idle' : isAnswer ? 'right' : isPicked ? 'wrong' : 'other';
@@ -227,7 +262,7 @@ export function Quiz({
                   .filter(Boolean)
                   .join(' ')}
               >
-                {state === 'right' ? <Check className="size-4" /> : state === 'wrong' ? <X className="size-4" /> : String.fromCharCode(65 + i)}
+                {state === 'right' ? <Check className="size-4" /> : state === 'wrong' ? <X className="size-4" /> : String.fromCharCode(65 + slot)}
               </span>
               <span className="rich min-w-0 flex-1 text-ink-2">{opt}</span>
             </button>

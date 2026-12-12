@@ -9,6 +9,7 @@ import path from 'node:path';
 import { SITE_LIST } from '../src/data/sites.ts';
 import { CATALOG } from '../src/content/catalog.ts';
 import { faviconFor } from '../src/shell/favicon.ts';
+import { plainText } from '../src/content/richtext.ts';
 
 const distDir = path.resolve(process.cwd(), 'dist');
 const baseHtmlPath = path.join(distDir, 'index.html');
@@ -154,6 +155,32 @@ for (const site of SITE_LIST) {
       inLanguage: 'en',
     };
 
+    // The course, its lessons and what it teaches; plus the FAQ from the course page.
+    const graph = [
+      {
+        ...course,
+        ...(meta.outcomes?.length ? { teaches: meta.outcomes.map(plainText) } : {}),
+        hasPart: meta.lessons.map((l, i) => ({
+          '@type': 'LearningResource',
+          position: i + 1,
+          name: l.title,
+          url: `${origin}/${l.id}`,
+          description: l.summary,
+        })),
+      },
+    ];
+    if (meta.faq?.length) {
+      graph.push({
+        '@type': 'FAQPage',
+        url: home,
+        mainEntity: meta.faq.map((f) => ({
+          '@type': 'Question',
+          name: plainText(f.q),
+          acceptedAnswer: { '@type': 'Answer', text: plainText(f.a) },
+        })),
+      });
+    }
+
     fs.writeFileSync(
       path.join(sitesDir, `${site.slug}.html`),
       renderPage({
@@ -161,17 +188,7 @@ for (const site of SITE_LIST) {
         title: site.seoTitle,
         description: site.seoDescription,
         canonical: home,
-        structured: {
-          '@context': 'https://schema.org',
-          ...course,
-          hasPart: meta.lessons.map((l, i) => ({
-            '@type': 'LearningResource',
-            position: i + 1,
-            name: l.title,
-            url: `${origin}/${l.id}`,
-            description: l.summary,
-          })),
-        },
+        structured: { '@context': 'https://schema.org', '@graph': graph },
       }),
     );
     pages++;

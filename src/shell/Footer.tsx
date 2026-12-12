@@ -2,9 +2,10 @@ import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { SITES, TOPIC_SITES, type SiteSlug } from '../data/sites';
 import { accentStyle } from './accent';
-import { GitHubMark, OneUptimeLogo, UnpackMark } from './Brand';
+import { ByOneUptime, GitHubMark, OneUptimeLogo, UnpackMark } from './Brand';
 import { ThemeToggle } from './Header';
 import { Link } from './Link';
+import { oneUptimeHome, withUtm } from './oneuptime';
 
 export function Footer({ site }: { site: SiteSlug }) {
   const cta = SITES[site].oneUptimeCta;
@@ -13,10 +14,14 @@ export function Footer({ site }: { site: SiteSlug }) {
       <div className="mx-auto max-w-[84rem] px-4 pb-10 pt-16 sm:px-6 lg:px-8">
         <div className="grid gap-12 lg:grid-cols-[1.1fr_2fr]">
           <div>
-            <Link to={{ site: 'hub' }} className="inline-flex items-center gap-2.5">
-              <UnpackMark className="size-9 text-ink" />
-              <span className="text-[26px] font-[720] tracking-[-0.045em] text-ink">unpack</span>
-            </Link>
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
+              <Link to={{ site: 'hub' }} className="inline-flex items-center gap-2.5">
+                <UnpackMark className="size-9 text-ink" />
+                <span className="text-[26px] font-[720] tracking-[-0.045em] text-ink">unpack</span>
+              </Link>
+              <span aria-hidden="true" className="h-6 w-px bg-line-2" />
+              <ByOneUptime site={site} placement="footer" className="text-[14px]" logoClassName="h-[19px] w-auto" />
+            </div>
             <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-ink-3">
               Free, visual, interactive guides to how modern software actually works. Open source and made with care
               by the team at OneUptime.
@@ -25,7 +30,7 @@ export function Footer({ site }: { site: SiteSlug }) {
               <a
                 href="https://github.com/OneUptime/unpack"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener"
                 className="inline-flex h-9 items-center gap-2 rounded-full border border-line-2 bg-surface px-3.5 text-[13px] font-medium text-ink-2 shadow-xs transition hover:text-ink"
               >
                 <GitHubMark className="size-4" />
@@ -52,14 +57,14 @@ export function Footer({ site }: { site: SiteSlug }) {
             </div>
             <div>
               <div className="eyebrow text-ink-4">Made by</div>
-              <a href="https://oneuptime.com" target="_blank" rel="noreferrer" className="mt-4 inline-block">
+              <a href={oneUptimeHome(site, 'footer')} target="_blank" rel="noopener" className="mt-4 inline-block">
                 <OneUptimeLogo className="h-6 w-auto" />
               </a>
               <p className="mt-3 text-[13.5px] leading-relaxed text-ink-3">{cta.body}</p>
               <a
-                href={cta.primaryHref}
+                href={withUtm(cta.primaryHref, site, 'footer')}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener"
                 className="mt-4 inline-flex items-center gap-1 text-[13.5px] font-semibold text-ink underline decoration-line-3 underline-offset-4 hover:decoration-ink"
               >
                 {cta.primaryLabel}

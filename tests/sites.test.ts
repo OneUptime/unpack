@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DOMAIN_TO_SLUG, REDIRECT_DOMAINS, SITE_LIST, SITES, TOPIC_SITES } from '../src/data/sites';
 import { CATALOG, TOTAL_LESSONS, getLesson, lessonIndex } from '../src/content/catalog';
 import { isLocalOrPreviewHost, parseRoute, resolveCurrentSiteSlug, routeHref } from '../src/utils/router';
+import { oneUptimeHome, utmSource, withUtm } from '../src/shell/oneuptime';
 
 describe('Site registry', () => {
   it('has the hub plus 11 topic sites, each on its own domain', () => {
@@ -47,6 +48,33 @@ describe('Site registry', () => {
       expect(s.accent).toMatch(/^#[0-9a-f]{6}$/i);
       expect(s.accentDark).toMatch(/^#[0-9a-f]{6}$/i);
     }
+  });
+});
+
+describe('OneUptime links', () => {
+  it('tags every link with the site it came from', () => {
+    expect(utmSource('docker')).toBe('unpack-docker');
+    expect(utmSource('kubernetes')).toBe('unpack-kubernetes');
+    expect(utmSource('hub')).toBe('unpack');
+    for (const site of SITE_LIST) {
+      const url = new URL(oneUptimeHome(site.slug, 'header'));
+      expect(url.hostname).toBe('oneuptime.com');
+      expect(url.searchParams.get('utm_source')).toBe(utmSource(site.slug));
+      expect(url.searchParams.get('utm_medium')).toBe('referral');
+      expect(url.searchParams.get('utm_campaign')).toBe('unpack');
+      expect(url.searchParams.get('utm_content')).toBe('header');
+    }
+  });
+
+  it('keeps existing query parameters and leaves other hosts alone', () => {
+    const tagged = new URL(withUtm('https://oneuptime.com/product/apm?ref=unpackdocker', 'docker', 'cta'));
+    expect(tagged.pathname).toBe('/product/apm');
+    expect(tagged.searchParams.get('ref')).toBe('unpackdocker');
+    expect(tagged.searchParams.get('utm_source')).toBe('unpack-docker');
+    expect(tagged.searchParams.get('utm_content')).toBe('cta');
+    expect(withUtm('https://app.oneuptime.com/accounts/register', 'sre', 'footer')).toContain('utm_source=unpack-sre');
+    expect(withUtm('https://github.com/OneUptime/oneuptime', 'docker', 'cta')).toBe('https://github.com/OneUptime/oneuptime');
+    expect(withUtm('not a url', 'docker', 'cta')).toBe('not a url');
   });
 });
 

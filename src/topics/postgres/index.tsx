@@ -11,6 +11,7 @@ const mod: TopicModule = {
     mvcc: () => import('./lessons/mvcc'),
     transactions: () => import('./lessons/transactions'),
     wal: () => import('./lessons/wal'),
+    'replication-and-backups': () => import('./lessons/replication-and-backups'),
     'explain-and-pooling': () => import('./lessons/explain-and-pooling'),
   },
 };
