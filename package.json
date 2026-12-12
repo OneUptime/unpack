@@ -1,7 +1,7 @@
 {
   "name": "unpack",
   "version": "1.0.0",
-  "description": "",
+  "description": "Free, visual, interactive guides to how modern software works. By OneUptime.",
   "main": "index.js",
   "scripts": {
     "test": "vitest run",
@@ -17,8 +17,11 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "Apache-2.0",
   "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
   "bugs": {
     "url": "https://github.com/OneUptime/unpack/issues"
   },

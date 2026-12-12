@@ -1,1 +1,0 @@
-{"Browser resolves DNS, completes TCP 3-way handshake, negotiates TLS 1.3, and hits the edge load balancer.":"浏览器解析 DNS，完成 TCP 三次握手，协商 TLS 1.3，并到达边缘负载均衡器。","DNS, TCP & TLS 1.3":"DNS、TCP 与 TLS 1.3","Open":"打开","Stage":"阶段","Step":"步骤","interactive labs · ~":"个交互式实验 · ~","min":"分钟","ms":"毫秒","ms elapsed":"毫秒已耗时"}

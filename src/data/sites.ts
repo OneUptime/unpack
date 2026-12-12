@@ -1,58 +1,55 @@
 export type SiteSlug =
   | 'hub'
+  | 'linux'
+  | 'networking'
   | 'docker'
   | 'kubernetes'
-  | 'networking'
-  | 'opentelemetry'
-  | 'observability'
-  | 'sre'
-  | 'prometheus'
-  | 'linux'
   | 'terraform'
   | 'postgres'
+  | 'opentelemetry'
+  | 'prometheus'
+  | 'observability'
+  | 'sre'
   | 'mcp';
 
-export type Difficulty = 'Beginner' | 'Intermediate' | 'Advanced';
+export type TopicSlug = Exclude<SiteSlug, 'hub'>;
 
-export interface ChapterMeta {
-  id: string;
-  number: string;
-  title: string;
-  difficulty: Difficulty;
-  readTime: string;
-}
+export type SiteIconName =
+  | 'PackageOpen'
+  | 'Terminal'
+  | 'Network'
+  | 'Container'
+  | 'ShipWheel'
+  | 'Layers'
+  | 'Database'
+  | 'Waypoints'
+  | 'Flame'
+  | 'Telescope'
+  | 'LifeBuoy'
+  | 'Plug';
+
+export type Shelf = 'Foundations' | 'Build & run' | 'Data' | 'See inside' | 'Keep it running' | 'AI';
 
 export interface SiteConfig {
   slug: SiteSlug;
+  /** Position in the Unpack series (1-11). The hub is 0. */
+  volume: number;
   domain: string;
   aliases?: string[];
+  /** Brand name, e.g. "UnpackDocker". */
   name: string;
+  /** Plain topic name, e.g. "Docker". */
   topic: string;
-  shortTitle: string;
+  /** Short hero promise. */
   tagline: string;
+  /** Two-sentence description used on cards and the topic home. */
   description: string;
-  category: 'Hub' | 'Core Infra' | 'Observability' | 'Operations & Data' | 'AI & Protocols';
+  shelf: Shelf | 'Hub';
+  /** Accent for light mode. */
   accent: string;
-  accentLight: string;
-  accentSoft: string;
-  accentBorder: string;
-  gradientFrom: string;
-  gradientTo: string;
-  labCount: number;
-  estimatedMinutes: number;
-  iconName:
-    | 'Boxes'
-    | 'Container'
-    | 'Network'
-    | 'Activity'
-    | 'Eye'
-    | 'ShieldAlert'
-    | 'Flame'
-    | 'Terminal'
-    | 'Layers'
-    | 'Database'
-    | 'Plug'
-    | 'Compass';
+  /** Accent for dark mode (lighter). */
+  accentDark: string;
+  icon: SiteIconName;
   oneUptimeCta: {
     headline: string;
     body: string;
@@ -68,394 +65,310 @@ export interface SiteConfig {
 export const SITES: Record<SiteSlug, SiteConfig> = {
   hub: {
     slug: 'hub',
+    volume: 0,
     domain: 'unpackdev.com',
-    name: 'UnpackDev',
-    topic: 'Modern Engineering',
-    shortTitle: 'UnpackDev Hub',
-    tagline: 'Interactive visual guides to the systems that run the internet.',
+    name: 'Unpack',
+    topic: 'Modern Software',
+    tagline: 'See how modern software actually works.',
     description:
-      'Open-source, hands-on visual learning guides covering Docker, Kubernetes, Networking, OpenTelemetry, Observability, SRE, Prometheus, Linux, Terraform, PostgreSQL, and MCP — from first principles to production.',
-    category: 'Hub',
-    accent: '#16a34a',
-    accentLight: '#7ed957',
-    accentSoft: 'rgba(126, 217, 87, 0.14)',
-    accentBorder: 'rgba(22, 163, 74, 0.3)',
-    gradientFrom: '#059669',
-    gradientTo: '#7ed957',
-    labCount: 60,
-    estimatedMinutes: 360,
-    iconName: 'Compass',
+      'Free, visual, interactive guides to the systems that run the internet — from the Linux kernel to AI agents. Watch it move, poke at it, and understand it for good.',
+    shelf: 'Hub',
+    accent: '#0b0b0f',
+    accentDark: '#f4f4f5',
+    icon: 'PackageOpen',
     oneUptimeCta: {
-      headline: 'Monitor, observe, and respond in one open-source platform.',
-      body: 'Every system you unpack here eventually runs in production. OneUptime unifies uptime monitoring, OpenTelemetry logs/metrics/traces, incidents, on-call, status pages, and AI SRE.',
-      primaryLabel: 'Try OneUptime Free',
+      headline: 'Everything you learn here, monitored in one open-source platform.',
+      body: 'OneUptime brings uptime monitoring, OpenTelemetry logs, metrics and traces, incidents, on-call, status pages and an AI SRE together — free to start and fully open source.',
+      primaryLabel: 'Try OneUptime free',
       primaryHref: 'https://oneuptime.com/accounts/register?ref=unpackdev',
       secondaryLabel: 'Star on GitHub',
       secondaryHref: 'https://github.com/OneUptime/oneuptime',
     },
-    seoTitle: 'UnpackDev — Interactive Visual Guides to Modern Engineering | by OneUptime',
+    seoTitle: 'Unpack — See how modern software actually works | by OneUptime',
     seoDescription:
-      'Master Docker, Kubernetes, Networking, OpenTelemetry, Observability, SRE, Prometheus, Linux, Terraform, Postgres, and MCP with interactive visual simulations.',
-  },
-  docker: {
-    slug: 'docker',
-    domain: 'unpackdocker.com',
-    name: 'UnpackDocker',
-    topic: 'Docker',
-    shortTitle: 'Docker',
-    tagline: 'Containers, image layers, networking, volumes & kernel internals — unpacked visually.',
-    description:
-      'Go from zero to production-ready containers: explore how images stack with UnionFS, watch layer caching in real time, trace virtual bridge networks, shrink builds with multi-stage Dockerfiles, and inspect Linux namespaces & cgroups.',
-    category: 'Core Infra',
-    accent: '#0284c7',
-    accentLight: '#38bdf8',
-    accentSoft: 'rgba(2, 132, 199, 0.12)',
-    accentBorder: 'rgba(2, 132, 199, 0.28)',
-    gradientFrom: '#0284c7',
-    gradientTo: '#06b6d4',
-    labCount: 6,
-    estimatedMinutes: 35,
-    iconName: 'Container',
-    oneUptimeCta: {
-      headline: 'Monitor your Docker hosts & containers effortlessly.',
-      body: 'OneUptime monitors Docker containers, CPU/RAM pressure, logs, and uptime — and you can even self-host OneUptime itself with a single Docker Compose command.',
-      primaryLabel: 'Monitor Docker with OneUptime',
-      primaryHref: 'https://oneuptime.com/accounts/register?ref=unpackdocker',
-      secondaryLabel: 'Self-Host via Docker Compose',
-      secondaryHref: 'https://oneuptime.com/docs/installation/docker-compose',
-    },
-    seoTitle: 'UnpackDocker — Interactive Visual Guide to Docker (Beginner to Advanced)',
-    seoDescription:
-      'Learn Docker visually with interactive simulations for containers vs VMs, Dockerfile layer caching, networking, volumes, multi-stage builds, and Linux cgroups.',
-  },
-  kubernetes: {
-    slug: 'kubernetes',
-    domain: 'unpackkubernetes.com',
-    aliases: ['unpackk8s.com'],
-    name: 'UnpackKubernetes',
-    topic: 'Kubernetes',
-    shortTitle: 'Kubernetes',
-    tagline: 'Control planes, reconciliation loops, scheduling, networking & debugging — animated live.',
-    description:
-      'Understand Kubernetes from the inside out: watch the reconciliation loop self-heal crashed pods, simulate rolling updates and probes, pack pods onto nodes with requests/limits, trigger HPA autoscaling, and debug CrashLoopBackOff visually.',
-    category: 'Core Infra',
-    accent: '#4f46e5',
-    accentLight: '#818cf8',
-    accentSoft: 'rgba(79, 70, 229, 0.12)',
-    accentBorder: 'rgba(79, 70, 229, 0.28)',
-    gradientFrom: '#4f46e5',
-    gradientTo: '#7c3aed',
-    labCount: 6,
-    estimatedMinutes: 45,
-    iconName: 'Boxes',
-    oneUptimeCta: {
-      headline: 'Full-stack Kubernetes monitoring & OpenTelemetry in one Helm install.',
-      body: 'Track node health, pod restarts, OOMKilled events, cluster logs, metrics, and traces in OneUptime — open-source and Helm-ready.',
-      primaryLabel: 'Monitor Kubernetes Free',
-      primaryHref: 'https://oneuptime.com/accounts/register?ref=unpackkubernetes',
-      secondaryLabel: 'Kubernetes Helm Docs',
-      secondaryHref: 'https://oneuptime.com/docs/installation/kubernetes',
-    },
-    seoTitle: 'UnpackKubernetes — Interactive Visual Guide to Kubernetes (Beginner to Advanced)',
-    seoDescription:
-      'Master Kubernetes interactively: control plane reconciliation, pods, deployments, services, ingress, scheduling, HPA autoscaling, and CrashLoopBackOff troubleshooting.',
-  },
-  networking: {
-    slug: 'networking',
-    domain: 'unpacknetworking.com',
-    name: 'UnpackNetworking',
-    topic: 'Networking',
-    shortTitle: 'Networking',
-    tagline: 'DNS, TCP, TLS 1.3, CIDR subnets, load balancers & HTTP/3 — watch every packet move.',
-    description:
-      'Demystify how bytes cross the planet: trace a live browser request from DNS to TLS 1.3, peel OSI encapsulation layers, slice IPv4 CIDR bitmasks interactively, inject TCP packet loss, and race HTTP/1.1 vs HTTP/2 vs HTTP/3.',
-    category: 'Core Infra',
-    accent: '#059669',
-    accentLight: '#34d399',
-    accentSoft: 'rgba(5, 150, 105, 0.12)',
-    accentBorder: 'rgba(5, 150, 105, 0.28)',
-    gradientFrom: '#059669',
-    gradientTo: '#14b8a6',
-    labCount: 6,
-    estimatedMinutes: 40,
-    iconName: 'Network',
-    oneUptimeCta: {
-      headline: 'Monitor DNS, SSL/TLS certificates, ports, and global HTTP latency.',
-      body: 'Catch expiring certificates, DNS hijacks, and regional routing failures from global probes before your customers do — with OneUptime.',
-      primaryLabel: 'Start Monitoring Free',
-      primaryHref: 'https://oneuptime.com/accounts/register?ref=unpacknetworking',
-      secondaryLabel: 'Explore Synthetic Monitoring',
-      secondaryHref: 'https://oneuptime.com/docs/monitor/create-monitor',
-    },
-    seoTitle: 'UnpackNetworking — Interactive Visual Guide to Computer Networking',
-    seoDescription:
-      'Learn networking interactively: live packet journey, OSI encapsulation, CIDR subnet bitmask calculator, recursive DNS, TCP congestion control, TLS 1.3, and HTTP/3.',
-  },
-  opentelemetry: {
-    slug: 'opentelemetry',
-    domain: 'unpackopentelemetry.com',
-    aliases: ['unpackotel.com'],
-    name: 'UnpackOpenTelemetry',
-    topic: 'OpenTelemetry',
-    shortTitle: 'OpenTelemetry',
-    tagline: 'Traces, metrics, logs, context propagation & Collector pipelines — built interactively.',
-    description:
-      'Master vendor-neutral telemetry end to end: watch a single failing request light up correlated traces, logs, and metrics, inspect W3C traceparent headers, build live OTel Collector YAML pipelines, and compare head vs tail sampling.',
-    category: 'Observability',
-    accent: '#7c3aed',
-    accentLight: '#a78bfa',
-    accentSoft: 'rgba(124, 58, 237, 0.12)',
-    accentBorder: 'rgba(124, 58, 237, 0.28)',
-    gradientFrom: '#7c3aed',
-    gradientTo: '#ec4899',
-    labCount: 5,
-    estimatedMinutes: 35,
-    iconName: 'Activity',
-    oneUptimeCta: {
-      headline: 'Point your OTLP exporter straight at OneUptime.',
-      body: 'OneUptime is natively built on OpenTelemetry — ingest traces, logs, metrics, exceptions, and profiles with zero proprietary agents and transparent pricing.',
-      primaryLabel: 'Send OTel to OneUptime',
-      primaryHref: 'https://oneuptime.com/accounts/register?ref=unpackopentelemetry',
-      secondaryLabel: 'OpenTelemetry Docs',
-      secondaryHref: 'https://oneuptime.com/docs/telemetry/open-telemetry',
-    },
-    seoTitle: 'UnpackOpenTelemetry — Interactive Guide to OpenTelemetry (OTel)',
-    seoDescription:
-      'Learn OpenTelemetry visually: unified traces/metrics/logs, W3C traceparent propagation, interactive OTel Collector config builder, and head vs tail sampling.',
-  },
-  observability: {
-    slug: 'observability',
-    domain: 'unpackobservability.com',
-    name: 'UnpackObservability',
-    topic: 'Observability',
-    shortTitle: 'Observability',
-    tagline: 'Unknown-unknowns, RED/USE dashboards, flamegraphs, high cardinality & calm alerting.',
-    description:
-      'Move beyond basic up/down checks: diagnose subtle production bugs with high-cardinality exploration, navigate CPU flamegraphs, simulate RED & USE dashboards under failure, and eliminate alert fatigue.',
-    category: 'Observability',
-    accent: '#6d28d9',
-    accentLight: '#c084fc',
-    accentSoft: 'rgba(109, 40, 217, 0.12)',
-    accentBorder: 'rgba(109, 40, 217, 0.28)',
-    gradientFrom: '#6d28d9',
-    gradientTo: '#3b82f6',
-    labCount: 5,
-    estimatedMinutes: 35,
-    iconName: 'Eye',
-    oneUptimeCta: {
-      headline: 'Replace 6 fragmented observability tools with one open-source platform.',
-      body: 'Logs, metrics, traces, exceptions, continuous profiling, real user monitoring, status pages, and on-call — unified in OneUptime.',
-      primaryLabel: 'Try OneUptime Free',
-      primaryHref: 'https://oneuptime.com/accounts/register?ref=unpackobservability',
-      secondaryLabel: 'Explore on GitHub',
-      secondaryHref: 'https://github.com/OneUptime/oneuptime',
-    },
-    seoTitle: 'UnpackObservability — Interactive Visual Guide to Modern Observability',
-    seoDescription:
-      'Master observability end to end: monitoring vs observability, logs/metrics/traces/profiling flamegraphs, RED & USE dashboards, high cardinality, and calm alerting.',
-  },
-  sre: {
-    slug: 'sre',
-    domain: 'unpacksre.com',
-    name: 'UnpackSRE',
-    topic: 'SRE',
-    shortTitle: 'SRE',
-    tagline: 'SLOs, error budgets, burn-rate alerts, on-call rotations & blameless postmortems.',
-    description:
-      'Learn Site Reliability Engineering hands-on: calculate exact error budgets from 99% to 99.999%, simulate multi-window burn-rate alerts, walk through a live P1 incident command timeline, test canary rollbacks, and write blameless postmortems.',
-    category: 'Operations & Data',
-    accent: '#e11d48',
-    accentLight: '#fb7185',
-    accentSoft: 'rgba(225, 29, 72, 0.12)',
-    accentBorder: 'rgba(225, 29, 72, 0.28)',
-    gradientFrom: '#e11d48',
-    gradientTo: '#f97316',
-    labCount: 6,
-    estimatedMinutes: 40,
-    iconName: 'ShieldAlert',
-    oneUptimeCta: {
-      headline: 'Run incidents, on-call schedules, status pages & AI SRE in one place.',
-      body: 'When an SLO burns fast, OneUptime pages the right engineer, opens an incident timeline, investigates root cause with AI, and updates your status page.',
-      primaryLabel: 'Start with OneUptime SRE',
-      primaryHref: 'https://oneuptime.com/accounts/register?ref=unpacksre',
-      secondaryLabel: 'Incidents & On-Call Docs',
-      secondaryHref: 'https://oneuptime.com/docs/incidents/index',
-    },
-    seoTitle: 'UnpackSRE — Interactive Visual Guide to Site Reliability Engineering',
-    seoDescription:
-      'Master SRE interactively: SLA/SLO error budget calculator, burn-rate alerting, incident command lifecycle, on-call escalations, canary rollouts, and blameless postmortems.',
-  },
-  prometheus: {
-    slug: 'prometheus',
-    domain: 'unpackprometheus.com',
-    name: 'UnpackPrometheus',
-    topic: 'Prometheus',
-    shortTitle: 'Prometheus',
-    tagline: 'Pull scraping, Counters/Histograms, PromQL queries, TSDB internals & Alertmanager.',
-    description:
-      'Master time-series metrics end to end: watch Prometheus scrape targets, fire live requests to compare Counters, Gauges, and Histograms, test real PromQL expressions, inspect TSDB WAL & blocks, and tame cardinality explosions.',
-    category: 'Observability',
-    accent: '#ea580c',
-    accentLight: '#fb923c',
-    accentSoft: 'rgba(234, 88, 12, 0.12)',
-    accentBorder: 'rgba(234, 88, 12, 0.28)',
-    gradientFrom: '#ea580c',
-    gradientTo: '#f59e0b',
-    labCount: 5,
-    estimatedMinutes: 35,
-    iconName: 'Flame',
-    oneUptimeCta: {
-      headline: 'Long-term metrics storage, dashboards & alerting without TSDB headaches.',
-      body: 'Ingest Prometheus & OpenTelemetry metrics into OneUptime for high-availability retention, unified dashboards, and instant on-call alerting.',
-      primaryLabel: 'Try OneUptime Metrics',
-      primaryHref: 'https://oneuptime.com/accounts/register?ref=unpackprometheus',
-      secondaryLabel: 'Telemetry Docs',
-      secondaryHref: 'https://oneuptime.com/docs/telemetry/open-telemetry',
-    },
-    seoTitle: 'UnpackPrometheus — Interactive Visual Guide to Prometheus & PromQL',
-    seoDescription:
-      'Learn Prometheus visually: pull scraping, Counter/Gauge/Histogram/Summary lab, interactive PromQL playground, TSDB WAL & compaction, cardinality, and Alertmanager.',
+      'Free, visual, interactive guides to Linux, Networking, Docker, Kubernetes, Terraform, PostgreSQL, OpenTelemetry, Prometheus, Observability, SRE and MCP.',
   },
   linux: {
     slug: 'linux',
+    volume: 1,
     domain: 'unpacklinux.com',
     name: 'UnpackLinux',
     topic: 'Linux',
-    shortTitle: 'Linux',
-    tagline: 'Syscalls, processes, virtual memory, inodes, permissions, load average & cgroups.',
+    tagline: 'The operating system under everything, made visible.',
     description:
-      'See what really happens inside Linux: trace syscalls across Ring 3 and Ring 0, send signals to process trees, watch Page Cache & OOM Killer manage RAM, master chmod/inodes, decode CPU load averages, and inspect namespaces & cgroups.',
-    category: 'Core Infra',
-    accent: '#d97706',
-    accentLight: '#fbbf24',
-    accentSoft: 'rgba(217, 119, 6, 0.12)',
-    accentBorder: 'rgba(217, 119, 6, 0.28)',
-    gradientFrom: '#d97706',
-    gradientTo: '#eab308',
-    labCount: 6,
-    estimatedMinutes: 45,
-    iconName: 'Terminal',
+      'Processes, memory, files and the kernel — the ideas every other tool is built on. See what really happens when you run a command.',
+    shelf: 'Foundations',
+    accent: '#ca8a04',
+    accentDark: '#facc15',
+    icon: 'Terminal',
     oneUptimeCta: {
-      headline: 'Watch every Linux host with the lightweight OneUptime Infrastructure Agent.',
-      body: 'Track CPU saturation, memory pressure, disk I/O, systemd services, and server logs across your entire Linux fleet in real time.',
-      primaryLabel: 'Monitor Linux Servers Free',
+      headline: 'Watch every Linux server with one lightweight agent.',
+      body: 'OneUptime tracks CPU, memory pressure, disk, processes and logs across your whole fleet — and alerts the right person before a box tips over.',
+      primaryLabel: 'Monitor Linux servers free',
       primaryHref: 'https://oneuptime.com/accounts/register?ref=unpacklinux',
       secondaryLabel: 'View on GitHub',
       secondaryHref: 'https://github.com/OneUptime/oneuptime',
     },
-    seoTitle: 'UnpackLinux — Interactive Visual Guide to Linux Internals & Administration',
+    seoTitle: 'UnpackLinux — Linux internals, explained visually | by OneUptime',
     seoDescription:
-      'Learn Linux visually from beginner to advanced: user vs kernel syscalls, processes & signals, virtual memory & OOM killer, inodes & chmod, load average, and cgroups.',
+      'Learn Linux visually: the kernel and system calls, processes and signals, files and permissions, memory and the OOM killer, CPU load, namespaces and cgroups.',
+  },
+  networking: {
+    slug: 'networking',
+    volume: 2,
+    domain: 'unpacknetworking.com',
+    name: 'UnpackNetworking',
+    topic: 'Networking',
+    tagline: 'How a click crosses the planet, one packet at a time.',
+    description:
+      'DNS, IP, TCP, TLS and HTTP — the relay race behind every web request. Follow a single click from your browser to a server and back.',
+    shelf: 'Foundations',
+    accent: '#059669',
+    accentDark: '#34d399',
+    icon: 'Network',
+    oneUptimeCta: {
+      headline: 'Know the moment DNS, TLS or latency breaks — anywhere.',
+      body: 'OneUptime probes your endpoints from around the world, watches certificates and DNS, and pages you before customers notice.',
+      primaryLabel: 'Start monitoring free',
+      primaryHref: 'https://oneuptime.com/accounts/register?ref=unpacknetworking',
+      secondaryLabel: 'Synthetic monitoring docs',
+      secondaryHref: 'https://oneuptime.com/docs/monitor/create-monitor',
+    },
+    seoTitle: 'UnpackNetworking — How the internet works, explained visually | by OneUptime',
+    seoDescription:
+      'Learn networking visually: what happens when you open a URL, packets and layers, IP addresses and subnets, DNS, TCP, TLS and HTTP/3.',
+  },
+  docker: {
+    slug: 'docker',
+    volume: 3,
+    domain: 'unpackdocker.com',
+    name: 'UnpackDocker',
+    topic: 'Docker',
+    tagline: 'Containers, finally explained.',
+    description:
+      'Images, layers, volumes and networks — shown, not told. Learn what a container really is and how to ship one to production with confidence.',
+    shelf: 'Build & run',
+    accent: '#0284c7',
+    accentDark: '#38bdf8',
+    icon: 'Container',
+    oneUptimeCta: {
+      headline: 'Know when a container is sick before your users do.',
+      body: 'OneUptime watches containers, hosts, logs and uptime in one place — and you can self-host it with a single Docker Compose command.',
+      primaryLabel: 'Monitor Docker free',
+      primaryHref: 'https://oneuptime.com/accounts/register?ref=unpackdocker',
+      secondaryLabel: 'Self-host with Compose',
+      secondaryHref: 'https://oneuptime.com/docs/installation/docker-compose',
+    },
+    seoTitle: 'UnpackDocker — Docker and containers, explained visually | by OneUptime',
+    seoDescription:
+      'Learn Docker visually: what a container really is, images and layers, the container lifecycle, volumes, networking, namespaces and cgroups, and production-ready images.',
+  },
+  kubernetes: {
+    slug: 'kubernetes',
+    volume: 4,
+    domain: 'unpackkubernetes.com',
+    aliases: ['unpackk8s.com'],
+    name: 'UnpackKubernetes',
+    topic: 'Kubernetes',
+    tagline: 'How Kubernetes keeps your apps alive.',
+    description:
+      'Desired state, scheduling, services and self-healing — animated. Watch the control plane notice a failure and fix it before you can.',
+    shelf: 'Build & run',
+    accent: '#4f46e5',
+    accentDark: '#818cf8',
+    icon: 'ShipWheel',
+    oneUptimeCta: {
+      headline: 'See every node, pod and restart in one place.',
+      body: 'OneUptime collects Kubernetes metrics, events, logs and traces with one Helm install, then turns them into alerts, incidents and status pages.',
+      primaryLabel: 'Monitor Kubernetes free',
+      primaryHref: 'https://oneuptime.com/accounts/register?ref=unpackkubernetes',
+      secondaryLabel: 'Helm install docs',
+      secondaryHref: 'https://oneuptime.com/docs/installation/kubernetes',
+    },
+    seoTitle: 'UnpackKubernetes — Kubernetes, explained visually | by OneUptime',
+    seoDescription:
+      'Learn Kubernetes visually: desired state and the control loop, the control plane, pods and deployments, services, scheduling, autoscaling and debugging.',
   },
   terraform: {
     slug: 'terraform',
+    volume: 5,
     domain: 'unpackterraform.com',
     name: 'UnpackTerraform',
     topic: 'Terraform',
-    shortTitle: 'Terraform',
-    tagline: 'DAG dependency graphs, state drift, remote locking, lifecycle rules & IaC workflows.',
+    tagline: 'Infrastructure you can read, review and replay.',
     description:
-      'Understand Infrastructure as Code clearly: watch Terraform construct and execute parallel resource DAGs, simulate console drift and remote state locks, test zero-downtime lifecycle rules, and codify monitoring as code.',
-    category: 'Operations & Data',
-    accent: '#7e22ce',
-    accentLight: '#c084fc',
-    accentSoft: 'rgba(126, 34, 206, 0.12)',
-    accentBorder: 'rgba(126, 34, 206, 0.28)',
-    gradientFrom: '#7e22ce',
-    gradientTo: '#6366f1',
-    labCount: 5,
-    estimatedMinutes: 35,
-    iconName: 'Layers',
+      'Plans, state and the dependency graph — the ideas behind infrastructure as code. See exactly what Terraform does before it touches your cloud.',
+    shelf: 'Build & run',
+    accent: '#7c3aed',
+    accentDark: '#a78bfa',
+    icon: 'Layers',
     oneUptimeCta: {
-      headline: 'Manage monitors, status pages & on-call schedules as Terraform code.',
-      body: 'Use the official OneUptime Terraform provider to version-control your entire observability and incident setup right alongside your cloud infrastructure.',
+      headline: 'Manage monitors, on-call and status pages as code.',
+      body: 'The OneUptime Terraform provider lets you version your monitoring and incident setup right next to the infrastructure it watches.',
       primaryLabel: 'Try OneUptime + Terraform',
       primaryHref: 'https://oneuptime.com/accounts/register?ref=unpackterraform',
-      secondaryLabel: 'API & Terraform Docs',
+      secondaryLabel: 'API & Terraform docs',
       secondaryHref: 'https://oneuptime.com/docs/api-reference/api-reference',
     },
-    seoTitle: 'UnpackTerraform — Interactive Visual Guide to Terraform & Infrastructure as Code',
+    seoTitle: 'UnpackTerraform — Terraform and IaC, explained visually | by OneUptime',
     seoDescription:
-      'Master Terraform interactively: init/plan/apply DAG visualizer, state file & drift simulator, remote state locking, lifecycle rules, modules, and GitOps workflows.',
+      'Learn Terraform visually: infrastructure as code, plan and apply, the dependency graph, state and drift, locking, lifecycle rules and modules.',
   },
   postgres: {
     slug: 'postgres',
+    volume: 6,
     domain: 'unpackpostgres.com',
     name: 'UnpackPostgres',
     topic: 'PostgreSQL',
-    shortTitle: 'PostgreSQL',
-    tagline: 'Query planners, B-Tree indexes, MVCC & VACUUM, WAL crash recovery & isolation levels.',
+    tagline: 'What really happens inside your database.',
     description:
-      'Look inside the world’s favorite relational database: race Sequential Scans against B-Tree indexes, watch MVCC row versions pile up and get cleaned by AUTOVACUUM, crash and recover via WAL, test transaction isolation anomalies, and read EXPLAIN ANALYZE.',
-    category: 'Operations & Data',
-    accent: '#1d4ed8',
-    accentLight: '#60a5fa',
-    accentSoft: 'rgba(29, 78, 216, 0.12)',
-    accentBorder: 'rgba(29, 78, 216, 0.28)',
-    gradientFrom: '#1d4ed8',
-    gradientTo: '#0284c7',
-    labCount: 6,
-    estimatedMinutes: 45,
-    iconName: 'Database',
+      'Query plans, indexes, MVCC and the write-ahead log — the machinery behind every SELECT. Learn why queries are fast, slow, or stuck.',
+    shelf: 'Data',
+    accent: '#2563eb',
+    accentDark: '#60a5fa',
+    icon: 'Database',
     oneUptimeCta: {
-      headline: 'Catch slow Postgres queries, connection exhaustion & lock contention early.',
-      body: 'OneUptime monitors PostgreSQL health, query latency via OpenTelemetry traces, and server metrics — and powers its own core metadata on Postgres.',
-      primaryLabel: 'Monitor Postgres Free',
+      headline: 'Catch slow queries and connection storms early.',
+      body: 'OneUptime traces queries with OpenTelemetry, watches Postgres health and alerts on latency and saturation before they become outages.',
+      primaryLabel: 'Monitor Postgres free',
       primaryHref: 'https://oneuptime.com/accounts/register?ref=unpackpostgres',
       secondaryLabel: 'Explore OneUptime',
       secondaryHref: 'https://oneuptime.com',
     },
-    seoTitle: 'UnpackPostgres — Interactive Visual Guide to PostgreSQL Internals',
+    seoTitle: 'UnpackPostgres — PostgreSQL internals, explained visually | by OneUptime',
     seoDescription:
-      'Learn PostgreSQL visually from beginner to advanced: query planner, B-Tree vs Seq Scan race, MVCC & AUTOVACUUM simulator, WAL crash recovery, isolation levels, and EXPLAIN.',
+      'Learn PostgreSQL visually: how a query runs, B-tree indexes, MVCC and VACUUM, transactions and isolation, the WAL and crash recovery, and EXPLAIN.',
+  },
+  opentelemetry: {
+    slug: 'opentelemetry',
+    volume: 7,
+    domain: 'unpackopentelemetry.com',
+    aliases: ['unpackotel.com'],
+    name: 'UnpackOpenTelemetry',
+    topic: 'OpenTelemetry',
+    tagline: 'Follow one request through every service.',
+    description:
+      'Traces, spans, context and the Collector — one open standard for telemetry. See how a request leaves a trail you can actually follow.',
+    shelf: 'See inside',
+    accent: '#c026d3',
+    accentDark: '#e879f9',
+    icon: 'Waypoints',
+    oneUptimeCta: {
+      headline: 'Point your OTLP exporter at OneUptime. That is the whole setup.',
+      body: 'OneUptime is built natively on OpenTelemetry — traces, logs, metrics and exceptions with no proprietary agents and no lock-in.',
+      primaryLabel: 'Send OTel to OneUptime',
+      primaryHref: 'https://oneuptime.com/accounts/register?ref=unpackopentelemetry',
+      secondaryLabel: 'OpenTelemetry docs',
+      secondaryHref: 'https://oneuptime.com/docs/telemetry/open-telemetry',
+    },
+    seoTitle: 'UnpackOpenTelemetry — OpenTelemetry, explained visually | by OneUptime',
+    seoDescription:
+      'Learn OpenTelemetry visually: traces and spans, context propagation and traceparent, instrumentation, the Collector pipeline, and head vs tail sampling.',
+  },
+  prometheus: {
+    slug: 'prometheus',
+    volume: 8,
+    domain: 'unpackprometheus.com',
+    name: 'UnpackPrometheus',
+    topic: 'Prometheus',
+    tagline: 'Numbers over time that tell you the truth.',
+    description:
+      'Scraping, labels, PromQL and alerts — how Prometheus turns thousands of numbers into answers. Write queries and watch the graphs respond.',
+    shelf: 'See inside',
+    accent: '#ea580c',
+    accentDark: '#fb923c',
+    icon: 'Flame',
+    oneUptimeCta: {
+      headline: 'Long-term metrics, dashboards and alerting without the TSDB pager.',
+      body: 'Send Prometheus and OpenTelemetry metrics to OneUptime for durable storage, shared dashboards and on-call alerting in one place.',
+      primaryLabel: 'Try OneUptime metrics',
+      primaryHref: 'https://oneuptime.com/accounts/register?ref=unpackprometheus',
+      secondaryLabel: 'Telemetry docs',
+      secondaryHref: 'https://oneuptime.com/docs/telemetry/open-telemetry',
+    },
+    seoTitle: 'UnpackPrometheus — Prometheus and PromQL, explained visually | by OneUptime',
+    seoDescription:
+      'Learn Prometheus visually: the pull model, metric types, labels and time series, PromQL, rate() and histograms, alerting and the TSDB.',
+  },
+  observability: {
+    slug: 'observability',
+    volume: 9,
+    domain: 'unpackobservability.com',
+    name: 'UnpackObservability',
+    topic: 'Observability',
+    tagline: 'Ask any question about production.',
+    description:
+      'Signals, percentiles, cardinality and calm alerts — how teams understand systems they cannot see. Learn to debug what you never predicted.',
+    shelf: 'See inside',
+    accent: '#db2777',
+    accentDark: '#f472b6',
+    icon: 'Telescope',
+    oneUptimeCta: {
+      headline: 'Logs, metrics, traces and incidents — finally in one place.',
+      body: 'OneUptime replaces a drawer of disconnected tools with one open-source platform for telemetry, alerting, on-call and status pages.',
+      primaryLabel: 'Try OneUptime free',
+      primaryHref: 'https://oneuptime.com/accounts/register?ref=unpackobservability',
+      secondaryLabel: 'Explore on GitHub',
+      secondaryHref: 'https://github.com/OneUptime/oneuptime',
+    },
+    seoTitle: 'UnpackObservability — Observability, explained visually | by OneUptime',
+    seoDescription:
+      'Learn observability visually: monitoring vs observability, logs, metrics and traces, percentiles, golden signals, cardinality and alerting without fatigue.',
+  },
+  sre: {
+    slug: 'sre',
+    volume: 10,
+    domain: 'unpacksre.com',
+    name: 'UnpackSRE',
+    topic: 'SRE',
+    tagline: 'Reliability as a number you can manage.',
+    description:
+      'SLOs, error budgets, incidents and postmortems — how the best teams balance shipping fast with staying up. Do the math, then run the incident.',
+    shelf: 'Keep it running',
+    accent: '#e11d48',
+    accentDark: '#fb7185',
+    icon: 'LifeBuoy',
+    oneUptimeCta: {
+      headline: 'Page the right person, run the incident, update the status page.',
+      body: 'OneUptime ties SLOs, alerts, on-call schedules, incident timelines and status pages together — with an AI SRE to help find the cause.',
+      primaryLabel: 'Start with OneUptime',
+      primaryHref: 'https://oneuptime.com/accounts/register?ref=unpacksre',
+      secondaryLabel: 'Incidents & on-call docs',
+      secondaryHref: 'https://oneuptime.com/docs/incidents/index',
+    },
+    seoTitle: 'UnpackSRE — Site Reliability Engineering, explained visually | by OneUptime',
+    seoDescription:
+      'Learn SRE visually: SLIs, SLOs and SLAs, error budgets, burn-rate alerts, incident response, safe releases and blameless postmortems.',
   },
   mcp: {
     slug: 'mcp',
+    volume: 11,
     domain: 'unpackmcp.com',
     name: 'UnpackMCP',
     topic: 'MCP',
-    shortTitle: 'MCP',
-    tagline: 'Model Context Protocol: JSON-RPC flows, Tools/Resources/Prompts, transports & security.',
+    tagline: 'How AI agents safely use real tools.',
     description:
-      'Unpack the USB-C port for AI applications: watch M×N glue code collapse into M+N connectors, step through live JSON-RPC handshakes, test Tools, Resources, and Prompts, compare stdio vs Streamable HTTP, and see AI SRE incident investigation via MCP.',
-    category: 'AI & Protocols',
-    accent: '#0d9488',
-    accentLight: '#2dd4bf',
-    accentSoft: 'rgba(13, 148, 136, 0.12)',
-    accentBorder: 'rgba(13, 148, 136, 0.28)',
-    gradientFrom: '#0d9488',
-    gradientTo: '#06b6d4',
-    labCount: 6,
-    estimatedMinutes: 35,
-    iconName: 'Plug',
+      'Hosts, clients, servers, tools and transports — the Model Context Protocol, piece by piece. See every message an agent sends when it takes an action.',
+    shelf: 'AI',
+    accent: '#65a30d',
+    accentDark: '#a3e635',
+    icon: 'Plug',
     oneUptimeCta: {
-      headline: 'Connect Claude, Cursor, or Copilot to your production telemetry via OneUptime MCP.',
-      body: 'Point any MCP client at https://oneuptime.com/mcp to investigate live incidents, query OpenTelemetry logs and traces, acknowledge alerts, and configure monitors in natural language.',
-      primaryLabel: 'Try OneUptime MCP Server',
+      headline: 'Give your AI assistant eyes on production.',
+      body: 'Point Claude, Cursor or any MCP client at the OneUptime MCP server to query logs and traces, investigate incidents and manage monitors in plain language.',
+      primaryLabel: 'Try the OneUptime MCP server',
       primaryHref: 'https://oneuptime.com/docs/ai/mcp-server',
-      secondaryLabel: 'Create Free Account',
+      secondaryLabel: 'Create a free account',
       secondaryHref: 'https://oneuptime.com/accounts/register?ref=unpackmcp',
     },
-    seoTitle: 'UnpackMCP — Interactive Visual Guide to the Model Context Protocol (MCP)',
+    seoTitle: 'UnpackMCP — The Model Context Protocol, explained visually | by OneUptime',
     seoDescription:
-      'Learn Model Context Protocol visually: M×N collapse, JSON-RPC 2.0 Host/Client/Server flow, Tools/Resources/Prompts playground, stdio vs HTTP transports, and security.',
+      'Learn MCP visually: why it exists, hosts, clients and servers, JSON-RPC messages, tools, resources and prompts, transports, security and building a server.',
   },
 };
 
-export const SITE_LIST: SiteConfig[] = [
-  SITES.hub,
-  SITES.docker,
-  SITES.kubernetes,
-  SITES.networking,
-  SITES.opentelemetry,
-  SITES.observability,
-  SITES.sre,
-  SITES.prometheus,
-  SITES.linux,
-  SITES.terraform,
-  SITES.postgres,
-  SITES.mcp,
-];
+/** All sites, hub first, then topics in series order. */
+export const SITE_LIST: SiteConfig[] = Object.values(SITES).sort((a, b) => a.volume - b.volume);
 
 export const TOPIC_SITES: SiteConfig[] = SITE_LIST.filter((s) => s.slug !== 'hub');
 
@@ -463,11 +376,9 @@ export const DOMAIN_TO_SLUG: Record<string, SiteSlug> = Object.values(SITES).red
   (acc, site) => {
     acc[site.domain] = site.slug;
     acc[`www.${site.domain}`] = site.slug;
-    if (site.aliases) {
-      for (const alias of site.aliases) {
-        acc[alias] = site.slug;
-        acc[`www.${alias}`] = site.slug;
-      }
+    for (const alias of site.aliases ?? []) {
+      acc[alias] = site.slug;
+      acc[`www.${alias}`] = site.slug;
     }
     return acc;
   },
@@ -480,3 +391,7 @@ export const REDIRECT_DOMAINS: Record<string, string> = {
   'unpackotel.com': 'https://unpackopentelemetry.com',
   'www.unpackotel.com': 'https://unpackopentelemetry.com',
 };
+
+export function isTopicSlug(value: string | undefined | null): value is TopicSlug {
+  return !!value && value !== 'hub' && value in SITES;
+}

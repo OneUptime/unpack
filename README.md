@@ -1,57 +1,80 @@
-# Unpack by OneUptime
+# Unpack, by OneUptime
 
-Interactive, visual, beginner-to-advanced engineering guides — free and open source, created by [OneUptime](https://oneuptime.com).
+**See how modern software actually works.** Free, visual, interactive courses on the systems behind every app, from the Linux kernel to AI agents. Made by [OneUptime](https://oneuptime.com) and open source under Apache 2.0.
 
-## Sites Included (14 Domains, 12 Sites + 2 Redirects)
+Every lesson answers one question in plain words, and every idea is a figure you can watch, step through and play with.
 
-| Site | Domain | Aliases | Focus |
-| --- | --- | --- | --- |
-| **UnpackDev** | `unpackdev.com` | — | Central hub, interactive full-stack request map & learning tracks |
-| **UnpackDocker** | `unpackdocker.com` | — | Containers vs VMs, UnionFS layers, caching, volumes, networking, cgroups |
-| **UnpackKubernetes** | `unpackkubernetes.com` | `unpackk8s.com` (301) | Control plane, reconciliation, probes, Ingress, scheduling, HPA, debugging |
-| **UnpackNetworking** | `unpacknetworking.com` | — | Request journey, OSI layers, CIDR bitmasks, DNS, TCP, TLS 1.3, HTTP/3 |
-| **UnpackOpenTelemetry** | `unpackopentelemetry.com` | `unpackotel.com` (301) | Unified 3 signals, `traceparent`, OTel Collector builder, head vs tail sampling |
-| **UnpackObservability** | `unpackobservability.com` | — | Unknown-unknowns, 5 pillars & flamegraphs, RED/USE, cardinality, calm alerting |
-| **UnpackSRE** | `unpacksre.com` | — | SLOs & error budgets, burn-rate alerts, P1 incidents, on-call, canary, postmortems |
-| **UnpackPrometheus** | `unpackprometheus.com` | — | Pull scraping, 4 metric types, PromQL playground, TSDB WAL, Alertmanager |
-| **UnpackLinux** | `unpacklinux.com` | — | Syscalls, process trees & signals, Page Cache & OOM, inodes & chmod, load avg |
-| **UnpackTerraform** | `unpackterraform.com` | — | Parallel DAGs, state & drift, remote locking, lifecycle rules, Monitoring-as-Code |
-| **UnpackPostgres** | `unpackpostgres.com` | — | Query planner, B-Tree vs Seq Scan, MVCC & VACUUM, WAL crash recovery, EXPLAIN |
-| **UnpackMCP** | `unpackmcp.com` | — | M×N collapse, JSON-RPC 2.0, Tools/Resources/Prompts, transports, security, AI SRE |
+## The series
 
-## Localization (8 Languages + RTL)
+| Vol. | Course | Domain |
+| ---: | --- | --- |
+| — | The hub: one click, unpacked | `unpackdev.com` |
+| 01 | Linux | `unpacklinux.com` |
+| 02 | Networking | `unpacknetworking.com` |
+| 03 | Docker | `unpackdocker.com` |
+| 04 | Kubernetes | `unpackkubernetes.com` (alias `unpackk8s.com`) |
+| 05 | Terraform | `unpackterraform.com` |
+| 06 | PostgreSQL | `unpackpostgres.com` |
+| 07 | OpenTelemetry | `unpackopentelemetry.com` (alias `unpackotel.com`) |
+| 08 | Prometheus | `unpackprometheus.com` |
+| 09 | Observability | `unpackobservability.com` |
+| 10 | SRE | `unpacksre.com` |
+| 11 | MCP | `unpackmcp.com` |
 
-Every Unpack site supports **8 global languages** out of the box via the header language switcher (auto-detected from `?lang=`, `localStorage`, or browser locale):
+## How every lesson works
 
-- English (`en`), Español (`es`), Français (`fr`), Deutsch (`de`), Português (`pt`), 日本語 (`ja`), 简体中文 (`zh`), and العربية (`ar` with full RTL layout).
-- Translation dictionaries live in `public/i18n/<lang>/<site>.json` and are lazy-loaded per site & language so English visitors download zero translation overhead.
+1. **The short answer** sits at the top, in one sentence.
+2. **Watch it happen.** Step-through figures add exactly one idea per step, with narration. Press play or use ← →.
+3. **Play with it.** Playgrounds and simulations let you change a number and see what breaks; live terminals let you run the real commands.
+4. **Check yourself.** One question and three things to remember.
 
-## Local Development
+## Run it locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-In local development, visit `/` for the `unpackdev.com` hub or jump directly to any site via its path:
-- `http://localhost:5173/` (`unpackdev.com`)
-- `http://localhost:5173/docker` (`unpackdocker.com`)
-- `http://localhost:5173/kubernetes` (`unpackkubernetes.com`)
-- `http://localhost:5173/networking` (`unpacknetworking.com`)
-- `http://localhost:5173/opentelemetry` (`unpackopentelemetry.com`)
-- `http://localhost:5173/observability` (`unpackobservability.com`)
-- `http://localhost:5173/sre` (`unpacksre.com`)
-- `http://localhost:5173/prometheus` (`unpackprometheus.com`)
-- `http://localhost:5173/linux` (`unpacklinux.com`)
-- `http://localhost:5173/terraform` (`unpackterraform.com`)
-- `http://localhost:5173/postgres` (`unpackpostgres.com`)
-- `http://localhost:5173/mcp` (`unpackmcp.com`)
+Open `http://localhost:5173/` for the hub. Every course lives at `/<course>` and every lesson at `/<course>/<lesson>`, for example `http://localhost:5173/docker/images-and-layers`. On the real domains the domain picks the course, so the same lesson is `https://unpackdocker.com/images-and-layers`.
 
-## Production Build & Deploying All 14 Domains to Cloudflare Workers
+```bash
+npm run typecheck   # TypeScript
+npm test            # registry, curriculum, worker routing, and a render of every lesson
+npm run build       # production build plus per-lesson SEO pages
+npm run preview     # serve the production build locally
+```
+
+## Project layout
+
+```
+src/
+  data/sites.ts          every site: domain, accent colour, taglines, SEO
+  content/               the curriculum (catalog.ts) and its types
+  topics/<course>/       one folder per course
+    meta.ts              lesson list: titles, one-line answers, levels, minutes
+    index.tsx            hero, overview and lazy lesson modules
+    figures/             the course's hero and "whole idea in 60 seconds" figures
+    lessons/<id>.tsx     one file per lesson
+  figures/               the figure kit: step-through frame, scene parts, charts, diagrams
+  learn/                 lesson building blocks: callouts, quiz, takeaways, code, terminal
+  hub/                   the unpackdev.com home page and its system map
+  pages/                 course home and lesson page layouts
+  shell/                 header, footer, search, brand
+  og/OgCard.tsx          the social share card design (dev only: /?og=<site>)
+public/og/               rendered share cards, one per site (scripts/make-og-images.sh)
+worker.ts                one Cloudflare Worker for every domain
+scripts/build-sites.mjs  writes an HTML page, sitemap and robots.txt per site and per lesson
+```
+
+To write or edit a lesson, start with [`src/topics/README.md`](src/topics/README.md): it covers the lesson shape, the writing rules and the whole figure kit.
+
+## Deploying
 
 ```bash
 npm run build
 npx wrangler deploy
 ```
 
-`npm run build` bundles all sites with per-site code splitting and generates bespoke SEO HTML (`<title>`, meta description, canonical URL, OpenGraph tags), `sitemap.xml`, and `robots.txt` for every domain. `worker.ts` serves all 14 domains from a single Cloudflare Workers deployment and automatically 301-redirects `unpackk8s.com` → `unpackkubernetes.com`, `unpackotel.com` → `unpackopentelemetry.com`, and `www.*` → apex domains.
+`worker.ts` serves all domains from one Worker. It 301-redirects `unpackk8s.com` and `unpackotel.com` to their full names and `www.*` to the apex domain, serves each domain its own `robots.txt` and `sitemap.xml`, and gives every lesson its own pre-built page with the right title, description, canonical link and structured data. Unknown pages get the app's own 404 page with a real 404 status.
+
+The GitHub **Deploy** workflow runs on pushes to `master` once the repository variable `ENABLE_CLOUDFLARE_DEPLOY` is `true` (or when run by hand), and needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.

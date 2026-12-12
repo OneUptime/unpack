@@ -1,5 +1,14 @@
+// After `vite build`, write one SEO-ready HTML file per site and per lesson,
+// plus a sitemap and robots.txt for every domain. The worker serves them.
+//
+// Site and curriculum data come straight from the app's own TypeScript
+// (Node 22.18+ strips the types), so titles and URLs can never drift.
+
 import fs from 'node:fs';
 import path from 'node:path';
+import { SITE_LIST } from '../src/data/sites.ts';
+import { CATALOG } from '../src/content/catalog.ts';
+import { faviconFor } from '../src/shell/favicon.ts';
 
 const distDir = path.resolve(process.cwd(), 'dist');
 const baseHtmlPath = path.join(distDir, 'index.html');
@@ -10,171 +19,218 @@ if (!fs.existsSync(baseHtmlPath)) {
 }
 
 const baseHtml = fs.readFileSync(baseHtmlPath, 'utf8');
+const today = new Date().toISOString().slice(0, 10);
 
-const SITES = [
-  {
-    slug: 'hub',
-    domain: 'unpackdev.com',
-    name: 'UnpackDev',
-    title: 'UnpackDev — Interactive Visual Guides to Modern Engineering | by OneUptime',
-    description:
-      'Free, interactive visual learning guides covering Docker, Kubernetes, Networking, OpenTelemetry, Observability, SRE, Prometheus, Linux, Terraform, PostgreSQL, and MCP — by OneUptime.',
-  },
-  {
-    slug: 'docker',
-    domain: 'unpackdocker.com',
-    name: 'UnpackDocker',
-    title: 'UnpackDocker — Interactive Visual Guide to Docker (Beginner to Advanced) | by OneUptime',
-    description:
-      'Learn Docker visually from beginner to advanced with interactive labs for containers vs VMs, Dockerfile layer caching, networking, volumes, multi-stage builds, and Linux cgroups.',
-  },
-  {
-    slug: 'kubernetes',
-    domain: 'unpackkubernetes.com',
-    name: 'UnpackKubernetes',
-    title: 'UnpackKubernetes — Interactive Visual Guide to Kubernetes (Beginner to Advanced) | by OneUptime',
-    description:
-      'Master Kubernetes interactively: control plane reconciliation, pods, rolling updates, probes, services, ingress, scheduling, HPA autoscaling, and CrashLoopBackOff debugging.',
-  },
-  {
-    slug: 'networking',
-    domain: 'unpacknetworking.com',
-    name: 'UnpackNetworking',
-    title: 'UnpackNetworking — Interactive Visual Guide to Computer Networking | by OneUptime',
-    description:
-      'Learn computer networking visually: live browser-to-server request journey, OSI packet layers, CIDR subnet bitmask visualizer, recursive DNS, TCP congestion control, TLS 1.3, and HTTP/3.',
-  },
-  {
-    slug: 'opentelemetry',
-    domain: 'unpackopentelemetry.com',
-    name: 'UnpackOpenTelemetry',
-    title: 'UnpackOpenTelemetry — Interactive Visual Guide to OpenTelemetry (OTel) | by OneUptime',
-    description:
-      'Master OpenTelemetry end to end: unified traces/metrics/logs, W3C traceparent context propagation, interactive OTel Collector YAML builder, and head vs tail sampling.',
-  },
-  {
-    slug: 'observability',
-    domain: 'unpackobservability.com',
-    name: 'UnpackObservability',
-    title: 'UnpackObservability — Interactive Visual Guide to Modern Observability | by OneUptime',
-    description:
-      'Understand observability visually: unknown-unknowns, logs/metrics/traces/CPU flamegraphs/RUM, RED & USE dashboards, high cardinality, and calm symptom-based alerting.',
-  },
-  {
-    slug: 'sre',
-    domain: 'unpacksre.com',
-    name: 'UnpackSRE',
-    title: 'UnpackSRE — Interactive Visual Guide to Site Reliability Engineering | by OneUptime',
-    description:
-      'Learn SRE interactively: SLA/SLO/SLI error budget calculator, multi-window burn-rate alerts, P1 incident command, on-call escalations, canary rollouts, and blameless postmortems.',
-  },
-  {
-    slug: 'prometheus',
-    domain: 'unpackprometheus.com',
-    name: 'UnpackPrometheus',
-    title: 'UnpackPrometheus — Interactive Visual Guide to Prometheus & PromQL | by OneUptime',
-    description:
-      'Master Prometheus visually: pull scraping, Counter/Gauge/Histogram/Summary playground, interactive PromQL lab, TSDB WAL & compaction, cardinality, and Alertmanager.',
-  },
-  {
-    slug: 'linux',
-    domain: 'unpacklinux.com',
-    name: 'UnpackLinux',
-    title: 'UnpackLinux — Interactive Visual Guide to Linux Internals & Systems | by OneUptime',
-    description:
-      'Learn Linux from first principles to advanced internals: user vs kernel syscalls, process trees & signals, virtual memory & OOM killer, inodes & chmod, load average, and cgroups.',
-  },
-  {
-    slug: 'terraform',
-    domain: 'unpackterraform.com',
-    name: 'UnpackTerraform',
-    title: 'UnpackTerraform — Interactive Visual Guide to Terraform & IaC | by OneUptime',
-    description:
-      'Master Terraform interactively: parallel DAG execution, state files & drift detection, remote state locking, lifecycle rules, for_each vs count, and monitoring-as-code.',
-  },
-  {
-    slug: 'postgres',
-    domain: 'unpackpostgres.com',
-    name: 'UnpackPostgres',
-    title: 'UnpackPostgres — Interactive Visual Guide to PostgreSQL Internals | by OneUptime',
-    description:
-      'Look inside PostgreSQL visually: query planner, B-Tree vs Sequential Scan race, MVCC & AUTOVACUUM, WAL crash recovery, transaction isolation levels, PgBouncer, and EXPLAIN ANALYZE.',
-  },
-  {
-    slug: 'mcp',
-    domain: 'unpackmcp.com',
-    name: 'UnpackMCP',
-    title: 'UnpackMCP — Interactive Visual Guide to the Model Context Protocol | by OneUptime',
-    description:
-      'Learn the Model Context Protocol visually: M×N collapse, JSON-RPC 2.0 Host/Client/Server flow, Tools/Resources/Prompts playground, stdio vs Streamable HTTP, security, and AI SRE.',
-  },
-];
+const PUBLISHER = {
+  '@type': 'Organization',
+  name: 'OneUptime',
+  url: 'https://oneuptime.com',
+};
 
 function escapeHtml(str) {
-  return str
+  return String(str)
     .replaceAll('&', '&amp;')
     .replaceAll('"', '&quot;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;');
 }
 
+function jsonLd(data) {
+  // Never let a "</script>" sequence escape the JSON block.
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
+function setMeta(html, pattern, replacement) {
+  if (!pattern.test(html)) throw new Error(`index.html is missing ${pattern}`);
+  return html.replace(pattern, replacement);
+}
+
+/** One HTML document: the app shell with the right title, description, canonical URL and data. */
+function renderPage({ site, title, description, canonical, structured, type = 'website' }) {
+  const t = escapeHtml(title);
+  const d = escapeHtml(description);
+  let html = baseHtml;
+  html = setMeta(html, /<title>[\s\S]*?<\/title>/, `<title>${t}</title>`);
+  html = setMeta(html, /<meta\s+name="description"[\s\S]*?\/>/, `<meta name="description" content="${d}" />`);
+  html = setMeta(html, /<meta\s+property="og:title"[\s\S]*?\/>/, `<meta property="og:title" content="${t}" />`);
+  html = setMeta(html, /<meta\s+property="og:description"[\s\S]*?\/>/, `<meta property="og:description" content="${d}" />`);
+  html = setMeta(html, /<meta\s+property="og:type"[\s\S]*?\/>/, `<meta property="og:type" content="${type}" />`);
+  html = setMeta(
+    html,
+    /<link\s+rel="icon"[\s\S]*?\/>/,
+    `<link rel="icon" type="image/svg+xml" href="/icons/${site.slug}.svg" />`,
+  );
+
+  const image = `https://${site.domain}/og/${site.slug}.jpg`;
+  const imageAlt = escapeHtml(site.slug === 'hub' ? 'Software, unpacked.' : `${site.topic}, unpacked. ${site.tagline}`);
+  const head = [
+    `<link rel="canonical" href="${canonical}" />`,
+    `<meta property="og:url" content="${canonical}" />`,
+    `<meta property="og:site_name" content="${escapeHtml(site.name)} by OneUptime" />`,
+    `<meta property="og:image" content="${image}" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="${imageAlt}" />`,
+    `<meta name="twitter:title" content="${t}" />`,
+    `<meta name="twitter:description" content="${d}" />`,
+    `<meta name="twitter:image" content="${image}" />`,
+    `<script type="application/ld+json">${jsonLd(structured)}</script>`,
+    `<script>window.__UNPACK_SITE__=${JSON.stringify(site.slug)};</script>`,
+  ];
+  return html.replace('</head>', `${head.map((l) => `    ${l}`).join('\n')}\n  </head>`);
+}
+
+function sitemap(urls) {
+  const body = urls
+    .map(
+      ({ loc, priority }) => `  <url>
+    <loc>${loc}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>${priority}</priority>
+  </url>`,
+    )
+    .join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${body}
+</urlset>
+`;
+}
+
 const sitesDir = path.join(distDir, '_sites');
 const sitemapsDir = path.join(distDir, '_sitemaps');
 const robotsDir = path.join(distDir, '_robots');
-fs.mkdirSync(sitesDir, { recursive: true });
-fs.mkdirSync(sitemapsDir, { recursive: true });
-fs.mkdirSync(robotsDir, { recursive: true });
-
-const today = new Date().toISOString().slice(0, 10);
-
-for (const site of SITES) {
-  const safeTitle = escapeHtml(site.title);
-  const safeDesc = escapeHtml(site.description);
-  const canonical = `https://${site.domain}/`;
-
-  let html = baseHtml
-    .replace(/<title>[\s\S]*?<\/title>/, `<title>${safeTitle}</title>`)
-    .replace(
-      /<meta\s+name="description"[\s\S]*?\/>/,
-      `<meta name="description" content="${safeDesc}" />`,
-    )
-    .replace(
-      /<meta\s+property="og:title"[\s\S]*?\/>/,
-      `<meta property="og:title" content="${safeTitle}" />`,
-    )
-    .replace(
-      /<meta\s+property="og:description"[\s\S]*?\/>/,
-      `<meta property="og:description" content="${safeDesc}" />`,
-    );
-
-  const extraHead = [
-    `    <link rel="canonical" href="${canonical}" />`,
-    `    <meta property="og:url" content="${canonical}" />`,
-    `    <meta property="og:site_name" content="${escapeHtml(site.name)} by OneUptime" />`,
-    `    <script>window.__UNPACK_SITE__=${JSON.stringify(site.slug)};</script>`,
-  ].join('\n');
-
-  html = html.replace('</head>', `${extraHead}\n  </head>`);
-  fs.writeFileSync(path.join(sitesDir, `${site.slug}.html`), html, 'utf8');
-
-  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${canonical}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
-</urlset>
-`;
-  fs.writeFileSync(path.join(sitemapsDir, `${site.slug}.xml`), sitemap, 'utf8');
-
-  const robots = `User-agent: *
-Allow: /
-
-Sitemap: ${canonical}sitemap.xml
-`;
-  fs.writeFileSync(path.join(robotsDir, `${site.slug}.txt`), robots, 'utf8');
+for (const dir of [sitesDir, sitemapsDir, robotsDir]) {
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true });
 }
 
-console.log(`Generated SEO-tailored HTML, sitemaps, and robots.txt for ${SITES.length} Unpack sites.`);
+const iconsDir = path.join(distDir, 'icons');
+fs.mkdirSync(iconsDir, { recursive: true });
+for (const site of SITE_LIST) {
+  fs.writeFileSync(path.join(iconsDir, `${site.slug}.svg`), `${faviconFor(site)}\n`);
+  if (!fs.existsSync(path.join(distDir, 'og', `${site.slug}.jpg`))) {
+    throw new Error(`Missing share card public/og/${site.slug}.jpg. Run scripts/make-og-images.sh.`);
+  }
+}
+
+let pages = 0;
+
+for (const site of SITE_LIST) {
+  const origin = `https://${site.domain}`;
+  const home = `${origin}/`;
+  const urls = [{ loc: home, priority: '1.0' }];
+
+  if (site.slug === 'hub') {
+    const structured = {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'Unpack',
+      url: home,
+      description: site.seoDescription,
+      publisher: PUBLISHER,
+      hasPart: SITE_LIST.filter((s) => s.slug !== 'hub').map((s) => ({
+        '@type': 'Course',
+        name: `${s.topic}, unpacked`,
+        url: `https://${s.domain}/`,
+        description: s.description,
+      })),
+    };
+    fs.writeFileSync(
+      path.join(sitesDir, 'hub.html'),
+      renderPage({ site, title: site.seoTitle, description: site.seoDescription, canonical: home, structured }),
+    );
+    pages++;
+  } else {
+    const meta = CATALOG[site.slug];
+    const course = {
+      '@type': 'Course',
+      name: `${site.topic}, unpacked`,
+      url: home,
+      description: site.seoDescription,
+      provider: PUBLISHER,
+      isAccessibleForFree: true,
+      inLanguage: 'en',
+    };
+
+    fs.writeFileSync(
+      path.join(sitesDir, `${site.slug}.html`),
+      renderPage({
+        site,
+        title: site.seoTitle,
+        description: site.seoDescription,
+        canonical: home,
+        structured: {
+          '@context': 'https://schema.org',
+          ...course,
+          hasPart: meta.lessons.map((l, i) => ({
+            '@type': 'LearningResource',
+            position: i + 1,
+            name: l.title,
+            url: `${origin}/${l.id}`,
+            description: l.summary,
+          })),
+        },
+      }),
+    );
+    pages++;
+
+    const lessonDir = path.join(sitesDir, site.slug);
+    fs.mkdirSync(lessonDir, { recursive: true });
+
+    for (const lesson of meta.lessons) {
+      if (!/^[a-z0-9-]+$/.test(lesson.id)) throw new Error(`Bad lesson id "${lesson.id}" in ${site.slug}`);
+      const url = `${origin}/${lesson.id}`;
+      urls.push({ loc: url, priority: '0.8' });
+      fs.writeFileSync(
+        path.join(lessonDir, `${lesson.id}.html`),
+        renderPage({
+          site,
+          title: `${lesson.title} — ${site.name}`,
+          description: lesson.summary,
+          canonical: url,
+          type: 'article',
+          structured: {
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'LearningResource',
+                name: lesson.title,
+                description: lesson.summary,
+                url,
+                educationalLevel: lesson.level,
+                timeRequired: `PT${lesson.minutes}M`,
+                learningResourceType: 'Interactive lesson',
+                isAccessibleForFree: true,
+                inLanguage: 'en',
+                publisher: PUBLISHER,
+                isPartOf: course,
+              },
+              {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                  { '@type': 'ListItem', position: 1, name: site.name, item: home },
+                  { '@type': 'ListItem', position: 2, name: lesson.short, item: url },
+                ],
+              },
+            ],
+          },
+        }),
+      );
+      pages++;
+    }
+  }
+
+  fs.writeFileSync(path.join(sitemapsDir, `${site.slug}.xml`), sitemap(urls));
+  fs.writeFileSync(
+    path.join(robotsDir, `${site.slug}.txt`),
+    `User-agent: *
+Allow: /
+
+Sitemap: ${home}sitemap.xml
+`,
+  );
+}
+
+console.log(`Generated ${pages} SEO pages, plus sitemaps and robots.txt, for ${SITE_LIST.length} Unpack sites.`);

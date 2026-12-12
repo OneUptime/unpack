@@ -1,0 +1,322 @@
+import React from 'react';
+import { motion } from 'framer-motion';
+import { ArrowDown, ArrowRight, ArrowUpRight, Check, Clock, Sparkles } from 'lucide-react';
+import { CATALOG, topicMinutes } from '../content/catalog';
+import type { TopicModule } from '../content/module';
+import type { Level } from '../content/types';
+import { SITES, type TopicSlug } from '../data/sites';
+import { CopyButton } from '../learn/code';
+import { highlight } from '../learn/highlight';
+import { accentStyle } from '../shell/accent';
+import { OneUptimeLogo, SiteIcon } from '../shell/Brand';
+import { Link } from '../shell/Link';
+import { Motif } from '../shell/Motif';
+import { useProgress } from '../utils/progress';
+
+const LEVEL_DOT: Record<Level, string> = {
+  Beginner: 'bg-ok',
+  Intermediate: 'bg-warn',
+  Advanced: 'bg-bad',
+};
+
+export function LevelChip({ level, className = '' }: { level: Level; className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-3 ${className}`}>
+      <span className={`size-1.5 rounded-full ${LEVEL_DOT[level]}`} />
+      {level}
+    </span>
+  );
+}
+
+const fadeUp = {
+  initial: { opacity: 0, y: 14 },
+  animate: { opacity: 1, y: 0 },
+};
+
+export function TopicHome({ slug, mod }: { slug: TopicSlug; mod: TopicModule }) {
+  const site = SITES[slug];
+  const meta = CATALOG[slug];
+  const progress = useProgress(slug);
+  const minutes = topicMinutes(slug);
+  const doneCount = meta.lessons.filter((l) => progress.isDone(l.id)).length;
+  const nextLesson = meta.lessons.find((l) => !progress.isDone(l.id)) ?? meta.lessons[0];
+  const started = doneCount > 0;
+  const Hero = mod.Hero;
+  const Overview = mod.Overview;
+  const hasLessons = Object.keys(mod.lessons).length > 0;
+
+  return (
+    <div>
+      {/* ------------------------------------------------------------ */}
+      {/* Hero                                                          */}
+      {/* ------------------------------------------------------------ */}
+      <section className="relative overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(70%_60%_at_75%_10%,var(--accent-soft),transparent_70%)]" />
+        <div className="mx-auto grid max-w-[84rem] items-center gap-12 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1fr_1.08fr] lg:gap-16 lg:px-8 lg:pb-24 lg:pt-16">
+          <div>
+            <motion.div {...fadeUp} transition={{ duration: 0.5 }} className="eyebrow flex items-center gap-2 text-accent-ink">
+              <span className="grid size-6 place-items-center rounded-md bg-accent text-on-accent">
+                <SiteIcon name={site.icon} className="size-3.5" />
+              </span>
+              Vol. {String(site.volume).padStart(2, '0')} · {site.shelf}
+            </motion.div>
+            <motion.h1
+              {...fadeUp}
+              transition={{ duration: 0.55, delay: 0.05 }}
+              className="display mt-5 text-[clamp(3rem,7.2vw,5.9rem)] text-ink"
+            >
+              {meta.headline.split(',')[0]}
+              <span className="text-ink-4">,</span>
+              <br />
+              <span className="text-accent">{meta.headline.split(',')[1]?.trim() ?? 'unpacked.'}</span>
+            </motion.h1>
+            <motion.p
+              {...fadeUp}
+              transition={{ duration: 0.55, delay: 0.1 }}
+              className="pretty mt-6 max-w-xl text-[19px] leading-[1.6] text-ink-2 sm:text-[21px]"
+            >
+              {site.description}
+            </motion.p>
+
+            <motion.div {...fadeUp} transition={{ duration: 0.55, delay: 0.15 }} className="mt-8 flex flex-wrap items-center gap-3">
+              <Link
+                to={{ site: slug, lesson: nextLesson.id }}
+                className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-ink pl-6 pr-5 text-[15px] font-semibold text-paper shadow-md transition hover:opacity-90 active:scale-[0.98]"
+              >
+                {started ? `Continue: ${nextLesson.short}` : 'Start the first lesson'}
+                <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
+              </Link>
+              <a
+                href="#lessons"
+                className="inline-flex h-12 items-center gap-2 rounded-full border border-line-2 bg-surface px-5 text-[15px] font-medium text-ink-2 shadow-xs transition hover:border-line-3 hover:text-ink"
+              >
+                All {meta.lessons.length} lessons
+                <ArrowDown className="size-4" />
+              </a>
+            </motion.div>
+
+            <motion.div
+              {...fadeUp}
+              transition={{ duration: 0.55, delay: 0.2 }}
+              className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px] text-ink-3"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="size-4" /> {minutes} minutes
+              </span>
+              <span>{meta.lessons.length} lessons</span>
+              <span>Beginner → Advanced</span>
+              <span>Free, no sign-up</span>
+            </motion.div>
+
+            {started && (
+              <div className="mt-6 max-w-sm">
+                <div className="mb-1.5 flex justify-between text-[12.5px] text-ink-3">
+                  <span>Your progress</span>
+                  <span className="tabular font-mono">
+                    {doneCount}/{meta.lessons.length}
+                  </span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-surface-3">
+                  <div className="h-full rounded-full bg-accent" style={{ width: `${(doneCount / meta.lessons.length) * 100}%` }} />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 24, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.7, delay: 0.1, ease: [0.2, 0.7, 0.2, 1] }}
+            className="min-w-0"
+          >
+            <Hero />
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------ */}
+      {/* The whole idea in 60 seconds                                  */}
+      {/* ------------------------------------------------------------ */}
+      {Overview && (
+        <section className="mx-auto max-w-[68rem] px-4 pb-20 sm:px-6">
+          <SectionHeading
+            eyebrow="Start here"
+            title="The whole idea in 60 seconds"
+            sub="Press play. Each step adds exactly one new piece — by the end you will have the complete mental model."
+          />
+          <div className="mt-8">
+            <Overview />
+          </div>
+        </section>
+      )}
+
+      {/* ------------------------------------------------------------ */}
+      {/* Lessons                                                       */}
+      {/* ------------------------------------------------------------ */}
+      <section id="lessons" className="mx-auto max-w-[68rem] scroll-mt-24 px-4 pb-20 sm:px-6">
+        <SectionHeading
+          eyebrow="The course"
+          title={`${meta.lessons.length} lessons, from first principles to production`}
+          sub="Each lesson answers one question. Read for two minutes, play with the figures, then check yourself."
+        />
+        <ol className="mt-10 grid gap-3">
+          {meta.lessons.map((lesson, i) => {
+            const done = progress.isDone(lesson.id);
+            const available = !!mod.lessons[lesson.id];
+            return (
+              <li key={lesson.id}>
+                <Link
+                  to={{ site: slug, lesson: lesson.id }}
+                  className="group relative flex items-start gap-4 overflow-hidden rounded-[22px] border border-line bg-surface p-5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-accent-line hover:shadow-md sm:gap-6 sm:p-6"
+                >
+                  <span className="pointer-events-none absolute inset-y-0 left-0 w-1 origin-top scale-y-0 bg-accent transition duration-300 group-hover:scale-y-100" />
+                  <span
+                    className={`grid size-11 shrink-0 place-items-center rounded-2xl font-mono text-[14px] font-semibold tabular transition ${
+                      done ? 'bg-accent text-on-accent' : 'bg-surface-2 text-ink-2 group-hover:bg-accent-soft group-hover:text-accent-ink'
+                    }`}
+                  >
+                    {done ? <Check className="size-5" /> : String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <LevelChip level={lesson.level} />
+                      <span className="text-[12.5px] text-ink-4">{lesson.minutes} min</span>
+                      {!available && !hasLessons && (
+                        <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-3">Being written</span>
+                      )}
+                    </span>
+                    <span className="mt-1.5 block text-[19px] font-semibold leading-snug tracking-[-0.02em] text-ink sm:text-[21px]">
+                      {lesson.title}
+                    </span>
+                    <span className="pretty mt-1.5 block text-[15px] leading-relaxed text-ink-3">{lesson.summary}</span>
+                  </span>
+                  <ArrowRight className="mt-3 hidden size-5 shrink-0 text-ink-4 transition group-hover:translate-x-1 group-hover:text-accent sm:block" />
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      {/* ------------------------------------------------------------ */}
+      {/* Cheat sheet                                                   */}
+      {/* ------------------------------------------------------------ */}
+      {meta.cheatsheet && (
+        <section className="mx-auto max-w-[68rem] px-4 pb-20 sm:px-6">
+          <SectionHeading eyebrow="Cheat sheet" title={meta.cheatsheet.title} sub="Copy, paste, and know exactly what each one does." />
+          <div className="mt-8 overflow-hidden rounded-[22px] border border-line bg-surface shadow-sm">
+            {meta.cheatsheet.items.map((item, i) => (
+              <div
+                key={i}
+                className="group grid gap-1 border-b border-line px-5 py-3.5 last:border-0 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_auto] md:items-center md:gap-6"
+              >
+                <code
+                  className="ltr min-w-0 break-words font-mono text-[13px] text-ink"
+                  dangerouslySetInnerHTML={{ __html: highlight(item.cmd, guessLang(item.cmd, slug)) }}
+                />
+                <span className="text-[14px] leading-snug text-ink-3">{item.does}</span>
+                <CopyButton text={item.cmd} className="-ml-2 w-fit opacity-60 transition group-hover:opacity-100 md:ml-0" />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ------------------------------------------------------------ */}
+      {/* Next topics + OneUptime                                       */}
+      {/* ------------------------------------------------------------ */}
+      <section className="mx-auto max-w-[68rem] px-4 sm:px-6">
+        <SectionHeading eyebrow="Keep going" title="Where to next" />
+        <div className="mt-8 grid gap-4 md:grid-cols-2">
+          {(meta.next ?? []).map((n) => (
+            <TopicCard key={n} slug={n} />
+          ))}
+        </div>
+        <OneUptimeBand slug={slug} />
+      </section>
+    </div>
+  );
+}
+
+function guessLang(cmd: string, slug: TopicSlug): string {
+  if (slug === 'prometheus') return 'promql';
+  if (slug === 'postgres') return cmd.startsWith('\\') ? 'text' : 'sql';
+  if (cmd.trim().startsWith('{')) return 'json';
+  if (/^(SLI|error|99|burn|page|serial|redundant|Mitigate|Latency|RED|USE|p50|series|trace_id|Alert|Every)/.test(cmd)) return 'text';
+  if (/^[A-Za-z-]+: /.test(cmd)) return 'text';
+  return 'bash';
+}
+
+export function SectionHeading({ eyebrow, title, sub }: { eyebrow: string; title: React.ReactNode; sub?: React.ReactNode }) {
+  return (
+    <div className="max-w-3xl">
+      <div className="eyebrow flex items-center gap-2 text-accent-ink">
+        <Sparkles className="size-3.5" />
+        {eyebrow}
+      </div>
+      <h2 className="headline mt-3 text-[clamp(1.9rem,1.3rem+2vw,2.8rem)] text-ink">{title}</h2>
+      {sub && <p className="pretty mt-3 text-[17px] leading-relaxed text-ink-3">{sub}</p>}
+    </div>
+  );
+}
+
+export function TopicCard({ slug }: { slug: TopicSlug }) {
+  const s = SITES[slug];
+  const meta = CATALOG[slug];
+  return (
+    <Link
+      to={{ site: slug }}
+      style={accentStyle(s)}
+      className="accent-scope group relative flex items-center gap-5 overflow-hidden rounded-[22px] border border-line bg-surface p-5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md"
+    >
+      <div className="grid h-24 w-32 shrink-0 place-items-center rounded-2xl bg-accent-soft">
+        <Motif slug={slug} className="w-28" />
+      </div>
+      <div className="min-w-0">
+        <div className="font-mono text-[11px] text-ink-4">Vol. {String(s.volume).padStart(2, '0')}</div>
+        <div className="mt-0.5 text-[19px] font-semibold tracking-[-0.02em] text-ink">{s.topic}</div>
+        <div className="mt-1 line-clamp-2 text-[14px] leading-snug text-ink-3">{s.tagline}</div>
+        <div className="mt-2 text-[12.5px] text-ink-4">{meta.lessons.length} lessons</div>
+      </div>
+      <ArrowUpRight className="absolute right-5 top-5 size-4 text-ink-4 transition group-hover:text-accent" />
+    </Link>
+  );
+}
+
+export function OneUptimeBand({ slug }: { slug: TopicSlug | 'hub' }) {
+  const cta = SITES[slug].oneUptimeCta;
+  return (
+    <div className="relative mt-16 overflow-hidden rounded-[28px] border border-line bg-surface p-7 shadow-md sm:p-10">
+      <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-[#7ed957]/15 blur-3xl" />
+      <div className="relative grid gap-8 md:grid-cols-[1.4fr_1fr] md:items-center">
+        <div>
+          <div className="flex items-center gap-2.5 text-[12.5px] text-ink-3">
+            <span>Unpack is made by</span>
+            <OneUptimeLogo className="h-5 w-auto" />
+          </div>
+          <h3 className="headline mt-4 text-[clamp(1.5rem,1.1rem+1.4vw,2.1rem)] text-ink">{cta.headline}</h3>
+          <p className="pretty mt-3 text-[16px] leading-relaxed text-ink-3">{cta.body}</p>
+        </div>
+        <div className="flex flex-wrap gap-3 md:justify-end">
+          <a
+            href={cta.primaryHref}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-semibold text-paper shadow-md transition hover:opacity-90"
+          >
+            {cta.primaryLabel}
+            <ArrowUpRight className="size-4" />
+          </a>
+          <a
+            href={cta.secondaryHref}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-line-2 bg-surface px-5 text-[14px] font-medium text-ink-2 transition hover:text-ink"
+          >
+            {cta.secondaryLabel}
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}

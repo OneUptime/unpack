@@ -1,105 +1,147 @@
 import { describe, expect, it } from 'vitest';
 import worker from '../worker';
+import { CATALOG } from '../src/content/catalog';
+import { SITE_LIST } from '../src/data/sites';
 
-function createMockEnv() {
-  const requestedPaths: string[] = [];
+/** A fake asset store holding exactly what scripts/build-sites.mjs writes. */
+function createEnv() {
+  const files = new Set<string>(['/assets/index-abc123.js', '/favicon.svg', '/brand/oneuptime.svg', '/og/docker.jpg']);
+  for (const site of SITE_LIST) {
+    files.add(`/_sites/${site.slug}.html`);
+    files.add(`/_sitemaps/${site.slug}.xml`);
+    files.add(`/_robots/${site.slug}.txt`);
+  }
+  for (const [slug, topic] of Object.entries(CATALOG)) {
+    for (const lesson of topic.lessons) files.add(`/_sites/${slug}/${lesson.id}.html`);
+  }
+
+  const requested: string[] = [];
   const env = {
     ASSETS: {
       async fetch(req: Request): Promise<Response> {
-        const u = new URL(req.url);
-        requestedPaths.push(u.pathname);
-        return new Response(`ASSET:${u.pathname}`, { status: 200 });
+        const path = new URL(req.url).pathname;
+        requested.push(path);
+        return files.has(path) ? new Response(`ASSET:${path}`, { status: 200 }) : new Response('missing', { status: 404 });
       },
     },
   };
-  return { env, requestedPaths };
+  return { env, requested };
 }
 
-describe('Cloudflare Worker multi-domain router', () => {
-  it('301-redirects unpackk8s.com and unpackotel.com preserving path and query', async () => {
-    const { env } = createMockEnv();
+async function get(url: string) {
+  const { env, requested } = createEnv();
+  const res = await worker.fetch(new Request(url), env);
+  return { res, body: await res.text(), requested };
+}
 
-    const k8sRes = await worker.fetch(
-      new Request('https://unpackk8s.com/?lang=es#pods'),
-      env,
-    );
-    expect(k8sRes.status).toBe(301);
-    expect(k8sRes.headers.get('location')).toBe('https://unpackkubernetes.com/?lang=es');
+describe('Worker: domains', () => {
+  it('301-redirects the short alias domains, keeping path and query', async () => {
+    const k8s = await get('https://unpackk8s.com/pods?ref=x');
+    expect(k8s.res.status).toBe(301);
+    expect(k8s.res.headers.get('location')).toBe('https://unpackkubernetes.com/pods?ref=x');
 
-    const otelRes = await worker.fetch(
-      new Request('https://unpackotel.com/?lang=ja'),
-      env,
-    );
-    expect(otelRes.status).toBe(301);
-    expect(otelRes.headers.get('location')).toBe('https://unpackopentelemetry.com/?lang=ja');
+    const otel = await get('https://www.unpackotel.com/');
+    expect(otel.res.status).toBe(301);
+    expect(otel.res.headers.get('location')).toBe('https://unpackopentelemetry.com/');
   });
 
-  it('301-redirects www.* to apex domain', async () => {
-    const { env } = createMockEnv();
-    const res = await worker.fetch(new Request('https://www.unpackdocker.com/?lang=fr'), env);
+  it('301-redirects www.* to the apex domain', async () => {
+    const { res } = await get('https://www.unpackdocker.com/volumes?x=1');
     expect(res.status).toBe(301);
-    expect(res.headers.get('location')).toBe('https://unpackdocker.com/?lang=fr');
+    expect(res.headers.get('location')).toBe('https://unpackdocker.com/volumes?x=1');
   });
 
-  it('routes every production unpack domain to its bespoke SEO HTML, robots.txt, and sitemap.xml', async () => {
-    const pairs: [string, string][] = [
-      ['unpackdev.com', 'hub'],
-      ['unpackdocker.com', 'docker'],
-      ['unpackkubernetes.com', 'kubernetes'],
-      ['unpacknetworking.com', 'networking'],
-      ['unpackopentelemetry.com', 'opentelemetry'],
-      ['unpackobservability.com', 'observability'],
-      ['unpacksre.com', 'sre'],
-      ['unpackprometheus.com', 'prometheus'],
-      ['unpacklinux.com', 'linux'],
-      ['unpackterraform.com', 'terraform'],
-      ['unpackpostgres.com', 'postgres'],
-      ['unpackmcp.com', 'mcp'],
-    ];
+  it('serves every domain its own home page', async () => {
+    for (const site of SITE_LIST) {
+      const { res, body } = await get(`https://${site.domain}/`);
+      expect(res.status, site.domain).toBe(200);
+      expect(res.headers.get('content-type')).toContain('text/html');
+      expect(body).toBe(`ASSET:/_sites/${site.slug}.html`);
+    }
+  });
+});
 
-    for (const [domain, slug] of pairs) {
-      const { env, requestedPaths } = createMockEnv();
-
-      const pageRes = await worker.fetch(new Request(`https://${domain}/`), env);
-      expect(pageRes.status).toBe(200);
-      expect(await pageRes.text()).toBe(`ASSET:/_sites/${slug}.html`);
-
-      const robotsRes = await worker.fetch(new Request(`https://${domain}/robots.txt`), env);
-      expect(await robotsRes.text()).toBe(`ASSET:/_robots/${slug}.txt`);
-
-      const sitemapRes = await worker.fetch(new Request(`https://${domain}/sitemap.xml`), env);
-      expect(await sitemapRes.text()).toBe(`ASSET:/_sitemaps/${slug}.xml`);
-
-      expect(requestedPaths).toEqual([
-        `/_sites/${slug}.html`,
-        `/_robots/${slug}.txt`,
-        `/_sitemaps/${slug}.xml`,
-      ]);
+describe('Worker: lessons', () => {
+  it('serves every lesson its own pre-built page', async () => {
+    for (const site of SITE_LIST) {
+      if (site.slug === 'hub') continue;
+      for (const lesson of CATALOG[site.slug].lessons) {
+        const { res, body } = await get(`https://${site.domain}/${lesson.id}`);
+        expect(res.status, `${site.slug}/${lesson.id}`).toBe(200);
+        expect(body).toBe(`ASSET:/_sites/${site.slug}/${lesson.id}.html`);
+      }
     }
   });
 
-  it('passes static assets and i18n JSON bundles straight through env.ASSETS', async () => {
-    const { env } = createMockEnv();
-
-    const i18nRes = await worker.fetch(
-      new Request('https://unpackdocker.com/i18n/ja/docker.json'),
-      env,
-    );
-    expect(await i18nRes.text()).toBe('ASSET:/i18n/ja/docker.json');
-
-    const logoRes = await worker.fetch(
-      new Request('https://unpackdocker.com/brand/oneuptime-logo-light.svg'),
-      env,
-    );
-    expect(await logoRes.text()).toBe('ASSET:/brand/oneuptime-logo-light.svg');
+  it('ignores case and a trailing slash', async () => {
+    const lesson = CATALOG.docker.lessons[1].id;
+    const { res, body } = await get(`https://unpackdocker.com/${lesson.toUpperCase()}/`);
+    expect(res.status).toBe(200);
+    expect(body).toBe(`ASSET:/_sites/docker/${lesson}.html`);
   });
 
-  it('supports path-based routing on workers.dev preview domains', async () => {
-    const { env } = createMockEnv();
-    const res = await worker.fetch(
-      new Request('https://unpack-sites.oneuptime.workers.dev/postgres'),
-      env,
-    );
-    expect(await res.text()).toBe('ASSET:/_sites/postgres.html');
+  it('answers unknown pages with the site shell and a real 404', async () => {
+    const missing = await get('https://unpackdocker.com/not-a-lesson');
+    expect(missing.res.status).toBe(404);
+    expect(missing.body).toBe('ASSET:/_sites/docker.html');
+
+    const deep = await get('https://unpackdocker.com/a/b/c');
+    expect(deep.res.status).toBe(404);
+
+    const hub = await get('https://unpackdev.com/whatever');
+    expect(hub.res.status).toBe(404);
+    expect(hub.body).toBe('ASSET:/_sites/hub.html');
+  });
+
+  it('never looks up odd paths as lesson files', async () => {
+    const { res, requested } = await get('https://unpackdocker.com/..%2F_robots%2Fhub');
+    expect(res.status).toBe(404);
+    expect(requested.every((p) => p === '/_sites/docker.html')).toBe(true);
+  });
+});
+
+describe('Worker: previews', () => {
+  it('routes /site/lesson on *.workers.dev hosts', async () => {
+    const lesson = CATALOG.sre.lessons[0].id;
+    const home = await get('https://unpack.example.workers.dev/');
+    expect(home.body).toBe('ASSET:/_sites/hub.html');
+
+    const site = await get('https://unpack.example.workers.dev/sre');
+    expect(site.body).toBe('ASSET:/_sites/sre.html');
+
+    const page = await get(`https://unpack.example.workers.dev/sre/${lesson}`);
+    expect(page.res.status).toBe(200);
+    expect(page.body).toBe(`ASSET:/_sites/sre/${lesson}.html`);
+  });
+});
+
+describe('Worker: robots, sitemaps and static files', () => {
+  it('serves each domain its own robots.txt and sitemap.xml', async () => {
+    for (const site of SITE_LIST) {
+      const robots = await get(`https://${site.domain}/robots.txt`);
+      expect(robots.body).toBe(`ASSET:/_robots/${site.slug}.txt`);
+      expect(robots.res.headers.get('content-type')).toContain('text/plain');
+
+      const map = await get(`https://${site.domain}/sitemap.xml`);
+      expect(map.body).toBe(`ASSET:/_sitemaps/${site.slug}.xml`);
+      expect(map.res.headers.get('content-type')).toContain('application/xml');
+    }
+  });
+
+  it('passes built assets straight through', async () => {
+    const js = await get('https://unpackmcp.com/assets/index-abc123.js');
+    expect(js.body).toBe('ASSET:/assets/index-abc123.js');
+
+    const icon = await get('https://unpackmcp.com/favicon.svg');
+    expect(icon.body).toBe('ASSET:/favicon.svg');
+
+    const card = await get('https://unpackdocker.com/og/docker.jpg');
+    expect(card.body).toBe('ASSET:/og/docker.jpg');
+  });
+
+  it('sends basic security headers with every page', async () => {
+    const { res } = await get('https://unpacklinux.com/');
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
   });
 });

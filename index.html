@@ -2,28 +2,36 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>UnpackDev — Interactive Visual Guides to Modern Engineering | by OneUptime</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Unpack — See how modern software actually works | by OneUptime</title>
     <meta
       name="description"
-      content="Free, deeply interactive, visual guides to Docker, Kubernetes, Networking, OpenTelemetry, Observability, SRE, Prometheus, Linux, Terraform, PostgreSQL, and MCP — by OneUptime."
+      content="Free, visual, interactive guides to Linux, Networking, Docker, Kubernetes, Terraform, PostgreSQL, OpenTelemetry, Prometheus, Observability, SRE and MCP. Watch it move, poke at it, and understand it for good."
     />
+    <meta name="theme-color" content="#fbfaf8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0c" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="UnpackDev — Interactive Visual Guides to Modern Engineering" />
+    <meta property="og:title" content="Unpack — See how modern software actually works" />
     <meta
       property="og:description"
-      content="Master Docker, Kubernetes, Networking, OpenTelemetry, SRE, Prometheus, Linux, Terraform, Postgres, and MCP through hands-on interactive visualizations."
+      content="Free, visual, interactive guides to how modern software works — from the Linux kernel to AI agents."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Arabic:wght@400;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..800;1,14..32,400..600&family=JetBrains+Mono:wght@400..700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      try {
+        var t = localStorage.getItem('unpack-theme');
+        if (t === 'dark') document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
   </head>
-  <body class="antialiased selection:bg-zinc-900 selection:text-white dark:selection:bg-white dark:selection:text-zinc-950">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

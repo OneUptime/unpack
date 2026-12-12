@@ -18,19 +18,19 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run typecheck
 
   test:
-    name: Unit, Worker, i18n & Render Tests
+    name: Unit, Worker & Render Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm test
@@ -42,44 +42,38 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Verify all 12 site HTML, sitemap, and robots artifacts
+      - name: Verify per-site and per-lesson SEO pages, sitemaps and robots.txt
         run: |
           node -e '
           const fs = require("node:fs");
-          const sites = [
-            ["hub", "unpackdev.com"],
-            ["docker", "unpackdocker.com"],
-            ["kubernetes", "unpackkubernetes.com"],
-            ["networking", "unpacknetworking.com"],
-            ["opentelemetry", "unpackopentelemetry.com"],
-            ["observability", "unpackobservability.com"],
-            ["sre", "unpacksre.com"],
-            ["prometheus", "unpackprometheus.com"],
-            ["linux", "unpacklinux.com"],
-            ["terraform", "unpackterraform.com"],
-            ["postgres", "unpackpostgres.com"],
-            ["mcp", "unpackmcp.com"],
-          ];
-          for (const [slug, domain] of sites) {
+          const path = require("node:path");
+          const sites = fs.readdirSync("dist/_sites").filter((f) => f.endsWith(".html")).map((f) => f.slice(0, -5));
+          if (sites.length !== 12) throw new Error(`Expected 12 site pages, found ${sites.length}`);
+          let lessons = 0;
+          for (const slug of sites) {
             const html = fs.readFileSync(`dist/_sites/${slug}.html`, "utf8");
-            if (!html.includes(`https://${domain}/`)) {
-              throw new Error(`Missing canonical domain ${domain} in dist/_sites/${slug}.html`);
-            }
-            if (!html.includes(`window.__UNPACK_SITE__="${slug}"`)) {
-              throw new Error(`Missing site bootstrap for ${slug}`);
-            }
+            const canonical = html.match(/<link rel="canonical" href="(https:\/\/unpack[a-z]+\.com)\/"/);
+            if (!canonical) throw new Error(`Missing canonical link in ${slug}.html`);
+            if (!html.includes(`window.__UNPACK_SITE__="${slug}"`)) throw new Error(`Missing site bootstrap for ${slug}`);
+            if (!html.includes("application/ld+json")) throw new Error(`Missing structured data for ${slug}`);
             const sitemap = fs.readFileSync(`dist/_sitemaps/${slug}.xml`, "utf8");
-            if (!sitemap.includes(`https://${domain}/`)) {
-              throw new Error(`Invalid sitemap for ${slug}`);
-            }
             const robots = fs.readFileSync(`dist/_robots/${slug}.txt`, "utf8");
-            if (!robots.includes(`https://${domain}/sitemap.xml`)) {
-              throw new Error(`Invalid robots.txt for ${slug}`);
+            if (!robots.includes(`${canonical[1]}/sitemap.xml`)) throw new Error(`Invalid robots.txt for ${slug}`);
+            const dir = path.join("dist/_sites", slug);
+            if (slug === "hub") continue;
+            const pages = fs.readdirSync(dir).filter((f) => f.endsWith(".html"));
+            if (pages.length < 5) throw new Error(`Expected at least 5 lesson pages for ${slug}`);
+            for (const page of pages) {
+              const url = `${canonical[1]}/${page.slice(0, -5)}`;
+              const lessonHtml = fs.readFileSync(path.join(dir, page), "utf8");
+              if (!lessonHtml.includes(`<link rel="canonical" href="${url}"`)) throw new Error(`Bad canonical in ${slug}/${page}`);
+              if (!sitemap.includes(`<loc>${url}</loc>`)) throw new Error(`${url} missing from the ${slug} sitemap`);
+              lessons++;
             }
           }
-          console.log(`Verified SEO artifacts for all ${sites.length} Unpack sites.`);
+          console.log(`Verified ${sites.length} site pages and ${lessons} lesson pages.`);
           '
