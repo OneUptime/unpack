@@ -106,7 +106,7 @@ export function LessonPage({ slug, mod, lesson }: { slug: TopicSlug; mod: TopicM
           </div>
           <div className="relative mt-8 overflow-hidden rounded-[20px] border border-accent-line bg-surface shadow-sm">
             <div className="p-5 sm:p-6">
-              <div className="eyebrow text-accent-ink">The short answer</div>
+              <div className="kicker text-accent-ink">The short answer</div>
               <p className="pretty mt-2 text-[18.5px] font-medium leading-[1.55] tracking-[-0.01em] text-ink sm:text-[19.5px]">
                 {lesson.summary}
               </p>
@@ -143,7 +143,7 @@ export function LessonPage({ slug, mod, lesson }: { slug: TopicSlug; mod: TopicM
 function InThisLesson({ headings }: { headings: LessonHeading[] }) {
   return (
     <nav aria-label="In this lesson" className="border-t border-line bg-surface-2/50 px-5 py-4 sm:px-6">
-      <div className="eyebrow text-ink-4">In this lesson</div>
+      <div className="kicker text-ink-4">In this lesson</div>
       <ol className="mt-2.5 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
         {headings.map((h, i) => (
           <li key={h.id}>

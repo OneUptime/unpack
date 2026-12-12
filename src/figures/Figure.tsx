@@ -134,7 +134,7 @@ export function Figure({
         {!isHero && !isPlain && (title || onReset) && (
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
             <div className="flex min-w-0 items-baseline gap-2.5">
-              <span className="eyebrow shrink-0 rounded-full bg-accent-soft px-2 py-[3px] !text-[10px] text-accent-ink">
+              <span className="eyebrow shrink-0 rounded-full bg-surface-2 px-2 py-[3px] !text-[10px] text-ink-3">
                 {KIND_LABEL[resolvedKind]}
               </span>
               {title && (
@@ -163,10 +163,10 @@ export function Figure({
           className={[
             'relative',
             isHero
-              ? 'overflow-hidden rounded-[28px] border border-line bg-stage bg-grid shadow-xl'
+              ? 'overflow-hidden rounded-[28px] border border-line bg-stage shadow-xl'
               : isPlain
                 ? ''
-                : 'bg-stage bg-grid',
+                : 'bg-stage',
             stageClassName,
           ].join(' ')}
           style={minHeight ? { minHeight } : undefined}

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowDown, ArrowRight, ArrowUpRight, Check, Clock, Plus, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Check, Clock, Plus } from 'lucide-react';
 import { CATALOG, topicMinutes } from '../content/catalog';
 import type { TopicModule } from '../content/module';
 import { richParts } from '../content/richtext';
@@ -75,7 +75,7 @@ export function TopicHome({ slug, mod }: { slug: TopicSlug; mod: TopicModule }) 
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(70%_60%_at_75%_10%,var(--accent-soft),transparent_70%)]" />
         <div className="mx-auto grid max-w-[84rem] items-center gap-12 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1fr_1.08fr] lg:gap-16 lg:px-8 lg:pb-24 lg:pt-16">
           <div>
-            <motion.div {...fadeUp} transition={{ duration: 0.5 }} className="eyebrow flex items-center gap-2 text-accent-ink">
+            <motion.div {...fadeUp} transition={{ duration: 0.5 }} className="kicker flex items-center gap-2.5 text-[14px] text-ink-3">
               <span className="grid size-6 place-items-center rounded-md bg-accent text-on-accent">
                 <SiteIcon name={site.icon} className="size-3.5" />
               </span>
@@ -94,22 +94,26 @@ export function TopicHome({ slug, mod }: { slug: TopicSlug; mod: TopicModule }) 
             <motion.p
               {...fadeUp}
               transition={{ duration: 0.55, delay: 0.1 }}
-              className="pretty mt-6 max-w-xl text-[19px] leading-[1.6] text-ink-2 sm:text-[21px]"
+              className="pretty mt-6 max-w-xl text-[17px] leading-[1.65] text-ink-3 sm:text-[20px] sm:leading-[1.6]"
             >
               {site.description}
             </motion.p>
 
-            <motion.div {...fadeUp} transition={{ duration: 0.55, delay: 0.15 }} className="mt-8 flex flex-wrap items-center gap-3">
+            <motion.div
+              {...fadeUp}
+              transition={{ duration: 0.55, delay: 0.15 }}
+              className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
+            >
               <Link
                 to={{ site: slug, lesson: nextLesson.id }}
-                className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-ink pl-6 pr-5 text-[15px] font-semibold text-paper shadow-md transition hover:opacity-90 active:scale-[0.98]"
+                className="group inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-ink pl-6 pr-5 text-[15px] font-semibold text-paper shadow-md transition hover:opacity-90 active:scale-[0.98]"
               >
                 {finished ? 'Start again from lesson 1' : started ? `Continue: ${nextLesson.short}` : 'Start the first lesson'}
                 <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
               </Link>
               <a
                 href="#lessons"
-                className="inline-flex h-12 items-center gap-2 rounded-full border border-line-2 bg-surface px-5 text-[15px] font-medium text-ink-2 shadow-xs transition hover:border-line-3 hover:text-ink"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-line-2 bg-surface px-5 text-[15px] font-medium text-ink-2 shadow-xs transition hover:border-line-3 hover:text-ink"
               >
                 All {meta.lessons.length} lessons
                 <ArrowDown className="size-4" />
@@ -430,10 +434,7 @@ function guessLang(cmd: string, slug: TopicSlug): string {
 export function SectionHeading({ eyebrow, title, sub }: { eyebrow: string; title: React.ReactNode; sub?: React.ReactNode }) {
   return (
     <div className="max-w-3xl">
-      <div className="eyebrow flex items-center gap-2 text-accent-ink">
-        <Sparkles className="size-3.5" />
-        {eyebrow}
-      </div>
+      <div className="kicker text-[14px] text-accent-ink">{eyebrow}</div>
       <h2 className="headline mt-3 text-[clamp(1.9rem,1.3rem+2vw,2.8rem)] text-ink">{title}</h2>
       {sub && <p className="pretty mt-3 text-[17px] leading-relaxed text-ink-3">{sub}</p>}
     </div>

@@ -81,7 +81,7 @@ export function Callout({
         <Icon className="size-[18px]" />
       </span>
       <div className="min-w-0 flex-1">
-        <div className="eyebrow text-ink-3">{c.label}</div>
+        <div className="kicker text-ink-3">{c.label}</div>
         {title && (
           <div className="mt-1.5 text-[17px] font-semibold leading-snug tracking-[-0.012em] text-ink">{title}</div>
         )}
@@ -119,7 +119,7 @@ export function Deeper({ title, children }: { title: React.ReactNode; children: 
           </motion.span>
         </span>
         <span className="min-w-0 flex-1">
-          <span className="eyebrow block text-ink-3">Go deeper</span>
+          <span className="kicker block text-ink-3">Go deeper</span>
           <span className="mt-0.5 block text-[16px] font-semibold tracking-[-0.01em] text-ink">{title}</span>
         </span>
         <ChevronDown className={`size-4 shrink-0 text-ink-3 transition ${open ? 'rotate-180' : ''}`} />
@@ -221,7 +221,7 @@ export function Quiz({
 
   return (
     <div className="blk rounded-[22px] border border-line bg-surface p-5 shadow-sm sm:p-7">
-      <div className="eyebrow flex items-center gap-2 text-accent-ink">
+      <div className="kicker flex items-center gap-2 text-accent-ink">
         <span className="size-1.5 rounded-full bg-accent" />
         Check yourself
       </div>
@@ -308,7 +308,7 @@ export function Takeaways({ items, title = 'Remember' }: { items: React.ReactNod
     <div className="blk relative overflow-hidden rounded-[24px] border border-line bg-surface p-6 shadow-md sm:p-8">
       <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-accent-soft blur-2xl" />
       <div className="relative">
-        <div className="eyebrow text-accent-ink">{title}</div>
+        <div className="kicker text-accent-ink">{title}</div>
         <ol className="mt-4 grid gap-4">
           {items.map((item, i) => (
             <li key={i} className="flex gap-4">

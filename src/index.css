@@ -248,6 +248,16 @@
   text-transform: uppercase;
 }
 
+/* Calm labels for sections, boxes and menus: small, sentence case, in the body face.
+   .eyebrow stays for labels inside diagrams. */
+.kicker {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.35;
+}
+
 .balance {
   text-wrap: balance;
 }

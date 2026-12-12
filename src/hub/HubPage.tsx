@@ -32,18 +32,12 @@ const fadeUp = {
 function HubHero() {
   return (
     <section className="relative">
-      <div aria-hidden="true" className="hub-aurora pointer-events-none absolute inset-x-0 top-0 -z-10 h-[900px]" />
       <div className="mx-auto max-w-[84rem] px-4 pt-12 text-center sm:px-6 sm:pt-16 lg:px-8 lg:pt-20">
         <motion.div
           {...fadeUp}
           transition={{ duration: 0.5 }}
-          className="inline-flex items-center gap-2.5 rounded-full border border-line bg-surface/80 py-1.5 pl-2 pr-3.5 text-[13px] text-ink-2 shadow-xs backdrop-blur"
+          className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] text-ink-3 shadow-xs"
         >
-          <span className="flex -space-x-1" aria-hidden="true">
-            {TOPIC_SITES.slice(0, 6).map((s) => (
-              <span key={s.slug} className="size-3.5 rounded-full ring-2 ring-surface" style={{ background: s.accent }} />
-            ))}
-          </span>
           <span>
             {TOPIC_SITES.length} free courses · {TOTAL_LESSONS} lessons
             <span className="hidden sm:inline"> · no sign-up</span>
@@ -55,29 +49,33 @@ function HubHero() {
           transition={{ duration: 0.6, delay: 0.05 }}
           className="display mx-auto mt-7 max-w-5xl text-[clamp(3.25rem,8.4vw,7.25rem)] text-ink"
         >
-          Software, <span className="spectrum-text">unpacked.</span>
+          Software, <span className="text-ink-4">unpacked.</span>
         </motion.h1>
 
         <motion.p
           {...fadeUp}
           transition={{ duration: 0.6, delay: 0.12 }}
-          className="pretty mx-auto mt-6 max-w-2xl text-[19px] leading-[1.6] text-ink-2 sm:text-[21px]"
+          className="pretty mx-auto mt-6 max-w-2xl text-[17px] leading-[1.65] text-ink-3 sm:text-[20px] sm:leading-[1.6]"
         >
           Free, visual guides to the systems behind every app, from the Linux kernel to AI agents. Every idea is a picture
           you can play with, explained in plain words.
         </motion.p>
 
-        <motion.div {...fadeUp} transition={{ duration: 0.6, delay: 0.18 }} className="mt-9 flex flex-wrap justify-center gap-3">
+        <motion.div
+          {...fadeUp}
+          transition={{ duration: 0.6, delay: 0.18 }}
+          className="mx-auto mt-9 flex max-w-sm flex-col gap-3 sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center"
+        >
           <a
             href="#library"
-            className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-ink pl-6 pr-5 text-[15px] font-semibold text-paper shadow-md transition hover:opacity-90 active:scale-[0.98]"
+            className="group inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-ink pl-6 pr-5 text-[15px] font-semibold text-paper shadow-md transition hover:opacity-90 active:scale-[0.98]"
           >
             Browse the courses
             <ArrowDown className="size-4 transition group-hover:translate-y-0.5" />
           </a>
           <Link
             to={{ site: 'linux' }}
-            className="inline-flex h-12 items-center gap-2 rounded-full border border-line-2 bg-surface px-5 text-[15px] font-medium text-ink-2 shadow-xs transition hover:border-line-3 hover:text-ink"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-line-2 bg-surface px-5 text-[15px] font-medium text-ink-2 shadow-xs transition hover:border-line-3 hover:text-ink"
           >
             Start from the very beginning
             <ArrowRight className="size-4" />
@@ -117,13 +115,12 @@ function Cover({ slug }: { slug: TopicSlug }) {
       style={accentStyle(s)}
       className="accent-scope group relative flex flex-col overflow-hidden rounded-[24px] border border-line bg-surface shadow-sm transition duration-300 hover:-translate-y-1 hover:border-accent-line hover:shadow-lg"
     >
-      <div className="relative h-40 overflow-hidden bg-accent-soft">
-        <div className="bg-grid absolute inset-0 opacity-70" />
+      <div className="relative h-40 overflow-hidden bg-stage transition-colors duration-300 group-hover:bg-accent-soft">
         <Motif slug={slug} className="absolute left-1/2 top-[54%] w-[72%] max-w-[260px] -translate-x-1/2 -translate-y-1/2" />
-        <span className="absolute left-4 top-3.5 font-mono text-[11px] font-medium text-accent-ink">
+        <span className="absolute left-4 top-3.5 font-mono text-[11px] font-medium text-ink-4">
           Vol. {String(s.volume).padStart(2, '0')}
         </span>
-        <span className="absolute right-4 top-3.5 font-mono text-[11px] text-accent-ink/80">{s.shelf}</span>
+        <span className="absolute right-4 top-3.5 font-mono text-[11px] text-ink-4">{s.shelf}</span>
       </div>
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center gap-2.5">

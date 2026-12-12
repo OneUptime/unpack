@@ -42,7 +42,7 @@ export function Footer({ site }: { site: SiteSlug }) {
 
           <div className="grid gap-10 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <div className="eyebrow text-ink-4">The series</div>
+              <div className="kicker text-ink-4">The series</div>
               <ul className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
                 {TOPIC_SITES.map((s) => (
                   <li key={s.slug} style={accentStyle(s)} className="accent-scope">
@@ -56,7 +56,7 @@ export function Footer({ site }: { site: SiteSlug }) {
               </ul>
             </div>
             <div>
-              <div className="eyebrow text-ink-4">Made by</div>
+              <div className="kicker text-ink-4">Made by</div>
               <a href={oneUptimeHome(site, 'footer')} target="_blank" rel="noopener" className="mt-4 inline-block">
                 <OneUptimeLogo className="h-6 w-auto" />
               </a>
@@ -75,7 +75,7 @@ export function Footer({ site }: { site: SiteSlug }) {
         </div>
 
         <div className="mt-16 flex flex-col justify-between gap-3 border-t border-line pt-6 text-[12.5px] text-ink-4 sm:flex-row">
-          <span>© {new Date().getFullYear()} OneUptime, Inc. Content and code under the Apache 2.0 licence.</span>
+          <span>© {new Date().getFullYear()} HackerBay Inc. Content and code under the Apache 2.0 licence.</span>
           <span className="font-mono">Learn by watching. Learn by doing.</span>
         </div>
       </div>

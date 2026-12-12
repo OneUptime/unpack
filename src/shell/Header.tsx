@@ -226,7 +226,7 @@ function LessonPill({ nav }: { nav: LessonNavState }) {
                   className="absolute left-1/2 top-[calc(100%+10px)] w-[24rem] -translate-x-1/2 overflow-hidden rounded-[20px] border border-line-2 bg-surface shadow-xl"
                 >
                   <div className="border-b border-line px-4 pb-3 pt-3.5">
-                    <div className="eyebrow text-ink-4">
+                    <div className="kicker text-ink-4">
                       Lesson {index + 1} of {lessons.length}
                     </div>
                     <div className="mt-1 text-[14.5px] font-semibold leading-snug tracking-[-0.01em] text-ink">{lesson.title}</div>
@@ -239,7 +239,7 @@ function LessonPill({ nav }: { nav: LessonNavState }) {
                       className="group flex items-center gap-3 border-t border-line bg-surface-2/60 px-4 py-3 transition hover:bg-surface-2"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="eyebrow block text-ink-4">Up next</span>
+                        <span className="kicker block text-ink-4">Up next</span>
                         <span className="mt-0.5 block truncate text-[13.5px] font-medium text-ink">{next.title}</span>
                       </span>
                       <ArrowRight className="size-4 shrink-0 text-ink-3 transition group-hover:translate-x-0.5 group-hover:text-accent" />
@@ -340,7 +340,7 @@ function ContentsSheet({ open, onClose, nav }: { open: boolean; onClose: () => v
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-2" />
             <div className="mb-1 flex items-start justify-between gap-3 px-2">
               <div className="min-w-0">
-                <div className="eyebrow text-ink-4">
+                <div className="kicker text-ink-4">
                   {site.topic} · Lesson {index + 1} of {lessons.length}
                 </div>
                 <div className="mt-1 text-[16px] font-semibold leading-snug tracking-[-0.01em] text-ink">{lesson.title}</div>
@@ -350,10 +350,10 @@ function ContentsSheet({ open, onClose, nav }: { open: boolean; onClose: () => v
               </button>
             </div>
 
-            <div className="eyebrow mt-4 px-2 text-ink-3">On this page</div>
+            <div className="kicker mt-4 px-2 text-ink-3">On this page</div>
             <SectionList nav={nav} onPick={onClose} className="mt-1.5" />
 
-            <div className="eyebrow mt-6 px-2 text-ink-3">All {site.topic} lessons</div>
+            <div className="kicker mt-6 px-2 text-ink-3">All {site.topic} lessons</div>
             <ol className="mt-1.5 grid gap-0.5">
               {lessons.map((l, i) => {
                 const isCurrent = i === index;
@@ -494,7 +494,7 @@ function MobileSheet({ open, onClose, current }: { open: boolean; onClose: () =>
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-2" />
             <div className="mb-2 flex items-center justify-between px-2">
-              <span className="eyebrow text-ink-3">Topics</span>
+              <span className="kicker text-ink-3">Topics</span>
               <button type="button" onClick={onClose} aria-label="Close menu" className="grid size-9 place-items-center rounded-full hover:bg-surface-2">
                 <X className="size-[18px]" />
               </button>
