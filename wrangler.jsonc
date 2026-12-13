@@ -6,9 +6,11 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // The worker decides every response (per-domain and per-lesson HTML), and
-    // reads the pre-built pages as plain files.
-    "run_worker_first": true,
+    // The worker answers every page (per-domain and per-lesson HTML, robots.txt,
+    // sitemap.xml) and reads the pre-built pages as plain files. Bundles, logos,
+    // icons and share images skip it and are served straight from ./dist, so
+    // they are free and don't count against the Workers daily request limit.
+    "run_worker_first": ["/*", "!/assets/*", "!/brand/*", "!/icons/*", "!/og/*", "!/favicon.svg"],
     "html_handling": "none",
     "not_found_handling": "none"
   },

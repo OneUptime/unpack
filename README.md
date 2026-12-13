@@ -75,6 +75,6 @@ npm run build
 npx wrangler deploy
 ```
 
-`worker.ts` serves all domains from one Worker. It 301-redirects `unpackk8s.com` and `unpackotel.com` to their full names and `www.*` to the apex domain, serves each domain its own `robots.txt` and `sitemap.xml`, and gives every lesson its own pre-built page with the right title, description, canonical link and structured data. Unknown pages get the app's own 404 page with a real 404 status.
+`worker.ts` serves all domains from one Worker. It 301-redirects `unpackk8s.com` and `unpackotel.com` to their full names and `www.*` to the apex domain, serves each domain its own `robots.txt` and `sitemap.xml`, and gives every lesson its own pre-built page with the right title, description, canonical link and structured data. Unknown pages get the app's own 404 page with a real 404 status. Bundles, logos, icons and share images skip the Worker and are served straight from `dist`, so they don't count against the Workers daily request limit.
 
 The GitHub **Deploy** workflow runs on pushes to `master` once the repository variable `ENABLE_CLOUDFLARE_DEPLOY` is `true` (or when run by hand), and needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.

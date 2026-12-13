@@ -59,7 +59,8 @@ export default {
       return Response.redirect(`https://${apex}${url.pathname}${url.search}`, 301);
     }
 
-    // 3. Static files pass straight through.
+    // 3. Static files pass straight through. (In production, wrangler.jsonc
+    //    serves these paths without running the Worker at all.)
     if (STATIC_PREFIXES.some((p) => url.pathname.startsWith(p)) || url.pathname === '/favicon.svg') {
       return env.ASSETS.fetch(request);
     }
