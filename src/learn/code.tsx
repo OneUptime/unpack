@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, CornerDownLeft } from 'lucide-react';
 import { diffKind, highlight, normalizeLang } from './highlight';
+import { useStaticRender } from '../utils/staticRender';
 
 /* ------------------------------------------------------------------ */
 /* Copy button                                                         */
@@ -83,6 +84,18 @@ export function CodeBlock({
   numbers?: boolean;
   caption?: React.ReactNode;
 }) {
+  const isStatic = useStaticRender();
+  if (isStatic) {
+    return (
+      <figure data-code="">
+        {title ? <figcaption>{title}</figcaption> : null}
+        <pre>
+          <code data-lang={lang ?? ''}>{code.replace(/\n$/, '')}</code>
+        </pre>
+        {caption ? <p>{caption}</p> : null}
+      </figure>
+    );
+  }
   return (
     <div className="blk overflow-hidden rounded-[18px] border border-line bg-surface shadow-sm">
       <div className="flex items-center justify-between gap-3 border-b border-line bg-surface-2/50 py-1.5 pl-4 pr-2">
@@ -100,7 +113,22 @@ export function CodeTabs({
 }: {
   tabs: { label: string; code: string; lang?: string; highlight?: number[] }[];
 }) {
+  const isStatic = useStaticRender();
   const [active, setActive] = useState(0);
+  if (isStatic) {
+    return (
+      <div data-codetabs="">
+        {tabs.map((t) => (
+          <section key={t.label}>
+            <h4>{t.label}</h4>
+            <pre>
+              <code data-lang={t.lang ?? ''}>{t.code.replace(/\n$/, '')}</code>
+            </pre>
+          </section>
+        ))}
+      </div>
+    );
+  }
   const tab = tabs[active];
   return (
     <div className="blk overflow-hidden rounded-[18px] border border-line bg-surface shadow-sm">
@@ -168,6 +196,7 @@ export function Terminal<S>({
   /** Show suggestion chips under the terminal. */
   suggest?: boolean;
 }) {
+  const isStatic = useStaticRender();
   const [lines, setLines] = useState<Line[]>(() => intro.map((t) => ({ kind: 'info' as const, text: t })));
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
@@ -241,6 +270,33 @@ export function Terminal<S>({
   };
 
   const suggestions = commands.filter((c) => !c.hidden && (!c.when || c.when(state)));
+
+  if (isStatic) {
+    const transcriptLines: string[] = [];
+    for (const c of commands) {
+      if (c.hidden) continue;
+      transcriptLines.push(`${prompt} ${c.cmd}`);
+      try {
+        const res = c.run(state, c.cmd);
+        if (res && res.out !== undefined) {
+          const outLines = Array.isArray(res.out) ? res.out : String(res.out).split('\n');
+          for (const line of outLines) {
+            transcriptLines.push(line);
+          }
+        }
+      } catch {
+        // Stateful or dynamic command — keep the command itself.
+      }
+    }
+    return (
+      <figure data-terminal="">
+        {title ? <figcaption>{title}</figcaption> : null}
+        <pre>
+          <code data-lang="bash">{transcriptLines.join('\n')}</code>
+        </pre>
+      </figure>
+    );
+  }
 
   return (
     <div className={`flex min-w-0 flex-col gap-3 ${className}`}>

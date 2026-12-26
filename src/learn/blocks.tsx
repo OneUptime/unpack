@@ -12,6 +12,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
+import { useStaticRender } from '../utils/staticRender';
 
 /* ------------------------------------------------------------------ */
 /* Lead paragraph                                                      */
@@ -75,6 +76,25 @@ export function Callout({
 }) {
   const c = CALLOUT[kind];
   const Icon = c.icon;
+  const isStatic = useStaticRender();
+  if (isStatic) {
+    return (
+      <aside data-callout={c.label}>
+        <p>
+          <strong>
+            {c.label}
+            {title ? (
+              <>
+                {': '}
+                {title}
+              </>
+            ) : null}
+          </strong>
+        </p>
+        <div>{children}</div>
+      </aside>
+    );
+  }
   return (
     <aside className={`blk flex gap-4 rounded-[20px] border p-5 sm:p-6 ${c.boxCls}`}>
       <span className={`grid size-9 shrink-0 place-items-center rounded-full ${c.iconCls}`}>
@@ -104,7 +124,16 @@ export const Insight = (p: { title?: React.ReactNode; children: React.ReactNode 
 /* ------------------------------------------------------------------ */
 
 export function Deeper({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
+  const isStatic = useStaticRender();
   const [open, setOpen] = useState(false);
+  if (isStatic) {
+    return (
+      <details open>
+        <summary>Go deeper: {title}</summary>
+        <div>{children}</div>
+      </details>
+    );
+  }
   return (
     <div className="blk overflow-hidden rounded-[20px] border border-line bg-surface">
       <button
@@ -147,6 +176,10 @@ export function Deeper({ title, children }: { title: React.ReactNode; children: 
 /* ------------------------------------------------------------------ */
 
 export function Term({ children, def }: { children: React.ReactNode; def: React.ReactNode }) {
+  const isStatic = useStaticRender();
+  if (isStatic) {
+    return <dfn title={textOf(def)}>{children}</dfn>;
+  }
   return (
     <span className="group/term relative inline-block cursor-help" tabIndex={0}>
       <span className="underline decoration-ink-4 decoration-dotted decoration-[1.5px] underline-offset-[5px] transition group-hover/term:decoration-accent">
@@ -211,6 +244,7 @@ export function Quiz({
   ordered?: boolean;
   onCorrect?: () => void;
 }) {
+  const isStatic = useStaticRender();
   const [picked, setPicked] = useState<number | null>(null);
   const answered = picked !== null;
   const correct = picked === answer;
@@ -218,6 +252,27 @@ export function Quiz({
     () => optionOrder(question, options.length, answer, ordered),
     [question, options.length, answer, ordered],
   );
+
+  if (isStatic) {
+    return (
+      <section data-quiz="">
+        <h4>Check yourself</h4>
+        <p>{question}</p>
+        <ol>
+          {order.map((idx) => (
+            <li key={idx}>{options[idx]}</li>
+          ))}
+        </ol>
+        <details open>
+          <summary>Answer</summary>
+          <p>
+            <strong>{options[answer]}</strong>
+          </p>
+          <p>{explain}</p>
+        </details>
+      </section>
+    );
+  }
 
   return (
     <div className="blk rounded-[22px] border border-line bg-surface p-5 shadow-sm sm:p-7">
@@ -304,6 +359,19 @@ export function Quiz({
 /* ------------------------------------------------------------------ */
 
 export function Takeaways({ items, title = 'Remember' }: { items: React.ReactNode[]; title?: React.ReactNode }) {
+  const isStatic = useStaticRender();
+  if (isStatic) {
+    return (
+      <section data-takeaways="">
+        <h3>{title}</h3>
+        <ul>
+          {items.map((item, i) => (
+            <li key={i}>{item}</li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
   return (
     <div className="blk relative overflow-hidden rounded-[24px] border border-line bg-surface p-6 shadow-md sm:p-8">
       <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-accent-soft blur-2xl" />
@@ -379,6 +447,19 @@ export function Table({
 /* ------------------------------------------------------------------ */
 
 export function Steps({ items }: { items: { title: React.ReactNode; body?: React.ReactNode }[] }) {
+  const isStatic = useStaticRender();
+  if (isStatic) {
+    return (
+      <ol data-steps="">
+        {items.map((it, i) => (
+          <li key={i}>
+            <strong>{it.title}</strong>
+            {it.body ? <> — {it.body}</> : null}
+          </li>
+        ))}
+      </ol>
+    );
+  }
   return (
     <ol className="blk relative grid gap-0">
       {items.map((it, i) => (

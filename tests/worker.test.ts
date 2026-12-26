@@ -10,9 +10,14 @@ function createEnv() {
     files.add(`/_sites/${site.slug}.html`);
     files.add(`/_sitemaps/${site.slug}.xml`);
     files.add(`/_robots/${site.slug}.txt`);
+    files.add(`/_llms/${site.slug}.txt`);
+    files.add(`/_llms/${site.slug}-full.txt`);
   }
   for (const [slug, topic] of Object.entries(CATALOG)) {
-    for (const lesson of topic.lessons) files.add(`/_sites/${slug}/${lesson.id}.html`);
+    for (const lesson of topic.lessons) {
+      files.add(`/_sites/${slug}/${lesson.id}.html`);
+      files.add(`/_md/${slug}/${lesson.id}.md`);
+    }
   }
 
   const requested: string[] = [];
@@ -112,6 +117,64 @@ describe('Worker: previews', () => {
     const page = await get(`https://unpack.example.workers.dev/sre/${lesson}`);
     expect(page.res.status).toBe(200);
     expect(page.body).toBe(`ASSET:/_sites/sre/${lesson}.html`);
+  });
+});
+
+describe('Worker: LLMs and Markdown', () => {
+  it('serves each domain its own llms.txt and llms-full.txt', async () => {
+    for (const site of SITE_LIST) {
+      const idx = await get(`https://${site.domain}/llms.txt`);
+      expect(idx.res.status, site.domain).toBe(200);
+      expect(idx.body).toBe(`ASSET:/_llms/${site.slug}.txt`);
+      expect(idx.res.headers.get('content-type')).toContain('text/plain');
+
+      const full = await get(`https://${site.domain}/llms-full.txt`);
+      expect(full.res.status, site.domain).toBe(200);
+      expect(full.body).toBe(`ASSET:/_llms/${site.slug}-full.txt`);
+      expect(full.res.headers.get('content-type')).toContain('text/plain');
+    }
+  });
+
+  it('serves every lesson as Markdown at /<lesson>.md (case-insensitive)', async () => {
+    for (const site of SITE_LIST) {
+      if (site.slug === 'hub') continue;
+      for (const lesson of CATALOG[site.slug].lessons) {
+        const { res, body } = await get(`https://${site.domain}/${lesson.id}.md`);
+        expect(res.status, `${site.slug}/${lesson.id}.md`).toBe(200);
+        expect(res.headers.get('content-type')).toContain('text/markdown');
+        expect(body).toBe(`ASSET:/_md/${site.slug}/${lesson.id}.md`);
+      }
+    }
+
+    const first = CATALOG.docker.lessons[0].id;
+    const upper = await get(`https://unpackdocker.com/${first.toUpperCase()}.MD`);
+    expect(upper.res.status).toBe(200);
+    expect(upper.body).toBe(`ASSET:/_md/docker/${first}.md`);
+  });
+
+  it('returns 404 for unknown or traversal .md paths', async () => {
+    const missing = await get('https://unpackdocker.com/not-a-lesson.md');
+    expect(missing.res.status).toBe(404);
+    expect(missing.res.headers.get('content-type')).toContain('text/plain');
+
+    const traversal = await get('https://unpackdocker.com/..%2F_robots%2Fhub.md');
+    expect(traversal.res.status).toBe(404);
+    expect(traversal.requested).toEqual([]);
+  });
+
+  it('serves llms.txt, llms-full.txt, and lesson .md on *.workers.dev previews', async () => {
+    const lesson = CATALOG.sre.lessons[0].id;
+    const idx = await get('https://unpack.example.workers.dev/sre/llms.txt');
+    expect(idx.res.status).toBe(200);
+    expect(idx.body).toBe('ASSET:/_llms/sre.txt');
+
+    const full = await get('https://unpack.example.workers.dev/sre/llms-full.txt');
+    expect(full.res.status).toBe(200);
+    expect(full.body).toBe('ASSET:/_llms/sre-full.txt');
+
+    const md = await get(`https://unpack.example.workers.dev/sre/${lesson}.md`);
+    expect(md.res.status).toBe(200);
+    expect(md.body).toBe(`ASSET:/_md/sre/${lesson}.md`);
   });
 });
 

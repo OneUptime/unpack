@@ -39,7 +39,11 @@ function html(res: Response, status = res.status): Response {
 function text(res: Response, type: string): Response {
   return new Response(res.body, {
     status: res.status,
-    headers: { 'content-type': type, 'cache-control': 'public, max-age=3600' },
+    headers: {
+      'content-type': type,
+      'cache-control': 'public, max-age=3600',
+      ...SECURITY_HEADERS,
+    },
   });
 }
 
@@ -81,12 +85,29 @@ export default {
       rest = parts.slice(1);
     }
 
-    // 5. Per-domain robots.txt and sitemap.xml.
+    // 5. Per-domain robots.txt, sitemap.xml, llms.txt, llms-full.txt and lesson Markdown.
     if (url.pathname === '/robots.txt') {
       return text(await asset(env, url, `/_robots/${site}.txt`), 'text/plain; charset=utf-8');
     }
     if (url.pathname === '/sitemap.xml') {
       return text(await asset(env, url, `/_sitemaps/${site}.xml`), 'application/xml; charset=utf-8');
+    }
+    if (url.pathname === '/llms.txt' || (rest.length === 1 && rest[0] === 'llms.txt')) {
+      return text(await asset(env, url, `/_llms/${site}.txt`), 'text/plain; charset=utf-8');
+    }
+    if (url.pathname === '/llms-full.txt' || (rest.length === 1 && rest[0] === 'llms-full.txt')) {
+      return text(await asset(env, url, `/_llms/${site}-full.txt`), 'text/plain; charset=utf-8');
+    }
+    if (site !== 'hub' && rest.length === 1 && rest[0].endsWith('.md')) {
+      const id = rest[0].slice(0, -3);
+      if (LESSON_ID.test(id)) {
+        const md = await asset(env, url, `/_md/${site}/${id}.md`);
+        if (md.ok) return text(md, 'text/markdown; charset=utf-8');
+      }
+      return new Response('Not found\n', {
+        status: 404,
+        headers: { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS },
+      });
     }
     if (STATIC_FILE.test(url.pathname)) {
       return env.ASSETS.fetch(request);

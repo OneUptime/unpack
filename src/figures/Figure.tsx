@@ -2,6 +2,7 @@ import React, { createContext, isValidElement, useContext, useId, useRef } from 
 import { AnimatePresence, LayoutGroup, motion, useInView } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
 import { readingInterval, useSteps, type StepsApi } from './useSteps';
+import { useStaticRender } from '../utils/staticRender';
 
 export type FigureKind = 'steps' | 'play' | 'sim' | 'live' | 'compare';
 
@@ -78,6 +79,7 @@ export function Figure({
   className = '',
   stageClassName = '',
 }: FigureProps) {
+  const isStatic = useStaticRender();
   const layoutId = useId();
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.3 });
@@ -114,6 +116,26 @@ export function Figure({
 
   const stepInterval =
     interval ?? (hasSteps ? readingInterval(nodeText(steps?.[api.step])) : 3000);
+
+  if (isStatic) {
+    return (
+      <figure data-figure="">
+        {title ? <figcaption>{title}</figcaption> : null}
+        {steps && steps.length > 0 ? (
+          <ol>
+            {steps.map((s, i) => (
+              <li key={i}>{s}</li>
+            ))}
+          </ol>
+        ) : (
+          <>
+            {caption ? <p>{caption}</p> : null}
+            <div data-figure-stage="">{content}</div>
+          </>
+        )}
+      </figure>
+    );
+  }
 
   return (
     <FigureContext.Provider value={{ step: api.step, api: hasSteps ? api : null }}>

@@ -46,7 +46,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Verify per-site and per-lesson SEO pages, sitemaps and robots.txt
+      - name: Verify per-site and per-lesson SEO pages, pre-rendered HTML, llms.txt, Markdown, sitemaps and robots.txt
         run: |
           node -e '
           const fs = require("node:fs");
@@ -60,6 +60,12 @@ jobs:
             if (!canonical) throw new Error(`Missing canonical link in ${slug}.html`);
             if (!html.includes(`window.__UNPACK_SITE__="${slug}"`)) throw new Error(`Missing site bootstrap for ${slug}`);
             if (!html.includes("application/ld+json")) throw new Error(`Missing structured data for ${slug}`);
+            if (html.includes(`<div id="root"></div>`)) throw new Error(`Empty #root in ${slug}.html`);
+            if (!html.includes("<h1")) throw new Error(`Missing pre-rendered <h1> in ${slug}.html`);
+            if (!html.includes(`href="${canonical[1]}/llms.txt"`)) throw new Error(`Missing llms.txt alternate link in ${slug}.html`);
+            const llms = fs.readFileSync(`dist/_llms/${slug}.txt`, "utf8");
+            const llmsFull = fs.readFileSync(`dist/_llms/${slug}-full.txt`, "utf8");
+            if (llms.length < 100 || llmsFull.length < 500) throw new Error(`llms files too short for ${slug}`);
             const sitemap = fs.readFileSync(`dist/_sitemaps/${slug}.xml`, "utf8");
             const robots = fs.readFileSync(`dist/_robots/${slug}.txt`, "utf8");
             if (!robots.includes(`${canonical[1]}/sitemap.xml`)) throw new Error(`Invalid robots.txt for ${slug}`);
@@ -68,12 +74,18 @@ jobs:
             const pages = fs.readdirSync(dir).filter((f) => f.endsWith(".html"));
             if (pages.length < 5) throw new Error(`Expected at least 5 lesson pages for ${slug}`);
             for (const page of pages) {
-              const url = `${canonical[1]}/${page.slice(0, -5)}`;
+              const lessonId = page.slice(0, -5);
+              const url = `${canonical[1]}/${lessonId}`;
               const lessonHtml = fs.readFileSync(path.join(dir, page), "utf8");
               if (!lessonHtml.includes(`<link rel="canonical" href="${url}"`)) throw new Error(`Bad canonical in ${slug}/${page}`);
+              if (lessonHtml.includes(`<div id="root"></div>`)) throw new Error(`Empty #root in ${slug}/${page}`);
+              if (!lessonHtml.includes("<h1")) throw new Error(`Missing pre-rendered <h1> in ${slug}/${page}`);
+              if (!lessonHtml.includes(`type="text/markdown" href="${url}.md"`)) throw new Error(`Missing Markdown alternate link in ${slug}/${page}`);
               if (!sitemap.includes(`<loc>${url}</loc>`)) throw new Error(`${url} missing from the ${slug} sitemap`);
+              const md = fs.readFileSync(`dist/_md/${slug}/${lessonId}.md`, "utf8");
+              if (md.length < 200) throw new Error(`Markdown file too short for ${slug}/${lessonId}.md`);
               lessons++;
             }
           }
-          console.log(`Verified ${sites.length} site pages and ${lessons} lesson pages.`);
+          console.log(`Verified ${sites.length} site pages, ${lessons} lesson pages, ${lessons} Markdown files, and llms.txt/llms-full.txt.`);
           '
